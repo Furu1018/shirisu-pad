@@ -12844,26 +12844,35 @@ console.log('\n🧱 ブロックの設定 (👑 マスター・2026-10-30: 文�
         assert.match(fn({ counts: 3, resv: 0, decided: 1 }), /^参加可能時間の凸数の登録 3 件・✅ 決定 1 件があるので、このシーズンのブロックは変えられません/);
         assert.match(fn({ counts: 0, resv: 2, decided: 0 }), /^ブロックの予約 2 件があるので/);
     });
-    test('★ 時計 3 つ (_obkClockSvg): 既定の 6 つ = 朝の時計に A・B / 昼〜夜に B・C・D・E / 深夜に E・F・5 時は 5 の位置 (150°)・選んだブロックは真ん中に', () => {
+    test('★ 時計 1 つ (24 時間・2026-11-30 ふるり「B 案」): 1 周で 5 時〜翌 5 時・0 時が上・5 時は 75°・既定の 6 つが全部 1 つの時計に・選んだブロックは真ん中に・⏱ 再編成時間は各ブロックの初めに薄く', () => {
         const src = fnOf(html, '        const _OBK_FACES = [', '        function _obkPaint() {');
         const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         const { faces, svg } = new Function('window', 'escapeHtml', src + '\nreturn { faces: _OBK_FACES, svg: _obkClockSvg };')({ raidBlocksDomain: d }, esc);
         const blocks = d.normalize(null).blocks;
         const letters = (s) => [...s.matchAll(/<text class="obk-seg-l"[^>]*>([A-L])<\/text>/g)].map(m => m[1]);
-        assert.deepEqual(faces.map(f => [f.lo, f.hi]), [[0, 7], [7, 19], [19, 24]], '時計の受け持ち (5〜12 / 12〜翌0 / 翌0〜翌5) が違う');
-        assert.deepEqual(faces.map(f => letters(svg(f, blocks, 0))), [['A', 'B'], ['B', 'C', 'D', 'E'], ['E', 'F']]);
-        // 朝の時計: 「▶ 5時から」は 5 の位置 (150°) の内側。目盛りの「5」は 150° (右下)
-        const am = svg(faces[0], blocks, 0);
-        assert.ok(/<text class="obk-hn b" x="([\d.]+)" y="([\d.]+)"[^>]*>5<\/text>/.test(am));
-        const [, x5, y5] = am.match(/<text class="obk-hn b" x="([\d.]+)" y="([\d.]+)"[^>]*>5<\/text>/);
-        assert.ok(Number(x5) > 180 && Number(y5) > 180, '5 時が時計の 5 の位置 (右下) に無い');
-        assert.ok(am.includes('>▶ 5時から<') && am.includes('obk-cl obk-c0') && am.includes('>5〜9時 · 4 時間<'), '選んだ A を真ん中に出していない');
-        assert.ok(svg(faces[2], blocks, 0).includes('class="obk-face"'), '選んだブロックが無い時計に名前を出していない');
-        // 1 周まるごと 1 ブロック (昼〜夜が 1 つ) でも path が潰れない
-        const two = d.normalize([{ name: '', from: 5, to: 11 }, { name: '', from: 12, to: 23 }, { name: '', from: 0, to: 4 }]).blocks;
-        assert.ok(/<path class="obk-seg obk-c1[^"]*" d="M[^"]+ A128 128 0 1 1 /.test(svg(faces[1], two, 1)), '12 時間まるごとのブロックが描けていない');
+        assert.deepEqual(faces.map(f => [f.lo, f.hi]), [[0, 24]], '時計は 1 つ (5 時〜翌 5 時) ではない');
+        const one = svg(faces[0], blocks, 0);
+        assert.deepEqual(letters(one), ['A', 'B', 'C', 'D', 'E', 'F'], '既定の 6 つが 1 つの時計にそろっていない (2 つの時計に分かれるブロックがある)');
+        // 目盛りは 24 個 (1 時間 = 15°)。「5」は 75° (右上)・「翌0」はいちばん上
+        assert.equal((one.match(/<line class="obk-tick/g) || []).length, 24, '24 時間の目盛りでない');
+        const pos = (label) => { const m = one.match(new RegExp(`<text class="obk-hn[^"]*" x="([\\d.]+)" y="([\\d.]+)"[^>]*>${label}<\\/text>`)); return m ? [Number(m[1]), Number(m[2])] : null; };
+        const [x5, y5] = pos('5'), [x0, y0] = pos('翌0'), [x12, y12] = pos('12');
+        assert.ok(x5 > 300 && y5 < 180, '5 時が 75° (右上) に無い');
+        assert.ok(Math.abs(x0 - 180) < 1 && y0 < 40, '0 時がいちばん上に無い');
+        assert.ok(Math.abs(x12 - 180) < 1 && y12 > 320, '12 時がいちばん下に無い');
+        assert.ok(one.includes('obk-cl obk-c0') && one.includes('>5〜9時 · 4 時間<'), '選んだ A を真ん中に出していない');
+        assert.ok(!one.includes('obk-prep'), '再編成時間が無いのに薄く重ねた');
+        // ⏱ 再編成時間 (20 分) = 最初以外の 5 つのブロックの初めに薄く (押す邪魔をしない)
+        const rb20 = d.normalize(null, { rebuildMinutes: 20 }).blocks;
+        assert.equal((svg(faces[0], rb20, 1).match(/<path class="obk-prep"/g) || []).length, 5, '再編成時間を最初以外のブロックの初めに重ねていない');
+        // 18 時間まるごと 1 ブロックでも path が潰れない (半周より大きい弧)
+        const two = d.normalize([{ name: '', from: 5, to: 22 }, { name: '', from: 23, to: 4 }]).blocks;
+        assert.ok(/<path class="obk-seg obk-c0[^"]*" d="M[^"]+ A130 130 0 1 1 /.test(svg(faces[0], two, 0)), '半周より長いブロックが描けていない');
         // 名前を onclick に埋めない (添字だけ)
-        assert.ok(!/onclick="_obkSel\([^)]*[^\d)]/.test(svg(faces[0], blocks, 0)));
+        assert.ok(!/onclick="_obkSel\([^)]*[^\d)]/.test(one));
+        // 配線: カードの時計はシーズンの再編成時間の分数で区切りを読む (薄く重ねる)・凡例の下に「薄い所 = 再編成時間」
+        assert.ok(/const _obkNorm = \(cfg\) => \{ const rb = window\.raidBlocksDomain; return rb\.normalize\(cfg, \{ rebuildMinutes: rb\.rebuildMinutesOf\(_obk\.season\) \}\); \};/.test(html)
+            && /const nb = _obkNorm\(_obk\.cfg\);\s*\n\s*if \(!nb\.blocks\) \{ el\.innerHTML/.test(html) && /\+ _obkPrepNote\(blocks\);/.test(html), 'カードの時計に再編成時間を渡していない');
     });
     await testAsync('★ 作成時の参加可能時間のリセット: 本番 + スイッチ ON だけ消す / 消す → 作る の順 / 消せなければ作らない / 作れなければ「もう空にしてあります」', async () => {
         const src = fnOf(client, 'window.supabaseCreateSeason = async function', 'window.supabaseQuickCreateTestSeason');
@@ -15153,40 +15162,44 @@ console.log('\n⏱ 再編成時間 (第46回の反省 ⑥・2026-11-02 ふるり
         assert.deepEqual([0, 220, 1180, 1200, 1440].map(rb.clockOfMinute), ['5:00', '8:40', '翌0:40', '翌1:00', '翌5:00']);
         assert.deepEqual([-1, 1441, 1.5, null].map(rb.clockOfMinute), ['', '', '', '']);
     });
-    test('★ normalize / blocksOfSeason: 凸の時間 (attackRange / attackLabel / attackEndMin / rebuild)・最後のブロックは再編成なし・区切り (range / label) はそのまま', () => {
-        assert.deepEqual(B20.map(b => b.attackLabel), ['A 朝 5〜8:40', 'B 午前 9〜12:40', 'C 午後 13〜16:40', 'D 夕方 17〜20:40', 'E 夜 21〜翌0:40', 'F 深夜 翌1〜翌5時']);
+    test('★ normalize / blocksOfSeason: 凸の時間 (attackRange / attackLabel / attackStartMin / attackEndMin / rebuild)・再編成時間は最初以外のブロックの初め (2026-11-30)・区切り (range / label) はそのまま', () => {
+        assert.deepEqual(B20.map(b => b.attackLabel), ['A 朝 5〜9時', 'B 午前 9:20〜13時', 'C 午後 13:20〜17時', 'D 夕方 17:20〜21時', 'E 夜 21:20〜翌1時', 'F 深夜 翌1:20〜翌5時'], '再編成時間がブロックの初めになっていない (最初のブロックの頭には置かない)');
         assert.deepEqual(B20.map(b => b.label), B0.map(b => b.label), '区切りの label を凸の時間に変えている (ブロックの設定・決定の控えが区切りを読む)');
-        assert.deepEqual(B20.map(b => b.attackEndMin), [220, 460, 700, 940, 1180, 1440]);
-        assert.deepEqual(B20[0].rebuild, { minutes: 20, fromMin: 220, toMin: 240, from: '8:40', to: '9:00', label: '8:40〜9:00' });
-        assert.deepEqual(B20[4].rebuild, { minutes: 20, fromMin: 1180, toMin: 1200, from: '翌0:40', to: '翌1:00', label: '翌0:40〜翌1:00' });
-        assert.equal(B20[5].rebuild, null, '最後のブロックに再編成時間を付けている');
+        assert.deepEqual(B20.map(b => b.attackStartMin), [0, 260, 500, 740, 980, 1220]);
+        assert.deepEqual(B20.map(b => b.attackEndMin), [240, 480, 720, 960, 1200, 1440], '前のブロックの人が区切りの最後まで凸できない');
+        // 再編成時間は「凸の時間が終わったブロック」(前のブロック) の欄に持つ — 時刻は次のブロックの初め
+        assert.deepEqual(B20[0].rebuild, { minutes: 20, fromMin: 240, toMin: 260, from: '9:00', to: '9:20', label: '9:00〜9:20' });
+        assert.deepEqual(B20[4].rebuild, { minutes: 20, fromMin: 1200, toMin: 1220, from: '翌1:00', to: '翌1:20', label: '翌1:00〜翌1:20' });
+        assert.equal(B20[5].rebuild, null, '最後のブロックのあとに再編成時間を付けている');
         // 0 分 = 区切りと同じ (いまの表示を 1 文字も変えない)
-        for (const b of B0) { assert.equal(b.attackRange, b.range); assert.equal(b.attackLabel, b.label); assert.equal(b.rebuild, null); assert.equal(b.attackEndMin, (b.toIdx + 1) * 60); }
+        for (const b of B0) { assert.equal(b.attackRange, b.range); assert.equal(b.attackLabel, b.label); assert.equal(b.rebuild, null); assert.equal(b.attackEndMin, (b.toIdx + 1) * 60); assert.equal(b.attackStartMin, b.fromIdx * 60); }
         // 区切りが壊れて既定に落ちても再編成時間は効く (既定へ落ちる側への渡し忘れの見張り)
-        assert.equal(rb.blocksOfSeason({ metadata: { blocks: [{ name: 'x', from: 9, to: 4 }], rebuild_minutes: 15 } })[0].attackLabel, 'A 朝 5〜8:45');
+        assert.deepEqual(rb.blocksOfSeason({ metadata: { blocks: [{ name: 'x', from: 9, to: 4 }], rebuild_minutes: 15 } }).slice(0, 2).map(b => b.attackLabel), ['A 朝 5〜9時', 'B 午前 9:15〜13時']);
         // 1 時間のブロック × 59 分 = 凸 1 分 / opts の無い normalize (ブロックの設定・保存) と範囲外の分数は再編成なし
         const one = rb.normalize([{ name: '', from: 5, to: 5 }, { name: '', from: 6, to: 4 }], { rebuildMinutes: 59 }).blocks;
-        assert.equal(one[0].attackRange, '5〜5:01'); assert.equal(one[1].rebuild, null);
-        assert.equal(rb.normalize(null).blocks[0].attackLabel, 'A 朝 5〜9時');
+        assert.deepEqual([one[0].attackRange, one[0].rebuild.label, one[1].attackRange, one[1].rebuild], ['5〜6時', '6:00〜6:59', '6:59〜翌5時', null]);
+        assert.equal(rb.normalize(null).blocks[1].attackLabel, 'B 午前 9〜13時');
         assert.equal(rb.normalize(null, { rebuildMinutes: 60 }).blocks[0].rebuild, null);
+        assert.equal(rb.normalize(null, { rebuildMinutes: 60 }).blocks[1].attackLabel, 'B 午前 9〜13時');
         // 写す所 (blockStates / todayRows) にも凸の欄
-        assert.equal(rb.blockStates(B20, ['h05'])[0].attackLabel, 'A 朝 5〜8:40');
+        assert.equal(rb.blockStates(B20, ['h05'])[1].attackLabel, 'B 午前 9:20〜13時');
         assert.deepEqual(rb.blockStates(B20, [])[0].rebuild, B20[0].rebuild);
-        assert.equal(rb.todayRows({ blocks: B20, nowHour: 6, plans: [], attacks: [] }).rows[4].attackRange, '21〜翌0:40');
+        assert.equal(rb.todayRows({ blocks: B20, nowHour: 6, plans: [], attacks: [] }).rows[4].attackRange, '21:20〜翌1時');
         assert.equal(rb.blockStates(B0, [])[0].attackLabel, 'A 朝 5〜9時');
     });
-    test('★ phaseAt / rebuildNowSlot: 8:39 は A・8:40〜8:59 は A の再編成 (凸は B 扱い・いまは h09)・9:00 は B・最後のブロックは翌4:59 まで凸', () => {
+    test('★ phaseAt / rebuildNowSlot: 8:59 は A・9:00〜9:19 は A の再編成 (B の初め・凸は B 扱い・いまは h09)・9:20 から B・A の頭 (5 時) に再編成は無い・最後のブロックは翌4:59 まで凸', () => {
         const at = (iso) => rb.phaseAt(B20, rb.raidMinuteOfMs(T(iso)));
-        assert.deepEqual(at('2026-11-28T08:39:59+09:00'), { idx: 0, attackIdx: 0, inRebuild: false, rebuildIdx: -1 });
-        assert.deepEqual(at('2026-11-28T08:40:00+09:00'), { idx: 0, attackIdx: 1, inRebuild: true, rebuildIdx: 0 });
-        assert.deepEqual(at('2026-11-28T08:59:59+09:00'), { idx: 0, attackIdx: 1, inRebuild: true, rebuildIdx: 0 });
-        assert.deepEqual(at('2026-11-28T09:00:00+09:00'), { idx: 1, attackIdx: 1, inRebuild: false, rebuildIdx: -1 });
-        assert.deepEqual(at('2026-11-29T00:45:00+09:00'), { idx: 4, attackIdx: 5, inRebuild: true, rebuildIdx: 4 });
+        assert.deepEqual(at('2026-11-28T05:00:00+09:00'), { idx: 0, attackIdx: 0, inRebuild: false, rebuildIdx: -1 }, '最初のブロックの頭に再編成時間');
+        assert.deepEqual(at('2026-11-28T08:59:59+09:00'), { idx: 0, attackIdx: 0, inRebuild: false, rebuildIdx: -1 }, '前のブロックの人が区切りの最後まで凸できない');
+        assert.deepEqual(at('2026-11-28T09:00:00+09:00'), { idx: 0, attackIdx: 1, inRebuild: true, rebuildIdx: 0 });
+        assert.deepEqual(at('2026-11-28T09:19:59+09:00'), { idx: 0, attackIdx: 1, inRebuild: true, rebuildIdx: 0 });
+        assert.deepEqual(at('2026-11-28T09:20:00+09:00'), { idx: 1, attackIdx: 1, inRebuild: false, rebuildIdx: -1 });
+        assert.deepEqual(at('2026-11-29T01:05:00+09:00'), { idx: 4, attackIdx: 5, inRebuild: true, rebuildIdx: 4 });
         assert.deepEqual(at('2026-11-29T04:59:00+09:00'), { idx: 5, attackIdx: 5, inRebuild: false, rebuildIdx: -1 });
-        assert.equal(rb.rebuildNowSlot(B20, 220), 'h09'); assert.equal(rb.rebuildNowSlot(B20, 1185), 'h01'); assert.equal(rb.rebuildNowSlot(B20, 219), null);
-        assert.equal(rb.rebuildNowSlot(B0, 230), null, '0 分なのに再編成');
+        assert.equal(rb.rebuildNowSlot(B20, 240), 'h09'); assert.equal(rb.rebuildNowSlot(B20, 1205), 'h01'); assert.equal(rb.rebuildNowSlot(B20, 239), null); assert.equal(rb.rebuildNowSlot(B20, 260), null);
+        assert.equal(rb.rebuildNowSlot(B0, 245), null, '0 分なのに再編成');
         for (const m of [null, -1, 1440, 1.5]) assert.equal(rb.phaseAt(B20, m).idx, -1);
-        assert.equal(rb.phaseAt(rb.normalize(null).blocks.map(({ attackEndMin, ...b }) => b), 230).inRebuild, false, '凸の欄の無い写しを再編成と読んでいる');
+        assert.equal(rb.phaseAt(B20.map(({ attackStartMin, ...b }) => b), 245).inRebuild, false, '凸の欄の無い写しを再編成と読んでいる');
     });
     test('★ attackCheck: 決定の割当の「結果がまだ」は凸の時間の終わり (dueMin) から / 鍵 (時刻 = ブロックの終わり) は変えない / dueMin の無い割当は時の単位のまま', () => {
         const plan = { levels: [{ level: 1, bosses: [{ bossNumber: 1, attacks: [{ memberId: 7, hourIdx: 3, dueMin: 220, blockEnd: true, dmgB: 10, loadoutSlot: 1 }, { memberId: 8, hourIdx: 3, dmgB: 10 }] }] }] };
@@ -15201,38 +15214,38 @@ console.log('\n⏱ 再編成時間 (第46回の反省 ⑥・2026-11-02 ふるり
         const ad = fnOf('function _atkCheckDecidedPlan(plan, season)');
         const f = new Function('window', `${ad}\nreturn _atkCheckDecidedPlan;`)({ raidBlocksDomain: rb, decidePlanDomain: dp });
         const dec = { levels: [{ level: 1, bosses: [{ bossNumber: 2, attacks: [{ memberId: 3, block: '5-8', loadoutSlot: 1 }, { memberId: 4, block: '1-4', loadoutSlot: 1 }] }] }] };
-        assert.deepEqual(f(dec, s20).levels[0].bosses[0].attacks.map(a => [a.hourIdx, a.dueMin]), [[3, 220], [23, 1440]]);
+        assert.deepEqual(f(dec, s20).levels[0].bosses[0].attacks.map(a => [a.hourIdx, a.dueMin]), [[3, 240], [23, 1440]], '凸の時間の終わりが区切りの終わりでない (2026-11-30 から再編成時間は次のブロックの初め)');
         assert.deepEqual(f(dec, { metadata: {} }).levels[0].bosses[0].attacks.map(a => a.dueMin), [240, 1440], '0 分のとき区切りでない');
     });
-    test('★ 模擬の 〆: 前のブロックに再編成時間があれば at = その始まり (B に出る人は 8:40)・A は前に再編成が無い・0 分は欄を足さない', () => {
+    test('★ 模擬の 〆: 前のブロックに再編成時間があれば at = その始まり (B に出る人は 9:00 = B の再編成時間の始まり)・A は前に再編成が無い・0 分は欄を足さない', () => {
         const mi = globalThis.mockIntakeDomain;
         const pB = { id: 1, name: 'b', availableSlots: ['h10'], damagesByAttr: {} }, pA = { id: 2, name: 'a', availableSlots: ['h05', 'h10'], damagesByAttr: {} };
-        assert.equal(mi.deadlineOf(pB, B20).at, '8:40'); assert.equal(mi.deadlineOf(pB, B20).idx, 1);
+        assert.equal(mi.deadlineOf(pB, B20).at, '9:00'); assert.equal(mi.deadlineOf(pB, B20).idx, 1);
         assert.ok(!('at' in mi.deadlineOf(pA, B20)), 'A に 〆 の時刻を付けている');
         assert.ok(!('at' in mi.deadlineOf(pB, B0)), '0 分なのに 〆 の時刻');
         const rows = mi.missingRows({ players: [pB, pA], blocks: B20 });
-        assert.deepEqual(rows.map(r => r.deadline && r.deadline.at), [undefined, '8:40'], '〆 の早い順のまま・missingRows にも同じ時刻');
+        assert.deepEqual(rows.map(r => r.deadline && r.deadline.at), [undefined, '9:00'], '〆 の早い順のまま・missingRows にも同じ時刻');
         assert.ok(/const dl = r\.deadline \? \(r\.deadline\.at \? `〆 \$\{escapeHtml\(r\.deadline\.at\)\} \(\$\{escapeHtml\(r\.deadline\.short \|\| r\.deadline\.name\)\}の前\)` : `〆 \$\{escapeHtml\(r\.deadline\.short \|\| r\.deadline\.name\)\}の前`\)/.test(html), '模擬ダメージ表に 〆 の時刻を出していない');
     });
     test('★ 決定の通知の 1 行・ホームの前/今 は、いまのブロックの凸の時間 (保存した blockLabel が区切りの文字でも)・sig に文字は入らない', () => {
-        const key = dp.keyOf(B20[0]);
-        const plan = { levels: [{ level: 1, bosses: [{ bossNumber: 3, weakness: 'fire', attacks: [{ memberId: 7, block: key, blockLabel: 'A 朝 5〜9時', loadoutSlot: 2, team: ['x'] }] }] }] };
+        const key = dp.keyOf(B20[1]);
+        const plan = { levels: [{ level: 1, bosses: [{ bossNumber: 3, weakness: 'fire', attacks: [{ memberId: 7, block: key, blockLabel: 'B 午前 9〜13時', loadoutSlot: 2, team: ['x'] }] }] }] };
         const r = dp.rowsOf(plan, B20).get('7')[0];
-        assert.equal(r.blockLabel, 'A 朝 5〜8:40');
-        assert.equal(dp.lineText(r, () => '灼熱'), 'A 朝 5〜8:40 Lv1 B3 灼熱PT 編成②');
-        assert.equal(dp.rowsOf(plan, null).get('7')[0].blockLabel, 'A 朝 5〜9時', 'ブロックが分からないときに保存した文字を使っていない');
-        assert.equal(dp.rowsOf(plan, B0).get('7')[0].blockLabel, 'A 朝 5〜9時');
+        assert.equal(r.blockLabel, 'B 午前 9:20〜13時');
+        assert.equal(dp.lineText(r, () => '灼熱'), 'B 午前 9:20〜13時 Lv1 B3 灼熱PT 編成②');
+        assert.equal(dp.rowsOf(plan, null).get('7')[0].blockLabel, 'B 午前 9〜13時', 'ブロックが分からないときに保存した文字を使っていない');
+        assert.equal(dp.rowsOf(plan, B0).get('7')[0].blockLabel, 'B 午前 9〜13時');
         assert.equal(r.sig, dp.rowsOf(plan, B0).get('7')[0].sig, '時刻の書式で「変わりました」になる');
     });
     test('★ 運営のヒーロー: 再編成時間は HP → ✓ → 組む の済んでいない最初の手順 / 分からない手順で止めない / 次のブロックを決定したらいつもの当日', () => {
         const os = globalThis.opsStageDomain;
         const base = { stage: 'day', freshMin: 5, remainingTotal: 10, decided: true };
-        const R = (o) => ({ block: 'A 朝', next: 'B 午前', label: '8:40〜9:00', to: '9:00', hpDone: true, tapLeft: 0, decided: false, ...o });
+        const R = (o) => ({ block: 'A 朝', next: 'B 午前', label: '9:00〜9:20', to: '9:20', hpDone: true, tapLeft: 0, decided: false, ...o });
         assert.equal(os.hero({ ...base, rebuild: R({ hpDone: false }) }).action, 'hp');
         const tp = os.hero({ ...base, rebuild: R({ tapLeft: 3 }) });
         assert.equal(tp.action, 'tap'); assert.match(tp.why, /A 朝 の ✓ がまだ 3 凸/);
         const b = os.hero({ ...base, rebuild: R({}) });
-        assert.deepEqual([b.action, b.label, b.lead], ['build', '🧱 B 午前 を組む', '⏱ 再編成時間 8:40〜9:00 — B 午前 を組む']);
+        assert.deepEqual([b.action, b.label, b.lead], ['build', '🧱 B 午前 を組む', '⏱ 再編成時間 9:00〜9:20 — B 午前 を組む']);
         assert.match(b.why, /A 朝 で済んでいない凸は、B 午前 に出られる人なら B 午前 のピースに出ます$/, 'B に出られない人の凸まで B のピースに出ると言う (⑥ レビュー flow-5)');
         assert.equal(os.hero({ ...base, rebuild: R({ hpDone: null, tapLeft: null }) }).action, 'build', '分からない手順で止めている');
         assert.equal(os.hero({ ...base, rebuild: R({ decided: null }) }).action, 'build');
@@ -15244,28 +15257,31 @@ console.log('\n⏱ 再編成時間 (第46回の反省 ⑥・2026-11-02 ふるり
         assert.ok(/case 'build': \{ if \(typeof _ob !== 'undefined'\) \{ _ob\.idx = null; _ob\.sel = null; \} _opsJump\('opsSecPlan'\);/.test(html), '「組む」で次のブロックを開いていない');
         assert.ok(/rebuild: _opsRebuildHero\(season, bosses, players\),/.test(html), 'ヒーローに材料を渡していない');
     });
-    test('★ 実行: _planNowSlot — レイド日の再編成時間は次のブロックの頭 (8:40〜8:59 → h09・翌0:40 → h01) / 前日・あと・0 分・最後のブロック・ドメイン無しは今までどおり', () => {
+    test('★ 実行: _planNowSlot — レイド日の再編成時間は次のブロックの頭 (9:00〜9:19 → h09・翌1:05 → h01) / 前日・あと・0 分・最初と最後のブロック・ドメイン無しは今までどおり', () => {
         const src = fnOf('function _planNowSlot(season, nowMs = Date.now())');
         assert.ok(src, '_planNowSlot が無い');
         const mk = (w) => new Function('window', 'getCurrentSlotJST', `${src}\nreturn _planNowSlot;`)(w, () => 'hCLK');
         const f = mk(W);
-        assert.equal(f(s20, T('2026-11-28T08:39:00+09:00')), 'hCLK');
-        assert.equal(f(s20, T('2026-11-28T08:40:00+09:00')), 'h09');
-        assert.equal(f(s20, T('2026-11-28T08:59:59+09:00')), 'h09');
-        assert.equal(f(s20, T('2026-11-28T09:00:00+09:00')), 'hCLK');
-        assert.equal(f(s20, T('2026-11-29T00:50:00+09:00')), 'h01');
-        assert.equal(f(s20, T('2026-11-29T04:50:00+09:00')), 'hCLK', '最後のブロックに再編成');
-        assert.equal(f(s20, T('2026-11-27T08:45:00+09:00')), 'h05', '前日は朝');
-        assert.equal(f(s20, T('2026-11-29T08:45:00+09:00')), 'hCLK', 'レイド日のあとに再編成を当てている');
-        assert.equal(f({ ...s20, metadata: {} }, T('2026-11-28T08:45:00+09:00')), 'hCLK', '0 分なのに進めた');
-        assert.equal(f({ ...s20, hard_date: null }, T('2026-11-28T08:45:00+09:00')), 'hCLK', 'ハード日の無いシーズンに再編成');
-        assert.equal(mk({ opsStageDomain: globalThis.opsStageDomain })(s20, T('2026-11-28T08:45:00+09:00')), 'hCLK', 'ブロックのドメインが無いのに進めた');
-        // 相棒: いま再編成中か (A は再編成中・B は 9:00 から)
+        assert.equal(f(s20, T('2026-11-28T08:59:00+09:00')), 'hCLK');
+        assert.equal(f(s20, T('2026-11-28T09:00:00+09:00')), 'h09');
+        assert.equal(f(s20, T('2026-11-28T09:19:59+09:00')), 'h09');
+        assert.equal(f(s20, T('2026-11-28T09:20:00+09:00')), 'hCLK');
+        assert.equal(f(s20, T('2026-11-29T01:05:00+09:00')), 'h01');
+        assert.equal(f(s20, T('2026-11-28T05:05:00+09:00')), 'hCLK', '最初のブロックの頭に再編成');
+        assert.equal(f(s20, T('2026-11-29T04:50:00+09:00')), 'hCLK', '最後のブロックの終わりに再編成');
+        assert.equal(f(s20, T('2026-11-27T09:05:00+09:00')), 'h05', '前日は朝');
+        assert.equal(f(s20, T('2026-11-29T09:05:00+09:00')), 'hCLK', 'レイド日のあとに再編成を当てている');
+        assert.equal(f({ ...s20, metadata: {} }, T('2026-11-28T09:05:00+09:00')), 'hCLK', '0 分なのに進めた');
+        assert.equal(f({ ...s20, hard_date: null }, T('2026-11-28T09:05:00+09:00')), 'hCLK', 'ハード日の無いシーズンに再編成');
+        assert.equal(mk({ opsStageDomain: globalThis.opsStageDomain })(s20, T('2026-11-28T09:05:00+09:00')), 'hCLK', 'ブロックのドメインが無いのに進めた');
+        // 相棒: いま再編成中か (A は再編成中・B は 9:20 から)
         const g = new Function('window', `${fnOf('function _raidRebuildNow(season, blocks, nowMs = Date.now())')}\nreturn _raidRebuildNow;`)(W);
-        assert.deepEqual(g(s20, B20, T('2026-11-28T08:45:00+09:00')), { idx: 0, next: 1, from: '8:40', to: '9:00', label: '8:40〜9:00' });
-        assert.equal(g(s20, B20, T('2026-11-28T08:30:00+09:00')), null);
-        assert.equal(g(s20, B20, T('2026-11-27T08:45:00+09:00')), null, '前日に再編成中と言う');
-        assert.equal(g(s20, B0, T('2026-11-28T08:45:00+09:00')), null);
+        assert.deepEqual(g(s20, B20, T('2026-11-28T09:05:00+09:00')), { idx: 0, next: 1, from: '9:00', to: '9:20', label: '9:00〜9:20' });
+        assert.equal(g(s20, B20, T('2026-11-28T08:50:00+09:00')), null, '前のブロックの凸の時間に再編成中と言う');
+        assert.equal(g(s20, B20, T('2026-11-28T09:25:00+09:00')), null);
+        assert.equal(g(s20, B20, T('2026-11-28T05:05:00+09:00')), null, '最初のブロックの頭に再編成中と言う');
+        assert.equal(g(s20, B20, T('2026-11-27T09:05:00+09:00')), null, '前日に再編成中と言う');
+        assert.equal(g(s20, B0, T('2026-11-28T09:05:00+09:00')), null);
         assert.equal(g(s20, B20, T('2026-11-29T04:45:00+09:00')), null);
         // ほかの「いま」はみな _planNowSlot を通る (_raidNowIdx・_obFirstIdx・ソルバーの起点)
         assert.ok(/return rbd \? rbd\.blockIndexOfSlot\(bl, _planNowSlot\(season, nowMs\)\) : -1;/.test(fnOf('function _raidNowIdx(season, blocks, nowMs = Date.now())')));
@@ -15286,22 +15302,22 @@ console.log('\n⏱ 再編成時間 (第46回の反省 ⑥・2026-11-02 ふるり
             const pub = o.pub === undefined ? (rows && rows.length ? rows[rows.length - 1] : null) : o.pub;
             const f = new Function('window', 'Date', '_opsPublishedRows', '_opsDecidedPub', '_atkCheck', 'opsStore', `${rr}\n${ad}\n${dk}\n${src}\nreturn _opsRebuildHero;`)(
                 { ...W, decidePlanDomain: dp, attackCheckDomain: ac }, FD, rows, () => pub, o.atk || { skips: new Set(), planId: 90 }, { isStale: (ttl) => !!o.staleBoard });
-            return f(s20, o.bosses || [{ updated_at: '2026-11-28T08:42:00+09:00' }], o.players || [{ id: 1, attacks: [] }, { id: 2, attacks: [done2] }]);
+            return f(s20, o.bosses || [{ updated_at: '2026-11-28T09:02:00+09:00' }], o.players || [{ id: 1, attacks: [] }, { id: 2, attacks: [done2] }]);
         };
-        assert.equal(run('2026-11-28T08:30:00+09:00'), null, '凸の時間なのに再編成の材料');
-        assert.deepEqual(run('2026-11-28T08:45:00+09:00'), { block: 'A 朝', next: 'B 午前', label: '8:40〜9:00', to: '9:00', hpDone: true, tapLeft: 1, decided: false });
-        assert.equal(run('2026-11-28T08:45:00+09:00', { bosses: [{ updated_at: '2026-11-28T08:39:59+09:00' }] }).hpDone, false, '再編成の前の HP 更新を済んだと言う');
-        assert.equal(run('2026-11-28T08:45:00+09:00', { bosses: [] }).hpDone, null);
-        assert.equal(run('2026-11-28T08:45:00+09:00', { bosses: [{ updated_at: '2026-11-28T08:42:00+09:00' }, { updated_at: '2026-11-28T08:20:00+09:00' }] }).hpDone, false, '1 体だけの更新 (📥 の登録など) で HP を合わせたことにした (⑥ レビュー now-6)');
-        assert.equal(run('2026-11-28T08:45:00+09:00', { staleBoard: true }).tapLeft, null, '再編成の前に読んだ盤面で ✓ の残りを言い切った (⑥ レビュー data-3)');
-        assert.equal(run('2026-11-28T08:45:00+09:00', { atk: { skips: null, planId: 90 } }).tapLeft, null, '印が読めないのに数えた');
-        assert.equal(run('2026-11-28T08:45:00+09:00', { atk: { skips: new Set(), planId: 77 } }).tapLeft, null, '別の決定の印で数えた');
-        assert.equal(run('2026-11-28T08:45:00+09:00', { atk: { skips: new Set([ac.missingKey(90, { memberId: 1, level: 1, bossNumber: 1, hourIdx: 3, loadoutSlot: 1 })]), planId: 90 } }).tapLeft, 0, '「凸していない」を残りに数えた');
-        const rowsB = [pubAt(90, '2026-11-28T08:00:00+09:00', [kA]), pubAt(91, '2026-11-28T08:44:00+09:00', [kA, kB])];
-        assert.equal(run('2026-11-28T08:45:00+09:00', { rows: rowsB, pub: rowsB[0] }).decided, true, '再編成の中で次のブロックを決めたのに未決定');
-        const rowsOld = [pubAt(91, '2026-11-28T08:20:00+09:00', [kA, kB])];
-        assert.equal(run('2026-11-28T08:45:00+09:00', { rows: rowsOld, pub: rowsOld[0] }).decided, false, '再編成の前の決定を「決定した」と言う');
-        assert.equal(run('2026-11-28T08:45:00+09:00', { rows: null, pub: null }).decided, null);
+        assert.equal(run('2026-11-28T08:50:00+09:00'), null, '凸の時間なのに再編成の材料');
+        assert.deepEqual(run('2026-11-28T09:05:00+09:00'), { block: 'A 朝', next: 'B 午前', label: '9:00〜9:20', to: '9:20', hpDone: true, tapLeft: 1, decided: false });
+        assert.equal(run('2026-11-28T09:05:00+09:00', { bosses: [{ updated_at: '2026-11-28T08:59:59+09:00' }] }).hpDone, false, '再編成の前の HP 更新を済んだと言う');
+        assert.equal(run('2026-11-28T09:05:00+09:00', { bosses: [] }).hpDone, null);
+        assert.equal(run('2026-11-28T09:05:00+09:00', { bosses: [{ updated_at: '2026-11-28T09:02:00+09:00' }, { updated_at: '2026-11-28T08:40:00+09:00' }] }).hpDone, false, '1 体だけの更新 (📥 の登録など) で HP を合わせたことにした (⑥ レビュー now-6)');
+        assert.equal(run('2026-11-28T09:05:00+09:00', { staleBoard: true }).tapLeft, null, '再編成の前に読んだ盤面で ✓ の残りを言い切った (⑥ レビュー data-3)');
+        assert.equal(run('2026-11-28T09:05:00+09:00', { atk: { skips: null, planId: 90 } }).tapLeft, null, '印が読めないのに数えた');
+        assert.equal(run('2026-11-28T09:05:00+09:00', { atk: { skips: new Set(), planId: 77 } }).tapLeft, null, '別の決定の印で数えた');
+        assert.equal(run('2026-11-28T09:05:00+09:00', { atk: { skips: new Set([ac.missingKey(90, { memberId: 1, level: 1, bossNumber: 1, hourIdx: 3, loadoutSlot: 1 })]), planId: 90 } }).tapLeft, 0, '「凸していない」を残りに数えた');
+        const rowsB = [pubAt(90, '2026-11-28T08:00:00+09:00', [kA]), pubAt(91, '2026-11-28T09:04:00+09:00', [kA, kB])];
+        assert.equal(run('2026-11-28T09:05:00+09:00', { rows: rowsB, pub: rowsB[0] }).decided, true, '再編成の中で次のブロックを決めたのに未決定');
+        const rowsOld = [pubAt(91, '2026-11-28T08:40:00+09:00', [kA, kB])];
+        assert.equal(run('2026-11-28T09:05:00+09:00', { rows: rowsOld, pub: rowsOld[0] }).decided, false, '再編成の前の決定を「決定した」と言う');
+        assert.equal(run('2026-11-28T09:05:00+09:00', { rows: null, pub: null }).decided, null);
     });
     await testAsync('★ 実行: 📣 当日の知らせ — ⏱ 再編成の始まり / 🧱 ブロックの始まり は押したときだけ・そのブロックの割当で凸がまだの人だけ・1 人 1 通・送った人には送らない・確認でやめたら送らない (2026-11-27)', async () => {
         const mod = fnR('        // ===== 📣 当日の知らせ (2026-11-27', '        // ---- GB比較');
@@ -15341,91 +15357,96 @@ console.log('\n⏱ 再編成時間 (第46回の反省 ⑥・2026-11-02 ふるり
             await f(o.mode || 'rebuild');
             return { sent, claims, released, notes, previews, alerts, recorded, marks };
         };
-        let r = await run('2026-11-28T08:43:00+09:00');
+        let r = await run('2026-11-28T09:03:00+09:00');
         assert.deepEqual(r.sent.map(m => m.playerIds), [['1']], '凸がまだの人 (1) だけに送っていない');
         assert.equal(r.previews.length, 1, '送る前に宛先と文面を見せていない');
         assert.deepEqual(r.previews[0].map(g => g.recipients.map(x => x.id)), [['1']]);
-        assert.equal(r.sent[0].title, '⏱ A 朝 の凸は 8:40 まで');
-        assert.equal(r.sent[0].body, 'いまから 9:00 までは再編成時間です (凸しない時間)。運営の記録ではまだ ✓ の無い A 朝 の凸が 2 凸あります。もう凸して Discord に貼ったなら、そのままで大丈夫です (運営が ✓ を付けます)。まだなら、残りは運営が B 午前 以降で組み直します。');
+        assert.equal(r.sent[0].title, '⏱ A 朝 の凸の時間は 9:00 で終わりました');
+        assert.equal(r.sent[0].body, 'いまから 9:20 までは再編成時間です (凸しない時間)。運営の記録ではまだ ✓ の無い A 朝 の凸が 2 凸あります。もう凸して Discord に貼ったなら、そのままで大丈夫です (運営が ✓ を付けます)。まだなら、残りは運営が B 午前 以降で組み直します。');
         // 後ろのブロックに出られない人 (このブロックのみ) には「組み直します」と約束しない / 出られるか分からなければ言い切らない (⑥ レビュー notify-1 / flow-5)
-        assert.match((await run('2026-11-28T08:43:00+09:00', { p1: { availableSlots: ['h05'] } })).sent[0].body, /まだなら、B 午前 以降に出られる時間が登録されていないので、残りは組まれません \(出られるなら Discord で運営へ\)。$/);
-        assert.match((await run('2026-11-28T08:43:00+09:00', { p1: { availableSlots: [] } })).sent[0].body, /まだなら、B 午前 以降に出られる時間が登録されていないので/, '時間未登録の人 (🧮 の候補にならない) に「組み直します」と約束した');
-        assert.match((await run('2026-11-28T08:43:00+09:00', { noBb: true })).sent[0].body, /まだなら、残りは、B 午前 以降に出られれば運営が組み直します。$/);
-        assert.match((await run('2026-11-28T08:43:00+09:00', { p1: { availableSlots: ['h05', 'h17'], blockCounts: { '5-8': 1, '17-20': 2 } } })).sent[0].body, /まだなら、凸数の登録 \(A 朝 1 · D 夕方 2\) のとおりに組むので、残りを後ろのブロックに足すなら Discord で運営へ。$/, '凸数を登録した人に「組み直します」と約束した (再レビュー time-1)');
-        assert.match((await run('2026-11-28T08:43:00+09:00', { p1: { availableSlots: ['h05', 'h17'], blockCounts: { '5-8': 1 } } })).sent[0].body, /まだなら、残りは運営が B 午前 以降で組み直します。$/, '凸数の無い後ろのブロック (🧮 が組める) があるのに「凸数どおり」と言った (再レビュー 3 回目 logic-1 / flow-2)');
+        assert.match((await run('2026-11-28T09:03:00+09:00', { p1: { availableSlots: ['h05'] } })).sent[0].body, /まだなら、B 午前 以降に出られる時間が登録されていないので、残りは組まれません \(出られるなら Discord で運営へ\)。$/);
+        assert.match((await run('2026-11-28T09:03:00+09:00', { p1: { availableSlots: [] } })).sent[0].body, /まだなら、B 午前 以降に出られる時間が登録されていないので/, '時間未登録の人 (🧮 の候補にならない) に「組み直します」と約束した');
+        assert.match((await run('2026-11-28T09:03:00+09:00', { noBb: true })).sent[0].body, /まだなら、残りは、B 午前 以降に出られれば運営が組み直します。$/);
+        assert.match((await run('2026-11-28T09:03:00+09:00', { p1: { availableSlots: ['h05', 'h17'], blockCounts: { '5-8': 1, '17-20': 2 } } })).sent[0].body, /まだなら、凸数の登録 \(A 朝 1 · D 夕方 2\) のとおりに組むので、残りを後ろのブロックに足すなら Discord で運営へ。$/, '凸数を登録した人に「組み直します」と約束した (再レビュー time-1)');
+        assert.match((await run('2026-11-28T09:03:00+09:00', { p1: { availableSlots: ['h05', 'h17'], blockCounts: { '5-8': 1 } } })).sent[0].body, /まだなら、残りは運営が B 午前 以降で組み直します。$/, '凸数の無い後ろのブロック (🧮 が組める) があるのに「凸数どおり」と言った (再レビュー 3 回目 logic-1 / flow-2)');
         assert.equal(r.sent[0].tag, 'rebuild-47-5-8-1'); assert.equal(r.sent[0].url, './?tab=raid');
         assert.deepEqual(r.claims, ['rebuild_start:5-8|1'], 'ref は ブロックの鍵|人 (決定の id を入れない)');
         // 押したときに再編成時間でなければ送らない (ボタンは再編成時間だけ出るが、描いたあとに時間が進むことがある)
-        r = await run('2026-11-28T08:39:00+09:00');
+        r = await run('2026-11-28T08:59:00+09:00');
         assert.deepEqual([r.sent, r.claims, r.previews.length], [[], [], 0], '凸の時間のうちに送っている');
         assert.match(r.notes[0], /時間が進みました/);
         // 始まりちょうどでも・終わりの間際でも、押せば送る (いつ送るかは運営が決める — 自動の 3 分待ちと 13 分の締め切りは無い)
-        assert.equal((await run('2026-11-28T08:40:00+09:00')).sent.length, 1);
-        assert.equal((await run('2026-11-28T08:59:59+09:00')).sent.length, 1);
-        assert.deepEqual((await run('2026-11-27T08:43:00+09:00')).sent, [], 'レイド日の前に送っている');
-        assert.deepEqual((await run('2026-11-28T08:43:00+09:00', { season: { ...s20, metadata: {} } })).sent, [], '0 分なのに送っている');
+        assert.equal((await run('2026-11-28T09:00:00+09:00')).sent.length, 1);
+        assert.equal((await run('2026-11-28T09:19:59+09:00')).sent.length, 1);
+        assert.deepEqual((await run('2026-11-27T09:03:00+09:00')).sent, [], 'レイド日の前に送っている');
+        assert.deepEqual((await run('2026-11-28T09:03:00+09:00', { season: { ...s20, metadata: {} } })).sent, [], '0 分なのに送っている');
         // 「凸していない」の印: 全部付いていれば送らない・1 つなら 1 凸で送る・読めなければ送らない
         const sk = (b, s) => ac.missingKey(90, { memberId: 1, level: 1, bossNumber: b, hourIdx: 3, loadoutSlot: s });
-        assert.deepEqual((await run('2026-11-28T08:43:00+09:00', { skips: new Set([sk(1, 1), sk(2, 2)]) })).sent, [], '「凸していない」を付けた人に送っている');
-        assert.match((await run('2026-11-28T08:43:00+09:00', { skips: new Set([sk(1, 1)]) })).sent[0].body, /A 朝 の凸が 1 凸あります/);
-        assert.deepEqual((await run('2026-11-28T08:43:00+09:00', { skips: null })).sent, [], '印が読めないのに送っている');
+        assert.deepEqual((await run('2026-11-28T09:03:00+09:00', { skips: new Set([sk(1, 1), sk(2, 2)]) })).sent, [], '「凸していない」を付けた人に送っている');
+        assert.match((await run('2026-11-28T09:03:00+09:00', { skips: new Set([sk(1, 1)]) })).sent[0].body, /A 朝 の凸が 1 凸あります/);
+        assert.deepEqual((await run('2026-11-28T09:03:00+09:00', { skips: null })).sent, [], '印が読めないのに送っている');
         // 送る直前の読み直しで済んでいた (別の端末で ✓) → 確保もしない
-        r = await run('2026-11-28T08:43:00+09:00', { my: { 1: [{ plan_key: pk(1, 1), boss_number: 1, level: 1 }, { plan_key: pk(1, 2, 2), boss_number: 2, level: 1 }] } });
+        r = await run('2026-11-28T09:03:00+09:00', { my: { 1: [{ plan_key: pk(1, 1), boss_number: 1, level: 1 }, { plan_key: pk(1, 2, 2), boss_number: 2, level: 1 }] } });
         assert.deepEqual([r.sent, r.claims], [[], []], '読み直しで済んでいたのに送った / 確保した');
         // 別の端末が送信中 ('held') / 送信済み ('done') は送らない・送れなければ確保を戻す
-        assert.deepEqual((await run('2026-11-28T08:43:00+09:00', { claim: 'held' })).sent, []);
-        assert.deepEqual((await run('2026-11-28T08:43:00+09:00', { claim: 'done' })).sent, []);
-        assert.deepEqual((await run('2026-11-28T08:43:00+09:00', { sendFail: true })).released, ['5-8|1'], '送れなかったのに確保を戻していない');
+        assert.deepEqual((await run('2026-11-28T09:03:00+09:00', { claim: 'held' })).sent, []);
+        assert.deepEqual((await run('2026-11-28T09:03:00+09:00', { claim: 'done' })).sent, []);
+        assert.deepEqual((await run('2026-11-28T09:03:00+09:00', { sendFail: true })).released, ['5-8|1'], '送れなかったのに確保を戻していない');
         // そのブロックを決めていない / 最新の行が決定でない → 送らない (頼んでいない凸を促さない)
         const pubB = { ...pub, plan: { ...pub.plan, decided: { blocks: [{ key: kB }] } } };
-        assert.deepEqual((await run('2026-11-28T08:43:00+09:00', { pubs: [pubB] })).sent, [], '決めていないブロックで送っている');
-        assert.deepEqual((await run('2026-11-28T08:43:00+09:00', { pubs: [pub, { id: 91, season_id: 47, plan: { levels: [] } }] })).sent, [], '最新が従来の配信なのに送っている');
+        assert.deepEqual((await run('2026-11-28T09:03:00+09:00', { pubs: [pubB] })).sent, [], '決めていないブロックで送っている');
+        assert.deepEqual((await run('2026-11-28T09:03:00+09:00', { pubs: [pub, { id: 91, season_id: 47, plan: { levels: [] } }] })).sent, [], '最新が従来の配信なのに送っている');
         // ★ 送った人には送らない (もう一度押すと、まだの人にだけ)・送った記録が読めなければ送らない
-        r = await run('2026-11-28T08:43:00+09:00', { sentRows: [{ kind: 'rebuild_start', ref: '5-8|1', sent: true }] });
+        r = await run('2026-11-28T09:03:00+09:00', { sentRows: [{ kind: 'rebuild_start', ref: '5-8|1', sent: true }] });
         assert.deepEqual([r.sent, r.previews.length], [[], 0], '送った人にもう一度送っている');
         // ★ 確保しただけの行 (sent:false = 送る前に落ちた端末) は送っていない — 確保に任せる (リースの間は held で飛ばす・切れたら引き継ぐ: Codex 監査)
-        r = await run('2026-11-28T08:43:00+09:00', { sentRows: [{ kind: 'rebuild_start', ref: '5-8|1', sent: false }] });
+        r = await run('2026-11-28T09:03:00+09:00', { sentRows: [{ kind: 'rebuild_start', ref: '5-8|1', sent: false }] });
         assert.deepEqual([r.sent.map(m => m.playerIds), r.claims], [[['1']], ['rebuild_start:5-8|1']], '確保しただけの行を「送った」に数えた (送る前に落ちた人に二度と送れない)');
-        r = await run('2026-11-28T08:43:00+09:00', { sentRows: [{ kind: 'rebuild_start', ref: '5-8|1', sent: false }], claim: 'held' });
+        r = await run('2026-11-28T09:03:00+09:00', { sentRows: [{ kind: 'rebuild_start', ref: '5-8|1', sent: false }], claim: 'held' });
         assert.deepEqual([r.sent, /送っている途中の 1 人は飛ばしました/.test(r.notes.join())], [[], true]);
         // ★ 確認を開いている間に凸を済ませた人には送らない・数が変わったら文を作り直す (Codex 監査)
-        r = await run('2026-11-28T08:43:00+09:00', { myAfter: { 1: [{ plan_key: pk(1, 1), boss_number: 1, level: 1 }, { plan_key: pk(1, 2, 2), boss_number: 2, level: 1 }] } });
+        r = await run('2026-11-28T09:03:00+09:00', { myAfter: { 1: [{ plan_key: pk(1, 1), boss_number: 1, level: 1 }, { plan_key: pk(1, 2, 2), boss_number: 2, level: 1 }] } });
         assert.deepEqual([r.sent, r.claims, /確かめている間に凸が済んだ 1 人には送っていません/.test(r.notes.join())], [[], [], true], '確認のあとに済んだ人に「まだ」と送った');
-        r = await run('2026-11-28T08:43:00+09:00', { myAfter: { 1: [{ plan_key: pk(1, 1), boss_number: 1, level: 1 }] } });
+        r = await run('2026-11-28T09:03:00+09:00', { myAfter: { 1: [{ plan_key: pk(1, 1), boss_number: 1, level: 1 }] } });
         assert.match(r.sent[0].body, /A 朝 の凸が 1 凸あります/, '確認のあとに数が変わったのに前の文のまま');
         // ★ 完了の記録に失敗したら言う (2 通目が届くことがある)
-        r = await run('2026-11-28T08:43:00+09:00', { markFail: true });
+        r = await run('2026-11-28T09:03:00+09:00', { markFail: true });
         assert.ok(r.sent.length === 1 && /送った記録を残せませんでした/.test(r.notes.join()), '記録の失敗を言わない');
-        assert.deepEqual((await run('2026-11-28T08:43:00+09:00', { sentRows: null })).sent, [], '送った記録が読めないのに送っている');
+        assert.deepEqual((await run('2026-11-28T09:03:00+09:00', { sentRows: null })).sent, [], '送った記録が読めないのに送っている');
         // ★ 「送りました」に数えるのは端末が 1 つ以上あった人だけ (Fable 監査 2026-11-27: 通知が無効の人も数えていた)。届いた人は知らせ (流れる) で・印は付けない
-        r = await run('2026-11-28T08:43:00+09:00');
+        r = await run('2026-11-28T09:03:00+09:00');
         assert.deepEqual([/を 1 人に送りました/.test(r.notes.join()), r.alerts.length, r.recorded, r.marks], [true, 0, [], ['rebuild_start:5-8|1']], '届いた人を数えていない / 届いたのに届いていない印を付けた');
         // 0 端末 = 通知が無効: 数えない・名前で言う (閉じるまで出す)・届いていない印 (_nd・同じ ref) を残す・確保は送信済みに (押すたびに確認に並べない)
-        r = await run('2026-11-28T08:43:00+09:00', { sendRes: { ok: true, sent: 0, target: 0 } });
+        r = await run('2026-11-28T09:03:00+09:00', { sendRes: { ok: true, sent: 0, target: 0 } });
         assert.deepEqual([r.notes.length, r.alerts.length, r.recorded, r.marks, r.released], [0, 1, ['rebuild_start_nd:5-8|1'], ['rebuild_start:5-8|1'], []], '通知が無効で届いていない人を「送りました」に数えた / 印を残していない / 確保を送信済みにしていない');
         assert.ok(/を 0 人に送りました/.test(r.alerts[0][0]) && /🔕 届いていない 1 人 \(通知が無効、または端末への送信に失敗\):\nみかん\n/.test(r.alerts[0][0]) && /Discord で声をかけてください/.test(r.alerts[0][0]), '届いていない人を名前で言っていない / 端末への送信の失敗 (0 端末で返る) を「通知が無効」と言い切った');
         // 宛先から外れた (テスト回の方針・書庫 = skipped): 数だけ言う (名前を並べない)・印は残す
-        r = await run('2026-11-28T08:43:00+09:00', { sendRes: { ok: true, sent: 0, target: 0, skipped: true } });
+        r = await run('2026-11-28T09:03:00+09:00', { sendRes: { ok: true, sent: 0, target: 0, skipped: true } });
         assert.deepEqual([r.alerts.length, /を 0 人に送りました \(🧪 テスト回の方針・書庫で宛先から外れた 1 人には届いていません\)/.test(r.notes.join()), r.recorded], [0, true, ['rebuild_start_nd:5-8|1']], '宛先から外れた人を「送りました」に数えた');
         // 印を残せなくても、送信の結果は言う (止まらない)。ブロックの始まりの印は block_start_nd
-        r = await run('2026-11-28T08:43:00+09:00', { sendRes: { ok: true, sent: 0, target: 0 }, ndFail: true });
+        r = await run('2026-11-28T09:03:00+09:00', { sendRes: { ok: true, sent: 0, target: 0 }, ndFail: true });
         assert.deepEqual([r.alerts.length, r.recorded], [1, []], '印を残せないと結果を言わない');
         assert.deepEqual((await run('2026-11-28T09:05:00+09:00', { mode: 'block', sendRes: { ok: true, sent: 0, target: 0 } })).recorded, ['block_start_nd:9-12|4'], 'ブロックの始まりの届いていない印の種類が違う');
         // ★ 確認でやめたら送らない・確保もしない
-        r = await run('2026-11-28T08:43:00+09:00', { cancel: true });
+        r = await run('2026-11-28T09:03:00+09:00', { cancel: true });
         assert.deepEqual([r.sent, r.claims], [[], []], '確認でやめたのに送った / 確保した');
         // 🧱 ブロックの始まり (旧 ⏰ 参加可能時間になりました): B の凸の時間に、B に凸がある人 (4) へ「あなたの凸」
-        r = await run('2026-11-28T09:05:00+09:00', { mode: 'block' });
+        r = await run('2026-11-28T09:25:00+09:00', { mode: 'block' });
         assert.deepEqual(r.sent.map(m => m.playerIds), [['4']]);
         assert.equal(r.sent[0].title, '🧱 B 午前 が始まりました');
-        assert.equal(r.sent[0].body, 'あなたの凸: B 午前 9〜12:40 Lv1 B1 編成①。レイド予定表で確認できます。');
+        assert.equal(r.sent[0].body, 'あなたの凸: B 午前 9:20〜13時 Lv1 B1 編成①。レイド予定表で確認できます。');
         assert.deepEqual(r.claims, ['block_start:9-12|4'], 'ref は ブロックの鍵|人');
         assert.equal(r.sent[0].tag, 'block-start-47-9-12-4');
-        assert.deepEqual((await run('2026-11-28T08:45:00+09:00', { mode: 'block' })).sent, [], '再編成時間 (次のブロックはまだ) にブロックの始まりを送った');
+        // ★ 再編成時間 (B の初め) のうちでも、B を決定していれば送れる (2026-11-30 ふるり「決定したら送れる」)。文は「B 午前 は 9:20 から」・ref は同じ (凸の時間に押し直しても 2 通にしない)
+        r = await run('2026-11-28T09:05:00+09:00', { mode: 'block' });
+        assert.deepEqual([r.sent.map(m => m.playerIds), r.sent[0] && r.sent[0].title, r.claims], [[['4']], '🧱 B 午前 は 9:20 から', ['block_start:9-12|4']], '再編成時間のうちに、決定したブロックの始まりを送れない');
+        assert.deepEqual((await run('2026-11-28T09:05:00+09:00', { mode: 'block', pubs: [{ ...pub, plan: { ...pub.plan, decided: { blocks: [{ key: kA }] } } }] })).sent, [], '再編成時間に、まだ決定していないブロックの始まりを送った');
+        // 確認を開いている間に再編成時間が終わっても、同じブロックなら送る (段が変わったのは再編成時間 → 凸の時間だけ)
+        assert.equal((await run('2026-11-28T09:19:59+09:00', { mode: 'block' })).sent.length, 1);
         // A の凸の時間なら A に凸がまだある人だけ (1 は 2 凸・2 は ✓ 済み・3 は数字の報告で済み)。行は決定の通知と同じ言い方
         r = await run('2026-11-28T06:00:00+09:00', { mode: 'block' });
         assert.deepEqual(r.sent.map(m => m.playerIds), [['1']]);
-        assert.equal(r.sent[0].body, 'あなたの凸: A 朝 5〜8:40 Lv1 B1 編成① / A 朝 5〜8:40 Lv1 B2 編成②。レイド予定表で確認できます。');
+        assert.equal(r.sent[0].body, 'あなたの凸: A 朝 5〜9時 Lv1 B1 編成① / A 朝 5〜9時 Lv1 B2 編成②。レイド予定表で確認できます。');
         assert.deepEqual((await run('2026-11-28T09:05:00+09:00', { mode: 'block', sentRows: [{ kind: 'block_start', ref: '9-12|4', sent: true }] })).sent, [], 'ブロックの始まりを送った人にもう一度送っている');
         // ★ 自動では送らない: 見回りから呼ばない・時間で送る関数が無い
         assert.ok(!/_checkRebuildStart|REBUILD_NOTICE_DELAY/.test(html), '自動の再編成の知らせが残っている');
@@ -15438,7 +15459,9 @@ console.log('\n⏱ 再編成時間 (第46回の反省 ⑥・2026-11-02 ふるり
         assert.ok(card && card.tab === 'battle' && card.stages.join() === 'day' && card.span === 12, 'CARDS の置き場が違う (⚔️ 戦況・当日・幅 12)');
         const rn = html.match(/function renderOpsNotify\(\) \{[\s\S]*?\n        \}\n/)?.[0] || '';
         assert.ok(/btn\('digest'\)/.test(rn) && /blockRow\('rebuild_start'/.test(rn) && /blockRow\('block_start'/.test(rn), '3 つの行が無い');
-        assert.ok(/wait\(nx \? '再編成時間に押せます' : ''\)/.test(rn) &&/wait\(`\$\{to\} から押せます`\)/.test(rn) && /wait\('決定のあとに押せます'\)/.test(rn), '押せない時間を理由の文にしていない (ずっと押せないボタンを置かない)');
+        assert.ok(/wait\(nx \? '再編成時間に押せます' : ''\)/.test(rn) && /wait\('決定のあとに押せます'\)/.test(rn), '押せない時間を理由の文にしていない (ずっと押せないボタンを置かない)');
+        // 🧱 ブロックの始まりは再編成時間 (ブロックの初め) のうちでも、決定していれば押せる (2026-11-30)。「○○ から押せます」の待ちは無い
+        assert.ok(!/から押せます`\)/.test(rn) && /const ph = c\.ph, blk = ph\.attackIdx >= 0 \? c\.blocks\[ph\.attackIdx\] : null;/.test(rn), 'ブロックの始まりを再編成時間のあいだ押せないまま');
         assert.ok(/if \(!c\.raidDay\) \{ body\.innerHTML = '<p class="ops-recent-empty">レイド当日/.test(rn), 'レイド当日でないのにボタンを出す');
         assert.ok(/\$\{esc\(blk\.short\)\}/.test(rn) && !/\$\{blk\.short\}/.test(rn), 'ブロックの名前 (運営が付ける) をそのまま HTML に入れている');
         assert.ok(/window\.supabaseLoadRaidNotices = async function \(seasonId, kinds\) \{[\s\S]*?\.from\('raid_event_notices'\)[\s\S]*?return null;/.test(client), '送った記録の読み出しが無い / 読めないとき null でない');
@@ -15474,17 +15497,17 @@ console.log('\n⏱ 再編成時間 (第46回の反省 ⑥・2026-11-02 ふるり
             return body.innerHTML;
         };
         const sentRow = (ref, kind = 'rebuild_start') => ({ kind, ref, sent: true, claimed_at: '2026-11-27T23:41:00Z', notified_by: 99 });
-        // 再編成時間 (8:43): 5 と 6 には送った・6 は届いていない → 「まだ 1 人 (送った 1 人)」+ 🔕 6 の名前 (HTML にせず文字で)・1 が残るので「送る」
-        let h = await paint('2026-11-28T08:43:00+09:00', { sentRows: [sentRow('5-8|5'), sentRow('5-8|6'), sentRow('5-8|6', 'rebuild_start_nd')] });
+        // 再編成時間 (9:03): 5 と 6 には送った・6 は届いていない → 「まだ 1 人 (送った 1 人)」+ 🔕 6 の名前 (HTML にせず文字で)・1 が残るので「送る」
+        let h = await paint('2026-11-28T09:03:00+09:00', { sentRows: [sentRow('5-8|5'), sentRow('5-8|6'), sentRow('5-8|6', 'rebuild_start_nd')] });
         assert.match(h, /A 朝 で ✓ がまだ <b>1 人<\/b> \(送った 1 人\)<br>🔕 届いていない <b>1 人<\/b>: り&lt;んご \(通知が無効など — Discord で声を\)/, '届いていない人を「送った」に数えた / 名前で言っていない / 名前を HTML に入れた');
         assert.match(h, /data-ntf="rebuild"/, 'まだの人がいるのに送れない');
         // 全員に送り終えた: 届いていない人がいれば「全員に送りました」と言わない (🔕 を出したまま)
-        h = await paint('2026-11-28T08:43:00+09:00', { sentRows: [sentRow('5-8|1'), sentRow('5-8|5'), sentRow('5-8|6'), sentRow('5-8|6', 'rebuild_start_nd')] });
+        h = await paint('2026-11-28T09:03:00+09:00', { sentRows: [sentRow('5-8|1'), sentRow('5-8|5'), sentRow('5-8|6'), sentRow('5-8|6', 'rebuild_start_nd')] });
         assert.ok(/<span class="ntf-wait">送り終えました<\/span>/.test(h) && !/全員に送りました/.test(h) && /🔕 届いていない <b>1 人<\/b>/.test(h) && !/data-ntf="rebuild"/.test(h), '届いていない人がいるのに「全員に送りました」と言った');
-        h = await paint('2026-11-28T08:43:00+09:00', { sentRows: [sentRow('5-8|1'), sentRow('5-8|5'), sentRow('5-8|6')] });
+        h = await paint('2026-11-28T09:03:00+09:00', { sentRows: [sentRow('5-8|1'), sentRow('5-8|5'), sentRow('5-8|6')] });
         assert.ok(/<span class="ntf-wait">全員に送りました<\/span>/.test(h) && !/🔕/.test(h), '全員に届いたのに 🔕 を出した');
         // 別の種類の印 (ブロックの始まりの _nd) を再編成の行に数えない
-        h = await paint('2026-11-28T08:43:00+09:00', { sentRows: [sentRow('5-8|6'), sentRow('5-8|6', 'block_start_nd')] });
+        h = await paint('2026-11-28T09:03:00+09:00', { sentRows: [sentRow('5-8|6'), sentRow('5-8|6', 'block_start_nd')] });
         assert.ok(/A 朝 で ✓ がまだ <b>2 人<\/b> \(送った 1 人\)/.test(h) && !/🔕/.test(h), '別の種類の届いていない印を数えた');
         // ★ 決定を読む前・読めなかった: 「まだ決定していません」と言わない (✓ 凸の記録と同じ言い分け)。読めて決定が無ければ「まだ決定していません」
         h = await paint('2026-11-28T09:05:00+09:00', { known: false });
@@ -15494,7 +15517,11 @@ console.log('\n⏱ 再編成時間 (第46回の反省 ⑥・2026-11-02 ふるり
         h = await paint('2026-11-28T09:05:00+09:00', { pub: null });
         assert.match(h, /B 午前 はまだ決定していません/);
         h = await paint('2026-11-28T09:05:00+09:00');
-        assert.match(h, /B 午前 \(9〜12:40\) に凸がある <b>1 人<\/b>[\s\S]*?data-ntf="block"/);
+        assert.match(h, /B 午前 \(9:20〜13時\) に凸がある <b>1 人<\/b><br>いまは再編成時間 \(凸の時間は 9:20 から\)。決定したら、この時間のうちに送れます[\s\S]*?data-ntf="block"/, '再編成時間のうちに、決定したブロックの始まりを送れない (2026-11-30)');
+        h = await paint('2026-11-28T09:25:00+09:00');
+        assert.ok(/B 午前 \(9:20〜13時\) に凸がある <b>1 人<\/b>/.test(h) && !/いまは再編成時間/.test(h) && /data-ntf="block"/.test(h), '凸の時間に、再編成時間の文を出した');
+        h = await paint('2026-11-28T08:50:00+09:00');
+        assert.ok(/A 朝 \(5〜9時\) に凸がある/.test(h) && /次の再編成時間は 9:00〜9:20 \(A 朝 のあと\)/.test(h), '前のブロックの凸の時間に、次の再編成時間を言っていない');
         // 運営タブを開いたとき・決定を読み終えたときにも描く (以前は最初の見回りまで最大 10 秒空だった)・印の種類を読む
         assert.ok(/_syncOpsUnpublishBtn\(\);\n\s*if \(typeof renderOpsNotify === 'function'\) renderOpsNotify\(\);/.test(html), '運営タブを開いたときに 📣 を描いていない (最初の見回りまで空)');
         assert.ok(/renderOpsAttackTap\(\);[^\n]*\n\s*if \(typeof renderOpsNotify === 'function'\) renderOpsNotify\(\);/.test(html), '決定を読み終えたときに 📣 を描き直していない (「読み込んでいます…」のまま)');
@@ -15565,7 +15592,8 @@ console.log('\n⏱ 再編成時間 (第46回の反省 ⑥・2026-11-02 ふるり
         mk(s20);
         assert.ok(el.innerHTML.includes('<span class="obk-rb-on" aria-current="true">20 分</span>'), '選んでいる分数が札でない');
         assert.equal((el.innerHTML.match(/<button type="button" class="obk-rb-btn" onclick="_obkRebuildSave\((0|10|15|30)\)">/g) || []).length, 4, 'ほかの分数のボタンが無い');
-        assert.ok(el.innerHTML.includes('<li><b>A 朝</b> 凸 5〜8:40 → 再編成 8:40〜9:00</li>') && el.innerHTML.includes('<li><b>F 深夜</b> 凸 翌1〜翌5時 (最後のブロックは再編成なし)</li>'), '凸の時間の見本が無い');
+        assert.ok(el.innerHTML.includes('<li><b>A 朝</b> 凸 5〜9時 → 再編成 9:00〜9:20</li>') && el.innerHTML.includes('<li><b>B 午前</b> 凸 9:20〜13時 → 再編成 13:00〜13:20</li>') && el.innerHTML.includes('<li><b>F 深夜</b> 凸 翌1:20〜翌5時</li>'), '凸の時間の見本が無い (2026-11-30 から再編成時間は次のブロックの初め)');
+        assert.ok(el.innerHTML.includes('最初以外の各ブロックの<b>初めの N 分は凸しない時間</b>'), '再編成時間の説明が古い (ブロックの最後と言う)');
         mk({ ...s20, metadata: {} });
         assert.ok(el.innerHTML.includes('<span class="obk-rb-on" aria-current="true">なし</span>') && el.innerHTML.includes('いまは再編成時間なし'));
         mk(s20, false);
@@ -15609,9 +15637,9 @@ console.log('\n⏱ 再編成時間 (第46回の反省 ⑥・2026-11-02 ふるり
         assert.ok(tail, '_rebuildTeamTail が無い');
         const f = (season, now) => new Function('window', 'opsStore', 'seasonStore', '_raidRebuildNow', `${tail}\nreturn _rebuildTeamTail;`)(
             W, { get: () => ({ season }) }, { get: () => null }, (s, bl) => new Function('window', `${fnOf('function _raidRebuildNow(season, blocks, nowMs = Date.now())')}\nreturn _raidRebuildNow;`)(W)(s, bl, now));
-        assert.equal(f(s20, T('2026-11-28T08:45:00+09:00'))(47, 'Lv2 の凸'), 'いまは再編成時間 (8:40〜9:00・凸しない時間) — Lv2 の凸は B 午前 (9:00 から) で運営が組みます。');
-        assert.equal(f(s20, T('2026-11-28T08:30:00+09:00'))(47, 'Lv2 の凸'), '', '凸の時間なのに再編成と言う');
-        assert.equal(f(s20, T('2026-11-28T08:45:00+09:00'))(46, 'x'), '', '別のシーズンの設定で言う');
+        assert.equal(f(s20, T('2026-11-28T09:05:00+09:00'))(47, 'Lv2 の凸'), 'いまは再編成時間 (9:00〜9:20・凸しない時間) — Lv2 の凸は B 午前 (9:20 から) で運営が組みます。');
+        assert.equal(f(s20, T('2026-11-28T08:50:00+09:00'))(47, 'Lv2 の凸'), '', '凸の時間なのに再編成と言う');
+        assert.equal(f(s20, T('2026-11-28T09:05:00+09:00'))(46, 'x'), '', '別のシーズンの設定で言う');
         assert.ok(/body: `Lv\$\{levelUp\.from\} を踏破し、Lv\$\{levelUp\.to\} のボスが出現しました。\$\{_rebuildTeamTail\(seasonId, `Lv\$\{levelUp\.to\} の凸`\) \|\| '凸が残っている人は進めてください。'\}`,/.test(html), 'Lv 開放の通知が再編成時間に凸を促す');
         assert.ok(/が開きます。\$\{_rebuildTeamTail\(seasonId, '残りの凸'\)\}`,/.test(html), '残り 1 体の通知に再編成時間の一言が無い');
     });
@@ -15637,14 +15665,15 @@ console.log('\n⏱ 再編成時間 (第46回の反省 ⑥・2026-11-02 ふるり
             await f(n);
             return log;
         };
-        let r = await run('2026-11-28T08:45:00+09:00', 20, 0);
-        assert.deepEqual([r.alert.length, r.saved], [1, []], '再編成中に「なし」にして A を凸の時間に戻した');
-        assert.match(r.alert[0], /いまは A 朝 の再編成時間です。20 分 → なし にすると「いま」のブロックが B 午前 から A 朝 に変わる/);
-        r = await run('2026-11-28T08:35:00+09:00', 20, 30);
+        // 2026-11-30 から再編成時間は次のブロックの初め = 分数を変えても「いま」のブロックは変わらない。再編成時間か凸の時間かが変わるときに断る
+        let r = await run('2026-11-28T09:05:00+09:00', 20, 0);
+        assert.deepEqual([r.alert.length, r.saved], [1, []], '再編成中に「なし」にして、決定する前に B の凸の時間を始めた');
+        assert.match(r.alert[0], /いまは B 午前 の再編成時間です。20 分 → なし にすると、いまが凸の時間に変わるので、きょうのいまは変えられません。\n\nB 午前 が終わってから \(13:00 以降\) 変えてください。/);
+        r = await run('2026-11-28T09:25:00+09:00', 20, 30);
         assert.deepEqual([r.alert.length, r.saved], [1, []], '凸の時間をさかのぼって再編成にした');
-        r = await run('2026-11-28T08:45:00+09:00', 20, 30);
+        r = await run('2026-11-28T09:05:00+09:00', 20, 30);
         assert.deepEqual([r.alert.length, r.confirm.length, r.saved], [0, 1, [30]], '「いま」が変わらない変更まで断る / 当日に確かめない');
-        r = await run('2026-11-28T08:39:50+09:00', 20, 0, { confirmAt: '2026-11-28T08:40:10+09:00' });
+        r = await run('2026-11-28T08:59:50+09:00', 20, 0, { confirmAt: '2026-11-28T09:00:10+09:00' });
         assert.deepEqual([r.confirm.length, r.alert.length, r.saved], [1, 1, []], '確認を開いている間に再編成時間に入ったのに保存した (再レビュー time-3)');
         r = await run('2026-11-28T07:00:00+09:00', 20, 0);
         assert.deepEqual([r.alert.length, r.confirm.length, r.saved], [0, 1, [null]]);
@@ -15656,7 +15685,7 @@ console.log('\n⏱ 再編成時間 (第46回の反省 ⑥・2026-11-02 ふるり
     test('★ Codex ⑥ 監査: 決定の割当の dueMin は時刻だけで決まる (ハード日の無いシーズンでも — 結果がまだの凸はもともと時刻だけで見る)', () => {
         const f = new Function('window', `${fnOf('function _atkCheckDecidedPlan(plan, season)')}\nreturn _atkCheckDecidedPlan;`)({ raidBlocksDomain: rb, decidePlanDomain: dp });
         const dec = { levels: [{ level: 1, bosses: [{ bossNumber: 2, attacks: [{ memberId: 3, block: '5-8', loadoutSlot: 1 }] }] }] };
-        assert.equal(f(dec, { hard_date: null, metadata: { rebuild_minutes: 20 } }).levels[0].bosses[0].attacks[0].dueMin, 220);
+        assert.equal(f(dec, { hard_date: null, metadata: { rebuild_minutes: 20 } }).levels[0].bosses[0].attacks[0].dueMin, 240);   // 2026-11-30 から A の凸は区切りの最後 (9:00) まで
     });
     test('★ ⑥ レビュー flow-1 / notify-3: 次のブロックに回した凸は、過ぎたブロックの決定に写さない / 通知の行はいまのブロックから / 過ぎたブロックの済んでいない凸は 4 凸・同じキャラに数えない', () => {
         const pcd = globalThis.planChainDomain;
@@ -15796,18 +15825,21 @@ console.log('\n⏱ 再編成時間 (第46回の反省 ⑥・2026-11-02 ふるり
         assert.equal(run(s20, s20, null).r, false);
     });
     test('★ ヘルプ・ツアー・Discord 用の文面・用語集・更新履歴に再編成時間 (章は 18 のまま・使わない言い方を使わない)', () => {
-        assert.ok(html.includes('各ブロックの<strong>最後の数分は再編成時間</strong>') && html.includes('<strong>⏱ 再編成時間</strong> (例: 8:40〜9:00) は凸しない時間です') && html.includes('<strong>⏱ 再編成時間</strong> (運営の記録でそのブロックの凸がまだの人だけ「A 朝 の凸は 8:40 まで」)'), 'ヘルプに再編成時間が無い');
+        // 2026-11-30 から再編成時間は各ブロックの初め (最初のブロックを除く)。ヘルプ・ツアー・用語集・更新履歴も同じ言い方
+        assert.ok(html.includes('各ブロックの<strong>初めの数分は再編成時間</strong>') && html.includes('<strong>⏱ 再編成時間</strong> (各ブロックの初め・例: 9:00〜9:20) は凸しない時間です') && html.includes('<strong>⏱ 再編成時間</strong> (運営の記録で前のブロックの凸がまだの人だけ「A 朝 の凸の時間は 9:00 で終わりました」)'), 'ヘルプに再編成時間が無い / ブロックの最後と言う');
+        assert.ok(!/最後の数分は再編成時間|各ブロックの最後の数分|各ブロックの最後の ⏱|5〜8:40|8:40〜9:00/.test(html), 'ヘルプ・ツアーに古い再編成時間 (ブロックの最後) の言い方が残っている');
         assert.ok(html.includes('<strong>🧱 ブロックの設定</strong> — 区切り (A・B・C…) と <strong>⏱ 再編成時間</strong>'), '👑 のタブに設定の場所が無い');
-        assert.ok(html.includes('<strong>当日 (各ブロックの最後の ⏱ 再編成時間に)</strong>'), 'ツアーの運営の 1 日が古い');
-        assert.ok(/\| \*\*再編成時間\*\* \|/.test(rd('docs/用語集.md')), '用語集に無い');
+        assert.ok(html.includes('<strong>当日 (各ブロックの初めの ⏱ 再編成時間に)</strong>'), 'ツアーの運営の 1 日が古い');
+        assert.ok(/\| \*\*再編成時間\*\* \| 2 つ目からの各ブロックの初めの数分/.test(rd('docs/用語集.md')), '用語集に無い / ブロックの最後と言う');
         const notes = JSON.parse(rd('data/release-notes.json')).notes;
         { const n = notes.find(x => x.id === 2026110201); assert.ok(n, '再編成時間の項目が無い'); assert.match(n.title, /再編成時間/); }
+        { const n = notes.find(x => x.id === 2026113001); assert.ok(n, '再編成時間をブロックの初めに変えた項目が無い'); assert.match(n.title, /再編成時間/); assert.ok(n.lines.some(l => l.includes('9:00〜9:20') && l.includes('B 午前 は 9:20〜13時')), '新しい時刻の例が無い'); }
         { const n = notes.find(x => x.id === 2026111201); assert.ok(n, '🧪 テストがメンバーの画面に出ない、の項目が無い'); assert.match(n.title, /テスト/); assert.ok(n.lines.some(l => l.includes('開発中のテスト通知も受け取る')), 'スイッチの名前が画面と違う'); }
         // 2026-11-16: 日本語を端末のフォントで出す (起動が軽くなる・字の形が変わる) を、メンバーの言葉で知らせている
         { const n = notes.find(x => x.id === 2026111601); assert.ok(n, '起動が軽くなった・日本語の字の形、の項目が無い'); assert.match(n.title, /軽く/); assert.ok(n.lines.some(l => /端末に入っているフォント/.test(l) && /ヒラギノ/.test(l)), '字の形が変わることを言っていない'); assert.ok(!n.lines.some(l => /Web フォント|Noto|レイアウト/.test(l)), '作る側の言葉で書いている'); }
         // 2026-11-16: 段階 2 (物差し) のホーム。メンバーの言葉で (px・物差し・角丸 と言わない)
         { const n = notes.find(x => x.id === 2026111602); assert.ok(n, 'ホームの文字を読みやすくした、の項目が無い'); assert.match(n.title, /ホーム/); assert.ok(!n.lines.some(l => /px|物差し|角丸|font/.test(l)), '作る側の言葉で書いている'); }
-        assert.ok(/const CLIENT_BUILD = 2026110201;/.test(html), '版を上げていない');
+        assert.ok(/const CLIENT_BUILD = 2026113001;/.test(html), '版を上げていない (2026-11-30 再編成時間をブロックの初めへ — 古い版は同じ分数をブロックの終わりと読む)');
     });
 }
 

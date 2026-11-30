@@ -81,7 +81,12 @@
     }
 
     // ===== ⏱ 再編成時間 (第46回の反省 ⑥・2026-11-02 ふるり「ブロックとブロックの間に運営のプラン再編成の時間を設けたい」・メモ §6) =====
-    //   最後以外の各ブロックの**最後の N 分は凸しない時間** (運営が次のブロックを組む)。区切り (from / to・1 時間刻み 'hXX') は変えない。
+    //   ★ 2026-11-30 から**最初以外の各ブロックの初めの N 分**が凸しない時間 (ふるり「各ブロックの初めの 15〜30 分を、前のブロックの実データで残り HP を合わせて
+    //     次のブロックを組み、配信・通知まで焦らずにやる準備時間に」)。それまでは最後以外の各ブロックの最後の N 分だった (A 5〜8:40 → 再編成 8:40〜9:00 → B 9:00〜)。
+    //     いまは A 5〜9時 → 再編成 9:00〜9:20 → B 9:20〜13時。前のブロックの人は区切りの最後まで凸できる。最初のブロック (A) の頭には置かない (前日に決定しておく)。
+    //   ★ 再編成時間は「凸の時間が終わったブロック」(= 前のブロック) の欄 rebuild に持つ (時刻は次のブロックの頭に来る)。phaseAt の idx も再編成中は前のブロック —
+    //     呼ぶ側 (⏱ 再編成の始まりの通知・🧱 組む の帯・ヒーロー) は今までどおり「idx = 結果を片付けるブロック / attackIdx = これから凸するブロック」で読める。
+    //   区切り (from / to・1 時間刻み 'hXX') は変えない。
     //   シーズンごとに seasons.metadata.rebuild_minutes (0〜59 の整数・鍵なし = 0 = 再編成なし)。保存は RPC ops_set_season_meta_key (SQL 59)。
     //   ★ 凸がどのブロックのものかは今までどおり (✓ は plan_key・数字の報告は時)。報告の時刻 (reported_at) で次のブロックに振り分けない —
     //     📥 取り込みの reported_at は「運営が登録した時刻」で、再編成時間はまさに前のブロックの結果を取り込む時間だから (振り分けると前のブロックの凸が次に化ける)。
@@ -102,27 +107,33 @@
         const jst = Math.floor(t / 60000) + 9 * 60;
         return (((jst - 5 * 60) % 1440) + 1440) % 1440;
     }
-    /** レイド日の分 (0〜1440) → 時計の文字「8:40」「翌0:40」「翌5:00」 */
+    /** レイド日の分 (0〜1440) → 時計の文字「9:20」「翌1:20」「翌5:00」 */
     function clockOfMinute(min) {
         if (!Number.isInteger(min) || min < 0 || min > 1440) return '';
         if (min === 1440) return '翌5:00';
         return `${wrap(HOUR_ORDER[Math.floor(min / 60)])}:${String(min % 60).padStart(2, '0')}`;
     }
-    /** ブロックの凸の欄 (normalize が足す): 凸の終わり (レイド日の分)・凸の時間の文字・再編成の時間。再編成が無い (0 分・最後のブロック) ときは区切りと同じ文字 */
-    function attackFieldsOf(b, range, short, minutes, isLast) {
-        const endMin = (b.toIdx + 1) * 60;
-        const n = (!isLast && Number.isInteger(minutes) && minutes > 0 && minutes <= MAX_REBUILD_MINUTES) ? minutes : 0;
-        if (!n) return { attackEndMin: endMin, attackRange: range, attackLabel: `${short} ${range}`, rebuild: null };
-        const attackRange = `${wrap(b.from)}〜${clockOfMinute(endMin - n)}`;
-        const from = clockOfMinute(endMin - n), to = clockOfMinute(endMin);
-        return { attackEndMin: endMin - n, attackRange, attackLabel: `${short} ${attackRange}`, rebuild: { minutes: n, fromMin: endMin - n, toMin: endMin, from, to, label: `${from}〜${to}` } };
+    /**
+     * ブロックの凸の欄 (normalize が足す): 凸の始まり・終わり (レイド日の分)・凸の時間の文字・再編成の時間。
+     *   attackStartMin = 区切りの始まり + N 分 (最初のブロックは区切りのまま) / attackEndMin = 区切りの終わり (前のブロックの人は最後まで凸できる)
+     *   rebuild = このブロックのあとの再編成時間 (= 次のブロックの初めの N 分。最後のブロックは null)。{ minutes, fromMin, toMin, from:'9:00', to:'9:20', label }
+     *   再編成が無い (0 分) ときは凸の時間 = 区切りと同じ文字
+     */
+    function attackFieldsOf(b, range, short, minutes, isFirst, isLast) {
+        const startMin = b.fromIdx * 60, endMin = (b.toIdx + 1) * 60;
+        const n = (Number.isInteger(minutes) && minutes > 0 && minutes <= MAX_REBUILD_MINUTES) ? minutes : 0;
+        const before = isFirst ? 0 : n;   // このブロックの頭の再編成時間 (前のブロックのぶん)
+        const attackRange = before ? `${clockOfMinute(startMin + before)}〜${endLabel(b.to)}時` : range;
+        const rebuild = (n && !isLast) ? { minutes: n, fromMin: endMin, toMin: endMin + n, from: clockOfMinute(endMin), to: clockOfMinute(endMin + n), label: `${clockOfMinute(endMin)}〜${clockOfMinute(endMin + n)}` } : null;
+        return { attackStartMin: startMin + before, attackEndMin: endMin, attackRange, attackLabel: `${short} ${attackRange}`, rebuild };
     }
 
     /**
      * 設定 ([{ name, from, to }] / null) を検査して使える形にする。
      * 空・null は既定。壊れていれば error を返し blocks は null (呼び出し側は既定に落とす)。
      * 条件: 5時から翌4時まで隙間も重なりも無く順に並ぶ / 2〜12 個 / 名前は任意 (6 文字まで・付けた名前どうしは重ねない)
-     * ⏱ opts.rebuildMinutes (既定 0) を渡すと、凸の欄 attackEndMin / attackRange (「5〜8:40」) / attackLabel (「A 朝 5〜8:40」) / rebuild ({ from:'8:40', to:'9:00', label, minutes } か null) を足す。
+     * ⏱ opts.rebuildMinutes (既定 0) を渡すと、凸の欄 attackStartMin / attackEndMin / attackRange (「9:20〜13時」・最初のブロックは「5〜9時」) / attackLabel (「B 午前 9:20〜13時」) /
+     *   rebuild (このブロックのあとの再編成 = 次のブロックの初め { from:'9:00', to:'9:20', label, minutes } か null) を足す。
      *   range / label は区切りのまま (ブロックの設定・保存・決定の控えは区切りを読む)。凸の時間を見せる所だけ attackRange / attackLabel を読む
      * @returns {{ blocks: ({name:string, from:number, to:number, fromIdx:number, toIdx:number, hours:number[], slots:string[], label:string}[]|null), error: string|null, isDefault: boolean }}
      */
@@ -157,7 +168,7 @@
         }
         if (cursor !== HOUR_ORDER.length) return err('最後のブロックは 翌5時 で終えてください');
         const minutes = opts && Number.isInteger(opts.rebuildMinutes) ? opts.rebuildMinutes : 0;
-        out.forEach((b, i) => Object.assign(b, attackFieldsOf(b, b.range, b.short, minutes, i === out.length - 1)));
+        out.forEach((b, i) => Object.assign(b, attackFieldsOf(b, b.range, b.short, minutes, i === 0, i === out.length - 1)));
         return { blocks: out, error: null, isDefault };
     }
 
@@ -170,19 +181,20 @@
     }
     /**
      * ⏱ レイド日のその分 (raidMinuteOfMs) はどのブロックか・再編成時間か。
-     *   idx = 時刻が入るブロック (区切りで) / inRebuild = そのブロックの再編成時間 (凸の終わり〜区切り) / attackIdx = 凸の扱いのブロック (再編成中は次)
+     *   attackIdx = 凸の扱いのブロック (時刻が入るブロック = 区切りで) / inRebuild = 再編成時間 (そのブロックの初めの N 分・最初のブロックには無い) /
+     *   idx = 再編成中は凸の時間が終わった前のブロック (rebuild の欄を持つ・結果を片付ける)、それ以外は attackIdx と同じ
      * ブロックに凸の欄が無ければ (normalize を opts 無しで呼んだ写し) 再編成なしとして読む
      */
     function phaseAt(blocks, minute) {
         const list = Array.isArray(blocks) ? blocks : [];
         const none = { idx: -1, attackIdx: -1, inRebuild: false, rebuildIdx: -1 };
         if (!Number.isInteger(minute) || minute < 0 || minute >= 1440) return none;
-        const idx = list.findIndex(b => b && minute >= b.fromIdx * 60 && minute < (b.toIdx + 1) * 60);
-        if (idx < 0) return none;
-        const b = list[idx];
-        const end = Number.isInteger(b.attackEndMin) ? b.attackEndMin : (b.toIdx + 1) * 60;
-        const inRebuild = idx < list.length - 1 && minute >= end;
-        return { idx, attackIdx: inRebuild ? idx + 1 : idx, inRebuild, rebuildIdx: inRebuild ? idx : -1 };
+        const at = list.findIndex(b => b && minute >= b.fromIdx * 60 && minute < (b.toIdx + 1) * 60);
+        if (at < 0) return none;
+        const b = list[at];
+        const start = Number.isInteger(b.attackStartMin) ? b.attackStartMin : b.fromIdx * 60;
+        const inRebuild = at > 0 && minute < start;
+        return { idx: inRebuild ? at - 1 : at, attackIdx: at, inRebuild, rebuildIdx: inRebuild ? at - 1 : -1 };
     }
     /** ⏱ 再編成時間なら次のブロックの頭の時間帯 ('h09')、そうでなければ null (ソルバーの起点・🧱 組む の first・時間割の「いま」を次へ進める) */
     function rebuildNowSlot(blocks, minute) {

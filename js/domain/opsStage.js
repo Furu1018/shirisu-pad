@@ -248,7 +248,7 @@
         }
         if (stage === 'day') {
             // ⏱ 再編成時間 (第46回の反省 ⑥・メモ §6「HP → ✓ → 組む → 決定」): 済んでいない最初の手順へ。分からない (null) 手順は止めない。
-            //   rebuild = { block: 'A 朝', next: 'B 午前', label: '8:40〜9:00', to: '9:00', hpDone, tapLeft, decided }。次のブロックを決定し終えたら、いつもの当日の分岐へ
+            //   rebuild = { block: 'A 朝', next: 'B 午前', label: '9:00〜9:20', to: '9:20', hpDone, tapLeft, decided }。次のブロックを決定し終えたら、いつもの当日の分岐へ
             if (rebuild && rebuild.block && rebuild.next && rebuild.decided !== true) {
                 const lead = `⏱ 再編成時間 ${rebuild.label} — ${rebuild.next} を組む`;
                 const base = `${rebuild.block} の凸の時間は終わりました (${rebuild.next} は ${rebuild.to} から)。HP → ✓ → 組む → 決定 の順に`;

@@ -132,7 +132,7 @@
         ATTR_KEYS.forEach(a => { if (!out.includes(a)) out.push(a); });
         return out;
     }
-    /** ⏱ 〆 の時刻 (第46回の反省 ⑥): 1 つ前のブロックに再編成時間があれば、その始まり { at: '8:40' } (運営はそこから次のブロックを組む)。無ければ {} (A は前に再編成が無い・0 分) */
+    /** ⏱ 〆 の時刻 (第46回の反省 ⑥): 1 つ前のブロックに再編成時間があれば、その始まり { at: '9:00' } (運営はそこから次のブロックを組む・2026-11-30 から再編成時間は次のブロックの初め)。無ければ {} (A は前に再編成が無い・0 分) */
     const rebuildAt = (bl, i) => (i > 0 && bl[i - 1] && bl[i - 1].rebuild && bl[i - 1].rebuild.from) ? { at: String(bl[i - 1].rebuild.from) } : {};
     /** 〆 = その人が最初に出られるブロック (missingRows と同じ決め方)。前のブロックに再編成時間があれば at = その始まり */
     function deadlineOf(p, blocks) {

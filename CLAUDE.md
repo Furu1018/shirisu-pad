@@ -477,12 +477,14 @@ rm -f .claude/hooks/.codex-on      # OFF
   落とせる間は `.player-select-content.drop-over` の点線と「📷 ここに落として読み取る」
 - **月キー** (`seasons.month_key`・一意): `YYYY-MM`。**同じ月の 2 回目のレイドは末尾に b〜z** (`2026-10b`・2026-10-25 に 10 月 2 回目で必要になった)。分析の月次 JSON (`data/YYYY-MM.json`) の自動読み込みは YYYY-MM だけを探すので、b の回の JSON は手で名前を合わせる。
   `supabaseCreateSeason` は同じ月キーの凸 0 件のシーズンを消して作り直すが、**稼働中のシーズンと、テストの作成で本番のシーズンは消さない** (止めて別の月キーを案内)
-- **🧱 ブロックの設定 (A・B・C + 時計 3 つ・2026-10-30 ふるり・設計図 `docs/ブロック設定_設計図_2026-10-30.md`・モック `docs/ブロック設定モック_2026-10-30.html`)**:
+- **🧱 ブロックの設定 (A・B・C + 時計 1 つ (2026-11-30 までは 3 つ)・2026-10-30 ふるり・設計図 `docs/ブロック設定_設計図_2026-10-30.md`・モック `docs/ブロック設定モック_2026-10-30.html`)**:
   ブロックの文字は**並び順から作る** (保存しない)・名前は任意 (付けた名前どうしは重ねない)・時刻は**時計の言い方「5〜9時」**(= 5:00〜9:00。`to` は含む時のまま・翌4 の次は「翌5」)。
   `raidBlocksDomain.normalize` の出力は 5 つの欄 `letter` / `name` / `short` (「A 朝」) / `range` (「5〜9時」) / `label` (「A 朝 5〜9時」) — **読む側は name から文を組まない** (`label.slice(name.length)` は 0 件)。
   ブロックを写す所 (決定の控え `decided.blocks[]`・時間割・`blockScope`・〆 `deadline`) にも写す (古い控えは `short || name || letter`)。参加可能時間の区間 (`availabilityDomain.labelOf`) と予約の言い方 (`reservationsDomain.blockLabelOf`) も同じ時計の言い方。
   設定は 運営 › 👑 マスター の **「🧱 ブロックの設定」カード** (`opsSecBlocks`・`data-master-only`・描くのは `renderOpsBlocks` / `_obkPaint`) — ✏️ シーズン編集からはブロックの行を外した (入口は 1 つ)。
-  時計 3 つ (`_OBK_FACES` = 朝 5〜12 / 昼〜夜 12〜翌0 / 深夜 翌0〜翌5・5 時は時計の 5 の位置)・行 (終わりの時刻で次の始まりが連動)・数のステッパー (`evenSplit`)・分ける (`splitAt`)・消す (`removeAt`)・終わり (`setEndAt`)。形を変えるのはドメインだけ。色は `--blk-0〜11`。
+  ★ **時計は 24 時間の 1 つ** (2026-11-30 ふるり「B 案」・見本 https://claude.ai/artifact/RPwfcxrDjpNU78b6zDK8p8 — 12 時間の時計 3 つはスマホで縦に積まれて一度に見えなかった): `_OBK_FACES` は 1 つ (5 時〜翌 5 時)・1 周 24 時間・0 時が上 (ふつうの 24 時間の時計)・5 時は 75°・目盛り 24。
+    ⏱ 再編成時間 (各ブロックの初めの N 分) は薄く重ねる (`.obk-prep`・押す邪魔をしない)・凡例の下に「薄い所 = ⏱ 再編成時間」(`_obkPrepNote`)。カードは `_obkNorm` = シーズンの分数を渡して区切りを読む。
+  行 (終わりの時刻で次の始まりが連動)・数のステッパー (`evenSplit`)・分ける (`splitAt`)・消す (`removeAt`)・終わり (`setEndAt`)。形を変えるのはドメインだけ。色は `--blk-0〜11`。
   ★ **凸数の登録・ブロックの予約・✅ 決定 が 1 件でもあるシーズンは変えない** (足し引きで文字と鍵 `from-to` がずれる): 画面は `supabaseLoadSeasonBlockUsage` で読み取り専用 + 理由 (押した時点でも確かめ直す)、DB は **`58_season_blocks_guard.sql`** (`ops_set_season_blocks` が断る・PGlite で確かめた)。
   ★ **本番シーズンの作成で全員の参加可能時間を空にする** (作成シートのスイッチ `#opsSeasonResetAvail`・既定 ON・🧪 テストでは隠して消さない)。`supabaseCreateSeason({ resetAvailability })` は**作る前に**消し、消せなければ作らない (作れなかったら「参加可能時間はもう空にしてあります」)
 - **★ 全体の見直し (2026-11-13〜・ふるり「デザインの統一・軽量化・安定性・よりシンプルに」)**: 順番は 段階 1 軽量化と安定化 → 段階 2 物差しを揃える → 段階 3 シンプル化 (決定と数字は ROADMAP 冒頭)。
@@ -1573,10 +1575,14 @@ codex exec --sandbox read-only --skip-git-repo-check "$(cat prompt.txt)" < /dev/
   ★ 過ぎたブロックに残った 📌 (✓ で凸した 📌 は `release_reason 'fulfilled'` で外れる — 残るのは ✓ がまだ・📥 の数字で登録した・凸しなかった仮置き) は、ピースを押すと確認して外せる (`_obReleasePast`・2026-11-02 ⑥ で直した。以前は外す入口が無く、置き場で「置いた」扱い・DB の残り凸も食っていた)。
     ★ 外すときに過ぎたブロック・後ろのブロックの組んだ結果を捨てない (`_obAfterChange` を通さない)。拘束が変わるので、この端末で 🧮 した結果は次の描画で指紋が合わずに要組み直し (正しい)。自動では外さない
   ★ **⏱ 再編成時間** (第46回の反省 ⑥・2026-11-02 ふるり「ブロックとブロックの間に運営のプラン再編成の時間を設けたい」・メモ §6・Q11 20 分 / Q12 入った凸は次のブロック / Q13 始まりに通知 / Q14 第47回から):
-    最後以外の各ブロックの**最後の N 分は凸しない時間**。`seasons.metadata.rebuild_minutes` (0〜59 の整数・鍵なし = 0 = 再編成なし・読むのは `raidBlocksDomain.rebuildMinutesOf` だけ)。区切り (from / to・1 時間刻み 'hXX') と鍵 (from-to) は変えない。
+    ★ **2026-11-30 から最初以外の各ブロックの初めの N 分**が凸しない時間 (ふるり「各ブロックの初めの 15〜30 分を、前のブロックの実データで残り HP を合わせて次を組み、配信・通知まで焦らずにやる準備時間に」・それまでは最後以外の各ブロックの最後の N 分)。
+    いまは A 5〜9時 (前のブロックの人は区切りの最後まで凸できる) → 再編成 9:00〜9:20 → B 9:20〜13時。最初のブロック (A) の頭には置かない (前日に決定しておく)。
+    ★ 再編成時間は**凸の時間が終わった前のブロックの欄** `rebuild` に持つ (時刻は次のブロックの頭)。`phaseAt` の `idx` も再編成中は前のブロック・`attackIdx` は時計で入るブロック = 呼ぶ側 (通知・帯・ヒーロー) の読み方は変えていない。
+    分数を変えても「いま」のブロック (attackIdx) は変わらない — 当日の変更 (`_obkRebuildSave` の `shift`) は再編成時間か凸の時間か (inRebuild) が変わるときに断る。
+    以下の文の「最後の N 分」「8:40」の例は 2026-11-02 の当時の記録 (仕組みは同じで置き場だけ動いた)。`seasons.metadata.rebuild_minutes` (0〜59 の整数・鍵なし = 0 = 再編成なし・読むのは `raidBlocksDomain.rebuildMinutesOf` だけ)。区切り (from / to・1 時間刻み 'hXX') と鍵 (from-to) は変えない。
     保存は 👑 🧱 ブロックの設定の「⏱ 再編成時間」(なし / 10 / 15 / 20 / 30 分・押すとすぐ保存・`_obkRebuildPaint` / `_obkRebuildSave`・**区切りのロックとは別** = いつでも変えられる・当日は確かめる) → `supabaseUpdateSeasonRebuildMinutes` → RPC `ops_set_season_meta_key` (**SQL 59** で白リストに足した)。
     59 未適用の見分けは PGRST202 か **51 の断り文「この鍵は書けません: rebuild_minutes」の完全一致** (51 の分かれ道しか出さない文) → 読んで混ぜて書く。新しい本番シーズンは 20 分から (`supabaseCreateSeason`・テストシーズンは 0)。
-    ブロックの凸の欄 (`normalize(config, { rebuildMinutes })` が足す・`blocksOfSeason` は既定へ落ちる側にも渡す): `attackEndMin` (レイド日の 5:00 からの分) / `attackRange` 「5〜8:40」/ `attackLabel` 「A 朝 5〜8:40」/ `rebuild` ({ from:'8:40', to:'9:00', label, fromMin, toMin, minutes } か null)。
+    ブロックの凸の欄 (`normalize(config, { rebuildMinutes })` が足す・`blocksOfSeason` は既定へ落ちる側にも渡す): `attackStartMin` / `attackEndMin` (レイド日の 5:00 からの分・終わりは区切りの終わり) / `attackRange` 「9:20〜13時」(最初のブロックは区切りのまま「5〜9時」) / `attackLabel` 「B 午前 9:20〜13時」/ `rebuild` (このブロックのあと = 次のブロックの初め { from:'9:00', to:'9:20', label, fromMin, toMin, minutes } か null・最後のブロックは null)。
     ★ **range / label は区切りのまま** (ブロックの設定・保存・決定の控え・blockScope は区切りを読む)。凸の時間を見せる所だけ attackRange / attackLabel (`_obHours` = 決定の盤・🧱 組む・きょうの凸 / 決定の通知の行 = `decidePlanDomain.rowsOf` がいまのブロックから引く)。**保存する写し (decided.blocks・blockScope・attacks[].blockLabel) に凸の時間の文字を入れない** (分数を変えると古い文字が残る)
     ★ **凸がどのブロックのものかは今までどおり** (✓ は plan_key・数字の報告は時)。**reported_at の分で次のブロックに振り分けない** — 📥 取り込みの reported_at は「運営が登録した時刻」で、再編成時間はまさに前のブロックの結果を取り込む時間だから (振り分けると前のブロックの凸が次に化ける)。
     Q12 は**再編成の始まりで「いま」を次のブロックに進める**ことで成り立たせる: `_planNowSlot` がレイド日の再編成時間に次のブロックの頭を返す (`raidBlocksDomain.rebuildNowSlot`) → ソルバーの起点・🧱 組む の first・決定の時間割の「いま」(`_raidNowIdx`) がそろって次へ。

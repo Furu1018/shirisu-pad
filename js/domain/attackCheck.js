@@ -153,7 +153,7 @@
         });
         rows.sort((a, b) => ((b.atMs ?? 0) - (a.atMs ?? 0)) || (Number(b.id) - Number(a.id)));   // 新しい順
         // 報告漏れの候補: 予定の時刻を過ぎたのに報告が無い割当 (⏳隙間・時刻なし・いまが読めないときは数えない)
-        //   ⏱ 決定の割当は凸の時間の終わり (dueMin) を過ぎたら — 再編成時間 (8:40〜9:00) のうちに ✓ と「凸していない」を片付けられるように (⑥)。
+        //   ⏱ 決定の割当は凸の時間の終わり (dueMin = 区切りの終わり・2026-11-30 から再編成時間は次のブロックの初め) を過ぎたら — 再編成時間 (9:00〜9:20) のうちに ✓ と「凸していない」を片付けられるように (⑥)。
         //   dueMin の無い割当 (従来の配信) は今までどおり時の単位。再編成なしの dueMin は区切り = (toIdx+1)*60 なので「hourIdx < nowIdx」と同じ
         const late = planned.filter(p => !p.used && !p.flex && p.hourIdx != null
                 && (p.dueMin != null && nowMin != null ? nowMin >= p.dueMin : (nowIdx != null && p.hourIdx < nowIdx)))

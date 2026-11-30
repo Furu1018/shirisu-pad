@@ -299,7 +299,7 @@
     /** 人ごとの割当 (ブロックの順)。sig = 比べるための中身 (ブロック・レベル・ボス・編成・キャラ) */
     function rowsOf(plan, blocks) {
         const order = new Map((Array.isArray(blocks) ? blocks : []).map((b, i) => [keyOf(b), i]));
-        // ⏱ 行の時刻はいまのブロックの凸の時間 (「A 朝 5〜8:40」・再編成時間が無ければ区切りの label と同じ)。ブロックが分からなければ保存した blockLabel (⑥)
+        // ⏱ 行の時刻はいまのブロックの凸の時間 (「B 午前 9:20〜13時」・再編成時間が無ければ区切りの label と同じ)。ブロックが分からなければ保存した blockLabel (⑥)
         const labelOf = new Map((Array.isArray(blocks) ? blocks : []).map(b => [keyOf(b), b.attackLabel || b.label || null]));
         const m = new Map();
         for (const a of flat(plan)) {

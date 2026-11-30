@@ -707,7 +707,9 @@
         .obk-rb-list { margin: 0 0 6px; padding-left: 18px; font-size: 12px; font-weight: 700; color: var(--t-body); line-height: 1.7; font-variant-numeric: tabular-nums; }
         .obk-clocks { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 12px; margin: 2px 0 6px; }
         .obk-clk { margin: 0; }
-        .obk-clk svg { width: 100%; max-width: 300px; height: auto; display: block; margin: 0 auto; }
+        .obk-clk svg { width: 100%; max-width: 340px; height: auto; display: block; margin: 0 auto; }   /* 24 時間の時計 1 つ (2026-11-30) */
+        .obk-prep { fill: var(--card); opacity: .62; pointer-events: none; }   /* ⏱ 再編成時間 (ブロックの初めの N 分) を薄く重ねる */
+        .obk-prep-note { text-align: center; margin: -4px 0 8px; }
         .obk-clk figcaption { text-align: center; font-size: 12px; font-weight: 900; color: var(--t-body); }
         .obk-seg { cursor: pointer; stroke: var(--card); stroke-width: 2; }
         .obk-seg.on { stroke: var(--t-ink); stroke-width: 3; }
@@ -3956,7 +3958,7 @@
                 <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
                     <div style="font-size:14px;font-weight:800;color:var(--t-ink);letter-spacing:0.2px;">🧱 ブロックの設定</div>
                 </div>
-                <p class="obk-note">レイド日 (朝 5 時〜翌 5 時) を区切ります。ブロックは並び順に A・B・C…。メンバーには「A 5〜9時」(再編成時間があれば「A 5〜8:40」) のように見えます。<b>メンバーに出られるブロックを聞く前に</b>決めてください。</p>
+                <p class="obk-note">レイド日 (朝 5 時〜翌 5 時) を区切ります。ブロックは並び順に A・B・C…。メンバーには「A 5〜9時」(再編成時間があれば 2 つ目からは「B 9:20〜13時」) のように見えます。<b>メンバーに出られるブロックを聞く前に</b>決めてください。</p>
                 <div id="opsBlocksBody"><p class="obk-note">読み込み中…</p></div>
                 <!-- ⏱ 再編成時間 (第46回の反省 ⑥)。区切りのロック (凸数・予約・決定) とは別 — いつでも変えられる。描くのは _obkRebuildPaint -->
                 <div id="opsRebuildBody"></div>
@@ -4554,7 +4556,7 @@
                             <li>各レベルで<strong>5体すべてを倒すと次のレベル</strong>に進み、HP が上がります (Lv1 → Lv2 → Lv3)。<strong>Lv3 を踏破するとその日のうちに「Lv4 = ボス5だけ・HP無限」</strong>が開き、そこへの凸は全額スコアに入ります</li>
                             <li>1人<strong>3凸</strong>。いちど出撃したキャラはそのレイド中は使えません (= 同じキャラを含む編成は1回だけ)</li>
                             <li>レイドの1日は <strong>朝5時から翌朝5時まで</strong>。「翌2時」はまだ同じ日です</li>
-                            <li>各ブロックの<strong>最後の数分は再編成時間</strong> (凸しない時間・最後のブロックを除く。新しいシーズンは 20 分から — 運営が なし / 10 / 15 / 20 / 30 分 に変えられます)。例: A 朝 5〜8:40 → 8:40〜9:00 は再編成 → B は 9:00 から。運営はこの間に次のブロックを組みます</li>
+                            <li>各ブロックの<strong>初めの数分は再編成時間</strong> (凸しない時間・最初のブロックを除く。新しいシーズンは 20 分から — 運営が なし / 10 / 15 / 20 / 30 分 に変えられます)。例: A 朝 5〜9時 → 9:00〜9:20 は再編成 → B は 9:20 から。運営はこの間に前のブロックの結果で残り HP を合わせて、次のブロックを組んで決定・通知します</li>
                         </ul>
                         <div class="help-callout tip">
                             <span class="ico">💡</span>
@@ -4621,7 +4623,7 @@
                         <ul>
                             <li>「誰の模擬か」を選んでスクショを選ぶ / カードに落とす → 読み取った属性・ダメージ・5 キャラを確かめて登録</li>
                             <li><strong>保存先 (編成① / ② / ③)</strong> を選べます。既定は「同じ編成ならその枠 / 空いている枠の若いほう (① → ② → ③) / 全部埋まっていればダメージの低い枠」。ボス 5 の 2 編成目は空いている枠へ</li>
-                            <li>「届いていない人」に、5 属性そろっていない人と、18 時以降に出られるのにボス 5 の 2 編成目が無い人が並びます (〆 = その人が最初に出られるブロックの前。前のブロックに再編成時間があれば、その始まり = 例「〆 8:40 (B 午前の前)」)</li>
+                            <li>「届いていない人」に、5 属性そろっていない人と、18 時以降に出られるのにボス 5 の 2 編成目が無い人が並びます (〆 = その人が最初に出られるブロックの前。再編成時間があれば、その始まり = 例「〆 9:00 (B 午前の前)」)</li>
                         </ul>
                     </section>
                     <section id="help-reserve" class="help-section" data-sum="凸先の希望は Discord で運営へ">
@@ -4642,8 +4644,8 @@
                         <h2>🗡️ 6. 凸したら Discord へ <span class="help-pill">メンバー</span> <span class="help-pill">運営</span></h2>
                         <p>本番の凸が終わったら、<strong>結果の画面のスクショを Discord に貼る</strong>だけです。PAD では何も押しません。<strong>運営が Discord を見て ✓ を付けると</strong>、📅 レイド予定表 と ホームの凸に ✓ が出ます。</p>
                         <ul>
-                            <li>決まったブロックの時間内 (例: A 朝 5〜8:40) に、決まったボス・PT・編成で凸します。何時に凸するかはブロックの中で自由です</li>
-                            <li><strong>⏱ 再編成時間</strong> (例: 8:40〜9:00) は凸しない時間です。入ってしまった凸は<strong>次のブロックの凸</strong>として扱います。再編成時間に運営が送ると、運営の記録でそのブロックの凸がまだの人へ「⏱ A 朝 の凸は 8:40 まで」の通知が届きます (Discord に結果を貼ったなら、そのままで大丈夫です)</li>
+                            <li>決まったブロックの時間内 (例: B 午前 9:20〜13時) に、決まったボス・PT・編成で凸します。何時に凸するかはブロックの中で自由です</li>
+                            <li><strong>⏱ 再編成時間</strong> (各ブロックの初め・例: 9:00〜9:20) は凸しない時間です。運営が前のブロックの結果をまとめて、そのブロックを組みます。入ってしまった凸は<strong>そのブロックの凸</strong>として扱います。再編成時間に運営が送ると、運営の記録で前のブロックの凸がまだの人へ「⏱ A 朝 の凸の時間は 9:00 で終わりました」の通知が届きます (Discord に結果を貼ったなら、そのままで大丈夫です)</li>
                             <li>凸できなかったときも Discord で一言ください。次のブロック以降に出られるなら、運営が組み直します (出られないときは、その旨も)</li>
                             <li>本番のダメージは翌月の初期値として引き継がれません — 期間中に模擬を貼ってください</li>
                         </ul>
@@ -4742,7 +4744,7 @@
                         </ul>
                         <p>日によって変わるのは<strong>開いたときのタブ</strong> (前日まで 👥 / 当日 ⚔️) と、いちばん上の「いちばん急ぐこと」だけです。タブの横の数字は手を打つべき件数。</p>
                         <h3>🗓 当日の 1 ブロックの手順</h3>
-                        <p><strong>⏱ 再編成時間</strong> (各ブロックの最後の数分・👑 🧱 ブロックの設定で決める) にやります。いちばん上に「⏱ 再編成時間 — B を組む」が出て、済んでいない手順へ案内します。再編成時間に入ると 🧱 組む は次のブロックになり、凸の時間が終わったブロックは「⏱ 再編成中」(済んでいない凸は次のブロックのピースに出ます)。⚔️ の結果がまだの凸もこの時間から並びます。</p>
+                        <p><strong>⏱ 再編成時間</strong> (各ブロックの初めの数分・👑 🧱 ブロックの設定で決める) にやります。いちばん上に「⏱ 再編成時間 — B を組む」が出て、済んでいない手順へ案内します。再編成時間に入ると 🧱 組む は次のブロックになり、凸の時間が終わったブロックは「⏱ 再編成中」(済んでいない凸は次のブロックのピースに出ます)。⚔️ の結果がまだの凸もこの時間から並びます。</p>
                         <ol>
                             <li>⚔️ ボスの HP をゲームの画面と合わせる — BlaBlaLINK のボス一覧のスクショを 選ぶ / 落とす / 貼り付け (PC) → いまの値との差分が行に出る → 「⏬ 読み取った値を保存」</li>
                             <li>✓ 凸の記録 — Discord に結果のスクショを貼った人の名前の札を押して ✓ (凸しなかった人は ⚔️ 結果の取り込みで「凸していない」に)</li>
@@ -4820,7 +4822,7 @@
                         </div>
                         <h3>② 届く通知は 3 種類</h3>
                         <ul>
-                            <li><strong>あなた宛</strong> — 決定の「あなたの凸」(🧱 決まりました / 🔄 変わりました・外れました。決定し直しでは変わった人に ✅ 確認の有無に関わらず。運営が変更なしで決定し直して通知に印を付けたときだけ 📅 変わりません。タップで 📅 レイド予定表)・<strong>⏱ 再編成時間</strong> (運営の記録でそのブロックの凸がまだの人だけ「A 朝 の凸は 8:40 まで」)・<strong>🧱 ブロックの始まり</strong> (そのブロックに凸がある人に「あなたの凸」)・催促。再編成時間とブロックの始まりは<strong>運営が送ったとき</strong>に届きます。<strong>時間帯に関係なく必ず届きます</strong></li>
+                            <li><strong>あなた宛</strong> — 決定の「あなたの凸」(🧱 決まりました / 🔄 変わりました・外れました。決定し直しでは変わった人に ✅ 確認の有無に関わらず。運営が変更なしで決定し直して通知に印を付けたときだけ 📅 変わりません。タップで 📅 レイド予定表)・<strong>⏱ 再編成時間</strong> (運営の記録で前のブロックの凸がまだの人だけ「A 朝 の凸の時間は 9:00 で終わりました」)・<strong>🧱 ブロックの始まり</strong> (そのブロックに凸がある人に「あなたの凸」)・催促。再編成時間とブロックの始まりは<strong>運営が送ったとき</strong>に届きます。<strong>時間帯に関係なく必ず届きます</strong></li>
                             <li><strong>チームの状況</strong> — レイド当日に全員へ: 🎉 Lv 開放・🔥 残り 1 体・📊 戦況のまとめ (運営が送ったとき)。1 日に数通です</li>
                             <li><strong>🧪 テスト</strong> — テスト回の通知や運営の動作確認。<strong>運営担当だけ</strong>に届きます。協力してくれる人は、通知の設定で「開発中のテスト通知も受け取る」を ON に</li>
                         </ul>
@@ -5988,7 +5990,7 @@
                 title: '凸したら\nDiscord へ',
                 body: '運営が決定すると、<strong>「🧱 あなたの凸が決まりました」</strong> の通知が届きます。そのブロックの時間内に、決まったボス・PT・編成で凸 → <strong>結果のスクショを Discord に貼る</strong>だけ。<br><br>PAD では何も押しません。<strong>運営が ✓ を付けると</strong>、📅 レイド予定表 と ホームの凸に ✓ が出ます。下から練習で触れます👇',
                 demo: 'battle',
-                tip: '各ブロックの最後の数分は再編成時間 (凸しない時間) — 入ってしまった凸は次のブロックの凸になります。凸できなかったときも Discord で一言。',
+                tip: '各ブロックの初めの数分は再編成時間 (凸しない時間) — 入ってしまった凸はそのブロックの凸になります。凸できなかったときも Discord で一言。',
                 accentColor: '#FF8A2B', accentDark: '#E0701F',
             },
             {
@@ -6006,7 +6008,7 @@
                 chapterTag: '⑦ 運営のしごと',
                 stepLabel: 'CHAPTER 08',
                 title: '運営担当の\n1日の流れ',
-                body: '運営担当 (👑 マスターが任命) には <strong>運営</strong> タブがあり、中が <strong>👥 メンバー / 🧱 組む / ⚔️ 戦況</strong> に分かれます。<br><br><strong>前日</strong>: 👥 で報告の届いていない人を催促 → Discord の報告を PAD に登録 (👥 の <strong>⏰</strong> で時間と凸数・<strong>📸 模擬の取り込み</strong>) → 🧱 <strong>凸プランを組む</strong> で朝から (希望の人は 📌 → 🧮 残りを自動で組む) → <strong>✅ 決定</strong>。<br><strong>当日 (各ブロックの最後の ⏱ 再編成時間に)</strong>: 🎯 HP を BlaBlaLINK と合わせる → <strong>✓ 凸の記録</strong> (Discord の報告を見て ✓) → 🧱 組み直す → ✅ 決定し直す → 🏁 締め凸検索で探して Discord で声かけ。',
+                body: '運営担当 (👑 マスターが任命) には <strong>運営</strong> タブがあり、中が <strong>👥 メンバー / 🧱 組む / ⚔️ 戦況</strong> に分かれます。<br><br><strong>前日</strong>: 👥 で報告の届いていない人を催促 → Discord の報告を PAD に登録 (👥 の <strong>⏰</strong> で時間と凸数・<strong>📸 模擬の取り込み</strong>) → 🧱 <strong>凸プランを組む</strong> で朝から (希望の人は 📌 → 🧮 残りを自動で組む) → <strong>✅ 決定</strong>。<br><strong>当日 (各ブロックの初めの ⏱ 再編成時間に)</strong>: 🎯 HP を BlaBlaLINK と合わせる → <strong>✓ 凸の記録</strong> (Discord の報告を見て ✓) → 🧱 組み直す → ✅ 決定し直す → 🏁 締め凸検索で探して Discord で声かけ。',
                 tip: '「いちばん先に」がいまやることを 1 つ出します。手で置いた 📌 は自動で動きません。決定は自動では出ません — 確かめてから明示の1タップで。練習モードの運営編で通せます (ヘルプ §10・§11・§15)。',
                 accentColor: 'var(--grad-ops-a)', accentDark: 'var(--grad-ops-b)',
             },
@@ -7571,18 +7573,17 @@
                 } else {
                     const from = Math.max(0, c.ph.idx);
                     const nx = c.blocks.find((b, i) => i >= from && b && b.rebuild);
-                    rows.push(row('⏱ 再編成の始まり → まだの人', nx ? `次は ${esc(nx.short)} の再編成時間 (${esc(nx.rebuild.label)})` : '再編成時間はありません (👑 🧱 ブロックの設定)', wait(nx ? '再編成時間に押せます' : '')));
+                    rows.push(row('⏱ 再編成の始まり → まだの人', nx ? `次の再編成時間は ${esc(nx.rebuild.label)} (${esc(nx.short)} のあと)` : '再編成時間はありません (👑 🧱 ブロックの設定)', wait(nx ? '再編成時間に押せます' : '')));
                 }
             }
             // 🧱 ブロックの始まり → そのブロックに凸がある人 (旧 ⏰ 参加可能時間になりました)
+            //   ★ 再編成時間 (ブロックの初め) のうちに、決定したら送れる (2026-11-30 ふるり「組み終えたら配信・通知を焦らずに」)。相手はいまのブロック (attackIdx)
             {
-                const ph = c.ph;
-                if (ph.idx >= 0 && !ph.inRebuild && c.blocks[ph.idx]) {
-                    const blk = c.blocks[ph.idx], r = blockRow('block_start', blk, `${esc(blk.short)} (${esc(blk.attackRange || blk.range)}) に凸がある`);
-                    rows.push(row('🧱 ブロックの始まり → 凸がある人', r.d, r.act));
-                } else if (ph.inRebuild && c.blocks[ph.idx]?.rebuild && c.blocks[ph.attackIdx]) {
-                    const to = c.blocks[ph.idx].rebuild.to;
-                    rows.push(row('🧱 ブロックの始まり → 凸がある人', `${esc(c.blocks[ph.attackIdx].short)} は ${esc(to)} から`, wait(`${to} から押せます`)));
+                const ph = c.ph, blk = ph.attackIdx >= 0 ? c.blocks[ph.attackIdx] : null;
+                if (blk) {
+                    const r = blockRow('block_start', blk, `${esc(blk.short)} (${esc(blk.attackRange || blk.range)}) に凸がある`);
+                    const pre = (ph.inRebuild && c.blocks[ph.idx]?.rebuild) ? `<br>いまは再編成時間 (凸の時間は ${esc(c.blocks[ph.idx].rebuild.to)} から)。決定したら、この時間のうちに送れます` : '';
+                    rows.push(row('🧱 ブロックの始まり → 凸がある人', r.d + pre, r.act));
                 }
             }
             body.innerHTML = rows.join('') + '<p class="ntf-note">押すと、宛先と文面を確かめてから送ります。再編成の始まり・ブロックの始まりは、同じブロックで同じ人に 2 回は送りません。</p>';
@@ -7627,10 +7628,13 @@
             if (!season || !Array.isArray(board.players)) { showNotification('⚠️ 盤面を読み込んでいます。少し待ってからもう一度押してください'); return; }
             const rebuild = mode === 'rebuild';
             const kindKey = rebuild ? 'rebuild_start' : 'block_start';
-            const phaseOk = (c) => c && c.raidDay && c.ph.idx >= 0 && (rebuild ? (c.ph.inRebuild && !!c.blocks[c.ph.idx]?.rebuild) : !c.ph.inRebuild);
+            // ⏱ 再編成の始まり = 再編成時間 (ブロックの初めの N 分) だけ・相手は凸の時間が終わった前のブロック (idx) /
+            //   🧱 ブロックの始まり = いまのブロック (attackIdx)・再編成時間のうちでも送れる (2026-11-30 ふるり「決定したら送れる」)
+            const phaseOk = (c) => c && c.raidDay && (rebuild ? (c.ph.idx >= 0 && c.ph.inRebuild && !!c.blocks[c.ph.idx]?.rebuild) : c.ph.attackIdx >= 0);
             const c0 = _opsNtfPhase(season);
             if (!phaseOk(c0)) { showNotification('⏱ 時間が進みました。画面を合わせたので、もう一度押してください'); return; }
-            const blocks = c0.blocks, blk = blocks[c0.ph.idx], bkey = dp.keyOf(blk);
+            const blocks = c0.blocks, blk = blocks[rebuild ? c0.ph.idx : c0.ph.attackIdx], bkey = dp.keyOf(blk);
+            const preTo = (!rebuild && c0.ph.inRebuild) ? (blocks[c0.ph.idx]?.rebuild?.to || null) : null;   // 再編成時間のうちに送る = 「B 午前 は 9:20 から」
             const pubs = await window.supabaseGetPublishedPlans();
             const pub = Array.isArray(pubs) ? dp.currentDecided(pubs.filter(r => r && Number(r.season_id) === Number(season.id))) : null;
             if (!pub || !dp.decidedBlocks(pub.plan).has(bkey)) { showNotification(`${blk.short} は決定していないので送りません (頼んでいない凸を促さない)`); return; }
@@ -7666,7 +7670,7 @@
                         : later === false ? `${nx} 以降に出られる時間が登録されていないので、残りは組まれません (出られるなら Discord で運営へ)。`
                         : `残りは、${nx} 以降に出られれば運営が組み直します。`;
                     return { url: './?tab=raid', tag: `rebuild-${season.id}-${bkey}-${memberId}`,
-                        title: `⏱ ${blk.short} の凸は ${blk.rebuild.from} まで`,
+                        title: `⏱ ${blk.short} の凸の時間は ${blk.rebuild.from} で終わりました`,
                         body: `いまから ${blk.rebuild.to} までは再編成時間です (凸しない時間)。運営の記録ではまだ ✓ の無い ${blk.short} の凸が ${mine.length} 凸あります。もう凸して Discord に貼ったなら、そのままで大丈夫です (運営が ✓ を付けます)。まだなら、${rest}` };
                 }
                 // あなたの凸の行 (決定の通知と同じ言い方 = decidePlanDomain.lineText)。まだの凸だけ
@@ -7674,7 +7678,7 @@
                 const lines = (rowsBy.get(memberId) || []).filter(r => r.block === bkey && keys.has(dp.planKey({ block: r.block, level: r.level, bossNumber: r.bossNumber, memberId, loadoutSlot: r.slot })))
                     .map(r => dp.lineText(r, ptName));
                 return { url: './?tab=raid', tag: `block-start-${season.id}-${bkey}-${memberId}`,
-                    title: `🧱 ${blk.short} が始まりました`,
+                    title: preTo ? `🧱 ${blk.short} は ${preTo} から` : `🧱 ${blk.short} が始まりました`,
                     body: `あなたの凸: ${lines.length ? lines.join(' / ') : `${mine.length} 凸`}。レイド予定表で確認できます。` };
             };
             const targets = [];
@@ -7694,7 +7698,8 @@
                 if (g) g.recipients.push({ id: t.memberId, name: t.name }); else groups.push({ title: t.title, body: t.body, recipients: [{ id: t.memberId, name: t.name }] });
             }
             if (!(await showPushPreview(groups))) return;
-            if (!phaseOk(_opsNtfPhase(season)) || _opsNtfPhase(season).ph.idx !== c0.ph.idx) { showNotification('⏱ 確かめている間に時間が進みました。送っていません (画面を合わせたので、もう一度押してください)'); return; }
+            const cNow = _opsNtfPhase(season);   // 確認のあいだに段が変わったら送らない (再編成の始まり = 同じ前のブロックの再編成時間のまま / ブロックの始まり = 同じいまのブロックのまま)
+            if (!phaseOk(cNow) || (rebuild ? cNow.ph.idx !== c0.ph.idx : cNow.ph.attackIdx !== c0.ph.attackIdx)) { showNotification('⏱ 確かめている間に時間が進みました。送っていません (画面を合わせたので、もう一度押してください)'); return; }
             const me = getCurrentIdentity();
             let sent = 0, skipped = 0, failed = 0, doneMeanwhile = 0, unmarked = 0, outside = 0;
             const noDevice = [];   // 送信はできたが 0 端末だった人の名前 (通知が無効・端末への送信がみな失敗 = 届いていない)
@@ -9847,7 +9852,8 @@
             const st = window.opsStageDomain;
             const hd = season && season.hard_date ? String(season.hard_date).slice(0, 10) : '';
             if (st && typeof st.raidDayKey === 'function' && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(hd) && st.raidDayKey(nowMs) < hd) return 'h05';
-            // ⏱ 再編成時間 (第46回の反省 ⑥): レイド日にブロックの最後の N 分 (最後のブロックを除く) に入ったら、次のブロックの頭を「いま」にする。
+            // ⏱ 再編成時間 (第46回の反省 ⑥): レイド日の再編成時間は次のブロックの頭を「いま」にする (2026-11-30 から再編成時間は次のブロックの初めの N 分 = 時計でもう次のブロック。
+            //   以前の「ブロックの最後の N 分」のときと同じく、ここで次のブロックの頭にそろえる)。
             //   ソルバーの起点・🧱 組む の first・決定の時間割の「いま」がそろって次へ進む = 前のブロックの済んでいない予定を投影しない (Q12「残りは次のブロック」)
             const rbd = window.raidBlocksDomain;
             if (rbd && typeof rbd.rebuildNowSlot === 'function' && st && typeof st.raidDayKey === 'function' && st.raidDayKey(nowMs) === hd) {
@@ -9866,8 +9872,8 @@
             if (st && typeof st.raidDayKey === 'function' && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(hd) && st.raidDayKey(nowMs) > hd) return bl.length;
             return rbd ? rbd.blockIndexOfSlot(bl, _planNowSlot(season, nowMs)) : -1;
         }
-        // ⏱ いま再編成時間か (レイド日だけ)。{ idx (再編成中のブロック = 凸の時間が終わったブロック), next, from: '8:40', to: '9:00' } か null。
-        //   「いま」(_raidNowIdx・_planNowSlot) はもう next を指している — これは「A 再編成中 / B は 9:00 から」と言い添えるための相棒
+        // ⏱ いま再編成時間か (レイド日だけ)。{ idx (再編成中のブロック = 凸の時間が終わったブロック), next, from: '9:00', to: '9:20' } か null。
+        //   2026-11-30 から再編成時間は次のブロックの初めの N 分 (時刻はもう next の区切りの中)。「いま」(_raidNowIdx・_planNowSlot) は next — これは「A 再編成中 / B は 9:20 から」と言い添えるための相棒
         function _raidRebuildNow(season, blocks, nowMs = Date.now()) {
             const st = window.opsStageDomain, rbd = window.raidBlocksDomain;
             const bl = Array.isArray(blocks) ? blocks : [];
@@ -10426,7 +10432,7 @@
                     && typeof _atkTap !== 'undefined' && _atkTap.busy.size === 0 && _atkCheck.busy.size === 0 && !(typeof _ob !== 'undefined' && _ob.busy)
                     && opsStore.get() && typeof _opsReloadBoardCards === 'function') _opsReloadBoardCards();
                 // ⏱ 再編成時間の始まり・ブロックの頭で 🧱 組む を描き直す (時間では描き直らない — 段の鍵が変わったときだけ・⑥)。
-                //   8:39 に開いた画面が 8:40 を過ぎても A を組める見た目のままにしない。組んでいる最中・ピースを選んでいる最中は待つ
+                //   8:59 に開いた画面が 9:00 を過ぎても A を組める見た目のままにしない。組んでいる最中・ピースを選んでいる最中は待つ
                 if (_opsMode && typeof _ob !== 'undefined' && _ob.phaseKey != null && !_ob.busy
                     && document.getElementById('tab-ops')?.classList.contains('active') && window.raidBlocksDomain) {
                     const s = opsStore.get()?.season;
@@ -15548,7 +15554,7 @@
             const i = rb ? rb.blockIndexOfSlot(blocks, _planNowSlot(season)) : 0;   // レイド日より前は h05 = 朝 / ⏱ 再編成時間は次のブロック
             return i >= 0 ? i : 0;
         }
-        // ⏱ いまの段の鍵 (いまのブロック + 再編成中か)。10 秒の見回りでこれが変わったら 🧱 組む を描き直す (8:39 に開いた画面が 8:40 を過ぎても A を組める見た目のままにしない)
+        // ⏱ いまの段の鍵 (いまのブロック + 再編成中か)。10 秒の見回りでこれが変わったら 🧱 組む を描き直す (8:59 に開いた画面が 9:00 を過ぎても A を組める見た目のままにしない)
         function _obPhaseKey(season, blocks) {
             const rb = _raidRebuildNow(season, blocks);
             return `${_raidNowIdx(season, blocks)}|${rb ? rb.idx : -1}`;
@@ -16603,7 +16609,7 @@
         }
         // ブロックの時間の言い方: 「5〜9時」「21〜翌1時」「翌1〜翌5時」(時計の言い方 = 終わりは時刻・2026-10-30)
         // 「5〜9時」(時計の言い方・終わりは時刻)。出どころは raidBlocksDomain.rangeOf だけ (2026-10-30)
-        // ⏱ 凸の時間 (再編成時間があれば「5〜8:40」・無ければ区切り「5〜9時」)。決定の盤・🧱 組む・きょうの凸 はここを通す
+        // ⏱ 凸の時間 (再編成時間があれば 2 つ目からは「9:20〜13時」・無ければ区切り「9〜13時」)。決定の盤・🧱 組む・きょうの凸 はここを通す
         const _obHours = (b) => (b && (b.attackRange || b.range)) || (window.raidBlocksDomain ? window.raidBlocksDomain.rangeOf(b) : '');
         function _obDelegate(host) {
             if (_ob.delegated) return;
@@ -17859,7 +17865,7 @@
             _obkPaint();
             _obkRebuildPaint();
         }
-        // ⏱ 再編成時間の欄 (第46回の反省 ⑥・2026-11-02 ふるり「20 分」)。最後以外の各ブロックの最後の N 分は凸しない時間 (運営が次のブロックを組む)。
+        // ⏱ 再編成時間の欄 (第46回の反省 ⑥・2026-11-02 ふるり「20 分」)。最初以外の各ブロックの初めの N 分は凸しない時間 (運営が前のブロックの結果を合わせて、このブロックを組む・2026-11-30 から。それまでは最後の N 分)。
         //   選んだ分数を押すとすぐ保存 (supabaseUpdateSeasonRebuildMinutes = SQL 59・未適用は読んで混ぜて書く)。区切りのロックとは別でいつでも変えられる —
         //   ただしレイド当日は「いま」と通知の時刻がその場で動くので確かめる。選んでいる分数は札 (押せないボタンを置かない — ボタンの監査)
         function _obkRebuildPaint() {
@@ -17875,9 +17881,9 @@
                 ? `<span class="obk-rb-on" aria-current="true">${n ? `${n} 分` : 'なし'}</span>`
                 : `<button type="button" class="obk-rb-btn" onclick="_obkRebuildSave(${n})"${can ? '' : ' disabled'}>${n ? `${n} 分` : 'なし'}</button>`).join('');
             const odd = rb.REBUILD_CHOICES.includes(cur) ? '' : `<span class="obk-rb-on" aria-current="true">${cur} 分</span>`;
-            const sample = cur ? blocks.map(b => `<li><b>${escapeHtml(b.short)}</b> 凸 ${escapeHtml(b.attackRange)}${b.rebuild ? ` → 再編成 ${escapeHtml(b.rebuild.label)}` : ' (最後のブロックは再編成なし)'}</li>`).join('') : '';
+            const sample = cur ? blocks.map(b => `<li><b>${escapeHtml(b.short)}</b> 凸 ${escapeHtml(b.attackRange)}${b.rebuild ? ` → 再編成 ${escapeHtml(b.rebuild.label)}` : ''}</li>`).join('') : '';
             el.innerHTML = `<div class="obk-rb"><div class="obk-rb-h">⏱ 再編成時間</div>`
-                + '<p class="obk-note">最後以外の各ブロックの<b>最後の N 分は凸しない時間</b>です。運営はその間に HP → ✓ → 🧱 組む → ✅ 決定 で次のブロックを決めます。入ってしまった凸は次のブロックの凸になります (メンバーの時刻は「A 5〜8:40」)。</p>'
+                + '<p class="obk-note">最初以外の各ブロックの<b>初めの N 分は凸しない時間</b>です。運営はその間に 前のブロックの結果 (🎯 HP・✓) を合わせて → 🧱 組む → ✅ 決定 → 📣 知らせる を済ませます。前のブロックの人は区切りの最後まで凸できます。入ってしまった凸は、そのブロックの凸になります (メンバーの時刻は「B 9:20〜13時」)。</p>'
                 + `<div class="obk-rb-opts" role="group" aria-label="再編成時間">${opts}${odd}</div>`
                 + (sample ? `<ul class="obk-rb-list">${sample}</ul>` : '<p class="obk-note">いまは再編成時間なし (ブロックの区切りまで凸できます)。</p>')
                 + (_obkRb.msg ? `<p class="obk-note">${escapeHtml(_obkRb.msg)}</p>` : '') + '</div>';
@@ -17890,17 +17896,18 @@
             if (n === cur) return;
             // レイド当日は「いま」(🧱 組む の対象)・通知・〆 の時刻がその場で動く — 確かめてから
             const day = window.opsStageDomain && season.hard_date && window.opsStageDomain.raidDayKey(Date.now()) === String(season.hard_date).slice(0, 10);
-            // ★ 当日は「いま」(凸の扱いのブロック) が変わる変更を断る (Codex ⑥ 監査): 8:45 に 20 分 → なし で再編成中の A が凸の時間に戻り、A を組み直して決定できた /
-            //   8:35 に 20 → 30 分 で、もう凸していた 8:30〜8:35 がさかのぼって再編成時間になった。いまのブロックが終わってから変える
-            const shift = () => {   // 「いま」(凸の扱いのブロック) が変わるなら断りの文。確認の前とあとで同じものを見る (確認を開いている間に境目をまたぐ: 再レビュー time-3)
+            // ★ 当日は「いま」が変わる変更を断る (Codex ⑥ 監査): 再編成時間の途中で なし にすると、決定する前に凸の時間が始まる /
+            //   凸の時間の途中で長くすると、もう凸していた時間がさかのぼって再編成時間になる。いまのブロックが終わってから変える。
+            //   2026-11-30 から再編成時間はブロックの初め = 分数を変えても「いま」のブロック (attackIdx) は変わらない — 再編成時間か凸の時間か (inRebuild) が変わるときに断る
+            const shift = () => {   // 「いま」(ブロック・再編成時間か) が変わるなら断りの文。確認の前とあとで同じものを見る (確認を開いている間に境目をまたぐ: 再レビュー time-3)
                 const st = window.opsStageDomain;
                 if (!(st && season.hard_date && st.raidDayKey(Date.now()) === String(season.hard_date).slice(0, 10))) return '';
                 const m = rb.raidMinuteOfMs(Date.now()), cfg = rb.toConfig(rb.blocksOfSeason(season));
                 const ph = (min) => { const bl = rb.normalize(cfg, { rebuildMinutes: min }).blocks || []; return { bl, p: rb.phaseAt(bl, m) }; };
                 const a = ph(cur), b = ph(n);
-                if (a.p.attackIdx === b.p.attackIdx || !a.bl[a.p.idx]) return '';
-                const blk = a.bl[a.p.idx];
-                return `⏱ いまは ${blk.short} の${a.p.inRebuild ? '再編成時間' : '凸の時間'}です。${cur ? `${cur} 分` : 'なし'} → ${n ? `${n} 分` : 'なし'} にすると「いま」のブロックが ${a.bl[a.p.attackIdx]?.short || ''} から ${b.bl[b.p.attackIdx]?.short || ''} に変わるので、きょうのいまは変えられません。\n\n${blk.short} が終わってから (${rb.clockOfMinute((blk.toIdx + 1) * 60)} 以降) 変えてください。`;
+                if ((a.p.attackIdx === b.p.attackIdx && a.p.inRebuild === b.p.inRebuild) || !a.bl[a.p.attackIdx]) return '';
+                const blk = a.bl[a.p.attackIdx];
+                return `⏱ いまは ${blk.short} の${a.p.inRebuild ? '再編成時間' : '凸の時間'}です。${cur ? `${cur} 分` : 'なし'} → ${n ? `${n} 分` : 'なし'} にすると、いまが${b.p.inRebuild ? '再編成時間' : '凸の時間'}に変わるので、きょうのいまは変えられません。\n\n${blk.short} が終わってから (${rb.clockOfMinute((blk.toIdx + 1) * 60)} 以降) 変えてください。`;
             };
             if (day) { const why = shift(); if (why) { padAlert(why); return; } }
             if (day && !(await padConfirm(`きょうはレイド当日です。再編成時間を ${cur ? `${cur} 分` : 'なし'} → ${n ? `${n} 分` : 'なし'} にすると、この端末と再編成の通知はすぐ変わります。ほかの端末 (メンバーの画面・ほかの運営) は取り直すまで (30 秒の見回り・開き直す・下に引く) 前の時刻のままです。変えますか？`, { ok: '変える' }))) return;
@@ -17925,23 +17932,23 @@
                 _obkRebuildPaint();
             }
         }
-        // 時計 1 つ (ふつうの 12 時間の時計)。lo / hi = HOUR_ORDER の添字 [lo, hi)。時刻はその時計の位置 (5 時 = 5 の位置)
+        // 時計 1 つ (2026-11-30 ふるり「24 時間の時計 1 つ」= 見本 https://claude.ai/artifact/RPwfcxrDjpNU78b6zDK8p8 の案 B)。1 周 = 24 時間・いちばん上が 0 時 (ふつうの 24 時間の時計)・
+        //   5 時から右回りにレイド日 (5 時〜翌 5 時) が 1 周する。それまでは 12 時間の時計 3 つ (朝 5〜12 / 昼〜夜 12〜翌0 / 深夜 翌0〜翌5) で、スマホでは縦に積まれて一度に見えなかった。
+        //   ⏱ 再編成時間 (各ブロックの初めの N 分) は薄く重ねる (凸しない時間・blocks に凸の欄 attackStartMin があるとき)。lo / hi = HOUR_ORDER の添字 [lo, hi)
         const _OBK_FACES = [
-            { name: '朝', icon: '🌅', cap: '5時〜12時', lo: 0, hi: 7, endLabel: '12' },
-            { name: '昼〜夜', icon: '☀️', cap: '12時〜翌0時', lo: 7, hi: 19, endLabel: null },
-            { name: '深夜', icon: '🌙', cap: '翌0時〜翌5時', lo: 19, hi: 24, endLabel: '翌5' },
+            { name: 'レイド日', icon: '🕐', cap: '5時〜翌5時', lo: 0, hi: 24 },
         ];
         function _obkClockSvg(face, blocks, sel) {
             const rb = window.raidBlocksDomain, HO = rb.HOUR_ORDER, esc = escapeHtml;
-            const C = 180, R = 128, r = 82, wrap = (h) => (h >= 0 && h <= 4 ? `翌${h}` : String(h));
+            const C = 180, R = 130, r = 86, STEP = 15, wrap = (h) => (h >= 0 && h <= 4 ? `翌${h}` : String(h));
             const pol = (rad, deg) => { const a = (deg - 90) * Math.PI / 180; return [C + rad * Math.cos(a), C + rad * Math.sin(a)]; };
             const f = (n) => Math.round(n * 100) / 100;
             const arc = (a0, a1) => {
                 const [x0, y0] = pol(R, a0), [x1, y1] = pol(R, a1), [x2, y2] = pol(r, a1), [x3, y3] = pol(r, a0), big = (a1 - a0) > 180 ? 1 : 0;
                 return `M${f(x0)} ${f(y0)} A${R} ${R} 0 ${big} 1 ${f(x1)} ${f(y1)} L${f(x2)} ${f(y2)} A${r} ${r} 0 ${big} 0 ${f(x3)} ${f(y3)} Z`;
             };
-            const startDeg = (HO[face.lo] % 12) * 30;
-            const ang = (k) => startDeg + (k - face.lo) * 30;
+            const startDeg = HO[face.lo] * STEP;   // 5 時 = 75 度 (0 時が上)
+            const ang = (k) => startDeg + (k - face.lo) * STEP;
             const parts = [];
             blocks.forEach((b, i) => { const k0 = Math.max(b.fromIdx, face.lo), k1 = Math.min(b.toIdx + 1, face.hi); if (k1 > k0) parts.push({ i, k0, k1 }); });
             let s = `<circle class="obk-ring" cx="${C}" cy="${C}" r="${(R + r) / 2}" stroke-width="${R - r}"></circle>`;
@@ -17950,18 +17957,20 @@
                 if (a1 - a0 >= 360) a1 = a0 + 359.99;
                 s += `<path class="obk-seg obk-c${p.i % 12}${p.i === sel ? ' on' : ''}" d="${arc(a0, a1)}" tabindex="0" role="button" aria-label="${esc(blocks[p.i].label)}" onclick="_obkSel(${p.i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();_obkSel(${p.i})}"></path>`;
             }
-            for (const p of parts) { const [x, y] = pol((R + r) / 2, (ang(p.k0) + ang(p.k1)) / 2); s += `<text class="obk-seg-l" x="${f(x)}" y="${f(y + 5)}" text-anchor="middle">${esc(blocks[p.i].letter)}</text>`; }
+            // ⏱ 再編成時間 (ブロックの初めの N 分・凸しない) を薄く重ねる。押す邪魔をしない (pointer-events: none)
+            for (const p of parts) {
+                const b = blocks[p.i], pre = Number.isInteger(b.attackStartMin) ? b.attackStartMin - b.fromIdx * 60 : 0;
+                if (pre > 0 && p.k0 === b.fromIdx) { const a0 = ang(p.k0); s += `<path class="obk-prep" d="${arc(a0, a0 + pre / 60 * STEP)}"></path>`; }
+            }
+            for (const p of parts) { if (ang(p.k1) - ang(p.k0) < 12) continue; const [x, y] = pol((R + r) / 2, (ang(p.k0) + ang(p.k1)) / 2); s += `<text class="obk-seg-l" x="${f(x)}" y="${f(y + 5)}" text-anchor="middle">${esc(blocks[p.i].letter)}</text>`; }
             const starts = new Set(blocks.map(b => b.from)), used = new Map();
-            for (let k = face.lo; k < face.hi; k++) used.set(HO[k] % 12, { label: wrap(HO[k]), bold: starts.has(HO[k]) || k === face.lo });
-            if (face.endLabel) used.set((HO[face.hi - 1] + 1) % 12, { label: face.endLabel, bold: true });
-            for (let j = 0; j < 12; j++) {
-                const u = used.get(j), deg = j * 30;
-                const [x0, y0] = pol(R + 3, deg), [x1, y1] = pol(R + (u && u.bold ? 11 : 8), deg), [tx, ty] = pol(R + 24, deg);
+            for (let k = face.lo; k < face.hi; k++) used.set(HO[k], { label: wrap(HO[k]), bold: starts.has(HO[k]) || k === face.lo });
+            for (let j = 0; j < 24; j++) {
+                const u = used.get(j), deg = j * STEP;
+                const [x0, y0] = pol(R + 3, deg), [x1, y1] = pol(R + (u && u.bold ? 11 : 7), deg), [tx, ty] = pol(R + 24, deg);
                 s += `<line class="obk-tick${u ? (u.bold ? ' b' : '') : ' faint'}" x1="${f(x0)}" y1="${f(y0)}" x2="${f(x1)}" y2="${f(y1)}"></line>`;
                 if (u) s += `<text class="obk-hn${u.bold ? ' b' : ''}" x="${f(tx)}" y="${f(ty + 4.5)}" text-anchor="middle">${esc(u.label)}</text>`;
             }
-            const [sx, sy] = pol(r - 22, startDeg);
-            s += `<text class="obk-base" x="${f(sx)}" y="${f(sy + 4)}" text-anchor="middle">▶ ${esc(wrap(HO[face.lo]))}時から</text>`;
             const b = blocks[sel];
             if (b && parts.some(p => p.i === sel)) {
                 s += `<text class="obk-cl obk-c${sel % 12}" x="${C}" y="${C - 2}" text-anchor="middle">${esc(b.letter)}</text>`
@@ -17972,16 +17981,20 @@
             }
             return `<figure class="obk-clk"><figcaption>${face.icon} ${esc(face.name)} <b>${esc(face.cap)}</b></figcaption><svg viewBox="0 0 360 360" role="img" aria-label="${esc(face.name)}の時計 (${esc(face.cap)})">${s}</svg></figure>`;
         }
+        // 区切りを読む (⏱ 再編成時間の分数も渡す = 時計に薄く重ねる)。区切りの検査は再編成時間に関係しない
+        const _obkNorm = (cfg) => { const rb = window.raidBlocksDomain; return rb.normalize(cfg, { rebuildMinutes: rb.rebuildMinutesOf(_obk.season) }); };
+        // 凡例の下の 1 行: 薄い所 = 再編成時間 (無ければ出さない)
+        const _obkPrepNote = (blocks) => { const b = blocks.find(x => Number.isInteger(x.attackStartMin) && x.attackStartMin > x.fromIdx * 60); return b ? `<p class="obk-note obk-prep-note">薄い所 = ⏱ 再編成時間 (最初以外の各ブロックの初めの ${b.attackStartMin - b.fromIdx * 60} 分・凸しない時間)</p>` : ''; };
         function _obkPaint() {
             const el = document.getElementById('opsBlocksBody'), rb = window.raidBlocksDomain;
             if (!el || !rb || !_obk.cfg) return;
-            const nb = rb.normalize(_obk.cfg);
+            const nb = _obkNorm(_obk.cfg);
             if (!nb.blocks) { el.innerHTML = `<p class="obk-lock">区切りが読めません: ${escapeHtml(nb.error)}</p>`; return; }   // 操作はドメインの関数を通すので来ない (保険)
             const blocks = nb.blocks, n = blocks.length, esc = escapeHtml;
             if (_obk.sel >= n) _obk.sel = n - 1;
             const lock = _obkLockReason(_obk.usage);
             const clocks = `<div class="obk-clocks">${_OBK_FACES.map(face => _obkClockSvg(face, blocks, _obk.sel)).join('')}</div>`
-                + `<div class="obk-legend">${blocks.map((b, i) => `<span><i class="obk-bg${i % 12}"></i>${esc(b.label)}</span>`).join('')}</div>`;
+                + `<div class="obk-legend">${blocks.map((b, i) => `<span><i class="obk-bg${i % 12}"></i>${esc(b.label)}</span>`).join('')}</div>` + _obkPrepNote(blocks);
             let body;
             if (lock) {
                 body = `<div class="obk-rows">${blocks.map((b, i) => `<div class="obk-row${i === _obk.sel ? ' on' : ''}"><button type="button" class="obk-badge obk-bg${i % 12}" onclick="_obkSel(${i})" aria-label="${esc(b.letter)} を選ぶ">${esc(b.letter)}</button>`
@@ -18026,7 +18039,7 @@
             _obk.cfg = _obk.cfg.map((b, k) => (k === i ? { ...b, name: String(v || '').slice(0, window.raidBlocksDomain.MAX_NAME) } : b));
             _obk.dirty = true; _obk.msg = '';
             // 入力中は行を描き直さない (焦点が飛ぶ)。時計・凡例・帯だけ
-            const nb = window.raidBlocksDomain.normalize(_obk.cfg);
+            const nb = _obkNorm(_obk.cfg);
             const el = document.getElementById('opsBlocksBody');
             if (!nb.blocks || !el) return;   // 名前が重なっている間は保存のときに断る
             const host = el.querySelector('.obk-clocks'), leg = el.querySelector('.obk-legend'), sum = el.querySelector('.obk-bar .sum'), btn = el.querySelector('.obk-bar .save');
@@ -20866,7 +20879,7 @@
         // ★ CLIENT_BUILD は**手で上げる**単調増加の整数 (YYYYMMDDnn)。
         //   app-build (コミットSHA) は大小比較できないので別に持つ。
         //   予約まわりの契約を変えたときに上げ、行き渡ってから運営がゲートを締める
-        const CLIENT_BUILD = 2026110201;   // 2026-11-02: ⏱ 再編成時間 (古い版は再編成中も前のブロックを「いま」として組んで決定し直せる・再編成の通知を送らない — 行き渡ったら 👑 がゲートの『配信』を締めて止められる)。以前: 2026102801 S5 でメンバーの ✓ 凸しました を無くした (古い版は本人の ✓ (source 'tap') を作れる — 行き渡ったらゲートの『凸の報告』を締めて止められる: S5 レビュー DX-4)。 S5 でメンバーの ✓ 凸しました を無くした (古い版は本人の ✓ (source 'tap') を作れる — 行き渡ったらゲートの『凸の報告』を締めて止められる: S5 レビュー DX-4)。以前: 2026090801 予約からレベルを外した
+        const CLIENT_BUILD = 2026113001;   // 2026-11-30: ⏱ 再編成時間をブロックの初めへ (古い版は同じ分数をブロックの終わりと読み、メンバーに A の終わりを 20 分早く出す・前のブロックを早く「過ぎた」にする — 行き渡ったら 👑 がゲートの『凸プランの表示』『配信』を締めて止められる)。以前: 2026110201 2026-11-02: ⏱ 再編成時間 (古い版は再編成中も前のブロックを「いま」として組んで決定し直せる・再編成の通知を送らない — 行き渡ったら 👑 がゲートの『配信』を締めて止められる)。以前: 2026102801 S5 でメンバーの ✓ 凸しました を無くした (古い版は本人の ✓ (source 'tap') を作れる — 行き渡ったらゲートの『凸の報告』を締めて止められる: S5 レビュー DX-4)。 S5 でメンバーの ✓ 凸しました を無くした (古い版は本人の ✓ (source 'tap') を作れる — 行き渡ったらゲートの『凸の報告』を締めて止められる: S5 レビュー DX-4)。以前: 2026090801 予約からレベルを外した
         // このクライアントが読める配信プランの版。予約を含むプランは 2。
         // 3 = 🧱 blockScope を持つ配信 (2026-10-18)。古い版はこの印を知らず 1 日ぶんを見せてしまうので、版を上げて読ませない (too_new → 更新を促す)。
         // ★ 配信に付ける版は _planSchemaOf(plan): blockScope が無い従来どおりの配信は 2 のまま (古い端末の表示を無駄に止めない — Codex指摘)
