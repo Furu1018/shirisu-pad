@@ -7463,6 +7463,10 @@
         //   ★ 宛先と文面は送信の確認 (showPushPreview) で見せてから。送る直前に本人の凸を読み直す (別の端末で ✓ が付いた人に「まだ」と送らない)
         //   ★ 戦況のまとめは送った記録を 1 行 (kind digest_m / ref m<時刻>) — 「前回 12:03 (しずく)」を出す (ほかの運営が送ったのも見える)
         const _opsNtf = { busy: null, sent: null, sentSeason: null, triedAt: 0, loading: false, seq: 0, bound: false };
+        // ⏱ 再編成の始まり・🧱 ブロックの始まりの確保の ref = ブロックの鍵|人|s (s = 再編成時間がブロックの初めの版・2026-11-30)。
+        //   古い版 (同じ分数をブロックの終わりと読む) の運営の端末が当日に古い時刻で送った知らせ (8:40 に A の再編成 / 9:00 に B の始まり) で、
+        //   この版の正しい知らせが「送った」扱いにならないように、古い版の ref (ブロックの鍵|人) と分ける (Codex 監査 81018ff 高)
+        const _opsNtfRef = (bkey, memberId) => `${bkey}|${memberId}|s`;
         const _OPS_NTF_KINDS = ['digest_m', 'rebuild_start', 'block_start', 'rebuild_start_nd', 'block_start_nd'];   // _nd = 送ったが届いていない人の印 (通知が無効など・同じ ref: Fable 監査 2026-11-27)
         // 送った記録を読み直す (30 秒に 1 回まで・force で今すぐ)。読めなければ前の値のまま (null = 分からない)
         function _opsNtfLoadSent(force = false) {
@@ -7547,9 +7551,9 @@
                 if (!pub || !dp.decidedBlocks(pub.plan).has(bkey)) return { d: `${esc(blk.short)} はまだ決定していません`, act: wait('決定のあとに押せます') };
                 const by = _opsNtfLeft(_opsNtfPlanned(s, pub, bkey), _raidDoneKeys(snap, c.blocks, pub.plan), skips, pub.id);
                 const ids = [...by.keys()], sentRefs = _opsNtfSentRefs(kind, s.id), ndRefs = _opsNtfSentRefs(`${kind}_nd`, s.id);
-                const doneIds = sentRefs ? ids.filter(id => sentRefs.has(`${bkey}|${id}`)) : [];
+                const doneIds = sentRefs ? ids.filter(id => sentRefs.has(_opsNtfRef(bkey, id))) : [];
                 // 🔕 送ったが届いていない人 (通知が無効・宛先から外れた = 印 <種類>_nd)。「送った」に数えず、名前で言い続ける (Discord で声をかける相手: Fable 監査 2026-11-27)
-                const ndNames = (ndRefs ? doneIds.filter(id => ndRefs.has(`${bkey}|${id}`)) : []).map(id => nameOf(id) || String(id));
+                const ndNames = (ndRefs ? doneIds.filter(id => ndRefs.has(_opsNtfRef(bkey, id))) : []).map(id => nameOf(id) || String(id));
                 const okN = doneIds.length - ndNames.length, left = ids.length - doneIds.length;
                 const ndTxt = ndNames.length ? `<br>🔕 届いていない <b>${ndNames.length} 人</b>: ${esc(ndNames.slice(0, 8).join('・'))}${ndNames.length > 8 ? ` ほか ${ndNames.length - 8} 人` : ''} (通知が無効など — Discord で声を)` : '';
                 return { d: `${what} <b>${left} 人</b>${okN ? ` (送った ${okN} 人)` : ''}${ndTxt}`,
@@ -7590,6 +7594,8 @@
         }
         async function _opsNtfSend(kind) {
             if (_opsNtf.busy) return;
+            // 互換ゲート: 知らせも配信と同じく締められる (この先、知らせの決まりを変えたときに古い版の運営の端末から送らせない: Codex 監査 81018ff)
+            if (typeof _gateAllows === 'function' && !_gateAllows('publish')) { showNotification('⚠️ アプリが古いため知らせを送れません。ページを再読み込みしてください'); return; }
             _opsNtf.busy = kind;
             renderOpsNotify();
             try {
@@ -7683,7 +7689,7 @@
             };
             const targets = [];
             for (const [memberId] of _opsNtfLeft(planned, _raidDoneKeys(board, blocks, pub.plan), skips, pub.id)) {
-                const ref = `${bkey}|${memberId}`;
+                const ref = _opsNtfRef(bkey, memberId);
                 if (sentRefs.has(ref)) continue;   // もう送った (同じブロックで同じ人に 2 回送らない)
                 const mine = await mineOf(memberId);   // 送る直前に本人の凸で決め直す (別の端末で ✓ / 報告が入ったかもしれない)
                 if (!mine || !mine.length) continue;

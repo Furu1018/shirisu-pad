@@ -15370,7 +15370,7 @@ console.log('\n⏱ 再編成時間 (第46回の反省 ⑥・2026-11-02 ふるり
         assert.match((await run('2026-11-28T09:03:00+09:00', { p1: { availableSlots: ['h05', 'h17'], blockCounts: { '5-8': 1, '17-20': 2 } } })).sent[0].body, /まだなら、凸数の登録 \(A 朝 1 · D 夕方 2\) のとおりに組むので、残りを後ろのブロックに足すなら Discord で運営へ。$/, '凸数を登録した人に「組み直します」と約束した (再レビュー time-1)');
         assert.match((await run('2026-11-28T09:03:00+09:00', { p1: { availableSlots: ['h05', 'h17'], blockCounts: { '5-8': 1 } } })).sent[0].body, /まだなら、残りは運営が B 午前 以降で組み直します。$/, '凸数の無い後ろのブロック (🧮 が組める) があるのに「凸数どおり」と言った (再レビュー 3 回目 logic-1 / flow-2)');
         assert.equal(r.sent[0].tag, 'rebuild-47-5-8-1'); assert.equal(r.sent[0].url, './?tab=raid');
-        assert.deepEqual(r.claims, ['rebuild_start:5-8|1'], 'ref は ブロックの鍵|人 (決定の id を入れない)');
+        assert.deepEqual(r.claims, ['rebuild_start:5-8|1|s'], 'ref は ブロックの鍵|人 (決定の id を入れない)');
         // 押したときに再編成時間でなければ送らない (ボタンは再編成時間だけ出るが、描いたあとに時間が進むことがある)
         r = await run('2026-11-28T08:59:00+09:00');
         assert.deepEqual([r.sent, r.claims, r.previews.length], [[], [], 0], '凸の時間のうちに送っている');
@@ -15391,18 +15391,21 @@ console.log('\n⏱ 再編成時間 (第46回の反省 ⑥・2026-11-02 ふるり
         // 別の端末が送信中 ('held') / 送信済み ('done') は送らない・送れなければ確保を戻す
         assert.deepEqual((await run('2026-11-28T09:03:00+09:00', { claim: 'held' })).sent, []);
         assert.deepEqual((await run('2026-11-28T09:03:00+09:00', { claim: 'done' })).sent, []);
-        assert.deepEqual((await run('2026-11-28T09:03:00+09:00', { sendFail: true })).released, ['5-8|1'], '送れなかったのに確保を戻していない');
+        assert.deepEqual((await run('2026-11-28T09:03:00+09:00', { sendFail: true })).released, ['5-8|1|s'], '送れなかったのに確保を戻していない');
         // そのブロックを決めていない / 最新の行が決定でない → 送らない (頼んでいない凸を促さない)
         const pubB = { ...pub, plan: { ...pub.plan, decided: { blocks: [{ key: kB }] } } };
         assert.deepEqual((await run('2026-11-28T09:03:00+09:00', { pubs: [pubB] })).sent, [], '決めていないブロックで送っている');
         assert.deepEqual((await run('2026-11-28T09:03:00+09:00', { pubs: [pub, { id: 91, season_id: 47, plan: { levels: [] } }] })).sent, [], '最新が従来の配信なのに送っている');
         // ★ 送った人には送らない (もう一度押すと、まだの人にだけ)・送った記録が読めなければ送らない
-        r = await run('2026-11-28T09:03:00+09:00', { sentRows: [{ kind: 'rebuild_start', ref: '5-8|1', sent: true }] });
+        r = await run('2026-11-28T09:03:00+09:00', { sentRows: [{ kind: 'rebuild_start', ref: '5-8|1|s', sent: true }] });
         assert.deepEqual([r.sent, r.previews.length], [[], 0], '送った人にもう一度送っている');
+        // ★ 古い版 (再編成時間をブロックの終わりと読む) が古い ref (ブロックの鍵|人) で送った記録では止めない — 古い時刻の知らせで、この版の正しい知らせを止めない (Codex 監査 81018ff 高)
+        r = await run('2026-11-28T09:03:00+09:00', { sentRows: [{ kind: 'rebuild_start', ref: '5-8|1', sent: true }] });
+        assert.deepEqual([r.sent.map(m => m.playerIds), r.claims], [[['1']], ['rebuild_start:5-8|1|s']], '古い版の送った記録で、この版の知らせを止めた');
         // ★ 確保しただけの行 (sent:false = 送る前に落ちた端末) は送っていない — 確保に任せる (リースの間は held で飛ばす・切れたら引き継ぐ: Codex 監査)
-        r = await run('2026-11-28T09:03:00+09:00', { sentRows: [{ kind: 'rebuild_start', ref: '5-8|1', sent: false }] });
-        assert.deepEqual([r.sent.map(m => m.playerIds), r.claims], [[['1']], ['rebuild_start:5-8|1']], '確保しただけの行を「送った」に数えた (送る前に落ちた人に二度と送れない)');
-        r = await run('2026-11-28T09:03:00+09:00', { sentRows: [{ kind: 'rebuild_start', ref: '5-8|1', sent: false }], claim: 'held' });
+        r = await run('2026-11-28T09:03:00+09:00', { sentRows: [{ kind: 'rebuild_start', ref: '5-8|1|s', sent: false }] });
+        assert.deepEqual([r.sent.map(m => m.playerIds), r.claims], [[['1']], ['rebuild_start:5-8|1|s']], '確保しただけの行を「送った」に数えた (送る前に落ちた人に二度と送れない)');
+        r = await run('2026-11-28T09:03:00+09:00', { sentRows: [{ kind: 'rebuild_start', ref: '5-8|1|s', sent: false }], claim: 'held' });
         assert.deepEqual([r.sent, /送っている途中の 1 人は飛ばしました/.test(r.notes.join())], [[], true]);
         // ★ 確認を開いている間に凸を済ませた人には送らない・数が変わったら文を作り直す (Codex 監査)
         r = await run('2026-11-28T09:03:00+09:00', { myAfter: { 1: [{ plan_key: pk(1, 1), boss_number: 1, level: 1 }, { plan_key: pk(1, 2, 2), boss_number: 2, level: 1 }] } });
@@ -15415,18 +15418,18 @@ console.log('\n⏱ 再編成時間 (第46回の反省 ⑥・2026-11-02 ふるり
         assert.deepEqual((await run('2026-11-28T09:03:00+09:00', { sentRows: null })).sent, [], '送った記録が読めないのに送っている');
         // ★ 「送りました」に数えるのは端末が 1 つ以上あった人だけ (Fable 監査 2026-11-27: 通知が無効の人も数えていた)。届いた人は知らせ (流れる) で・印は付けない
         r = await run('2026-11-28T09:03:00+09:00');
-        assert.deepEqual([/を 1 人に送りました/.test(r.notes.join()), r.alerts.length, r.recorded, r.marks], [true, 0, [], ['rebuild_start:5-8|1']], '届いた人を数えていない / 届いたのに届いていない印を付けた');
+        assert.deepEqual([/を 1 人に送りました/.test(r.notes.join()), r.alerts.length, r.recorded, r.marks], [true, 0, [], ['rebuild_start:5-8|1|s']], '届いた人を数えていない / 届いたのに届いていない印を付けた');
         // 0 端末 = 通知が無効: 数えない・名前で言う (閉じるまで出す)・届いていない印 (_nd・同じ ref) を残す・確保は送信済みに (押すたびに確認に並べない)
         r = await run('2026-11-28T09:03:00+09:00', { sendRes: { ok: true, sent: 0, target: 0 } });
-        assert.deepEqual([r.notes.length, r.alerts.length, r.recorded, r.marks, r.released], [0, 1, ['rebuild_start_nd:5-8|1'], ['rebuild_start:5-8|1'], []], '通知が無効で届いていない人を「送りました」に数えた / 印を残していない / 確保を送信済みにしていない');
+        assert.deepEqual([r.notes.length, r.alerts.length, r.recorded, r.marks, r.released], [0, 1, ['rebuild_start_nd:5-8|1|s'], ['rebuild_start:5-8|1|s'], []], '通知が無効で届いていない人を「送りました」に数えた / 印を残していない / 確保を送信済みにしていない');
         assert.ok(/を 0 人に送りました/.test(r.alerts[0][0]) && /🔕 届いていない 1 人 \(通知が無効、または端末への送信に失敗\):\nみかん\n/.test(r.alerts[0][0]) && /Discord で声をかけてください/.test(r.alerts[0][0]), '届いていない人を名前で言っていない / 端末への送信の失敗 (0 端末で返る) を「通知が無効」と言い切った');
         // 宛先から外れた (テスト回の方針・書庫 = skipped): 数だけ言う (名前を並べない)・印は残す
         r = await run('2026-11-28T09:03:00+09:00', { sendRes: { ok: true, sent: 0, target: 0, skipped: true } });
-        assert.deepEqual([r.alerts.length, /を 0 人に送りました \(🧪 テスト回の方針・書庫で宛先から外れた 1 人には届いていません\)/.test(r.notes.join()), r.recorded], [0, true, ['rebuild_start_nd:5-8|1']], '宛先から外れた人を「送りました」に数えた');
+        assert.deepEqual([r.alerts.length, /を 0 人に送りました \(🧪 テスト回の方針・書庫で宛先から外れた 1 人には届いていません\)/.test(r.notes.join()), r.recorded], [0, true, ['rebuild_start_nd:5-8|1|s']], '宛先から外れた人を「送りました」に数えた');
         // 印を残せなくても、送信の結果は言う (止まらない)。ブロックの始まりの印は block_start_nd
         r = await run('2026-11-28T09:03:00+09:00', { sendRes: { ok: true, sent: 0, target: 0 }, ndFail: true });
         assert.deepEqual([r.alerts.length, r.recorded], [1, []], '印を残せないと結果を言わない');
-        assert.deepEqual((await run('2026-11-28T09:05:00+09:00', { mode: 'block', sendRes: { ok: true, sent: 0, target: 0 } })).recorded, ['block_start_nd:9-12|4'], 'ブロックの始まりの届いていない印の種類が違う');
+        assert.deepEqual((await run('2026-11-28T09:05:00+09:00', { mode: 'block', sendRes: { ok: true, sent: 0, target: 0 } })).recorded, ['block_start_nd:9-12|4|s'], 'ブロックの始まりの届いていない印の種類が違う');
         // ★ 確認でやめたら送らない・確保もしない
         r = await run('2026-11-28T09:03:00+09:00', { cancel: true });
         assert.deepEqual([r.sent, r.claims], [[], []], '確認でやめたのに送った / 確保した');
@@ -15435,11 +15438,11 @@ console.log('\n⏱ 再編成時間 (第46回の反省 ⑥・2026-11-02 ふるり
         assert.deepEqual(r.sent.map(m => m.playerIds), [['4']]);
         assert.equal(r.sent[0].title, '🧱 B 午前 が始まりました');
         assert.equal(r.sent[0].body, 'あなたの凸: B 午前 9:20〜13時 Lv1 B1 編成①。レイド予定表で確認できます。');
-        assert.deepEqual(r.claims, ['block_start:9-12|4'], 'ref は ブロックの鍵|人');
+        assert.deepEqual(r.claims, ['block_start:9-12|4|s'], 'ref は ブロックの鍵|人');
         assert.equal(r.sent[0].tag, 'block-start-47-9-12-4');
         // ★ 再編成時間 (B の初め) のうちでも、B を決定していれば送れる (2026-11-30 ふるり「決定したら送れる」)。文は「B 午前 は 9:20 から」・ref は同じ (凸の時間に押し直しても 2 通にしない)
         r = await run('2026-11-28T09:05:00+09:00', { mode: 'block' });
-        assert.deepEqual([r.sent.map(m => m.playerIds), r.sent[0] && r.sent[0].title, r.claims], [[['4']], '🧱 B 午前 は 9:20 から', ['block_start:9-12|4']], '再編成時間のうちに、決定したブロックの始まりを送れない');
+        assert.deepEqual([r.sent.map(m => m.playerIds), r.sent[0] && r.sent[0].title, r.claims], [[['4']], '🧱 B 午前 は 9:20 から', ['block_start:9-12|4|s']], '再編成時間のうちに、決定したブロックの始まりを送れない');
         assert.deepEqual((await run('2026-11-28T09:05:00+09:00', { mode: 'block', pubs: [{ ...pub, plan: { ...pub.plan, decided: { blocks: [{ key: kA }] } } }] })).sent, [], '再編成時間に、まだ決定していないブロックの始まりを送った');
         // 確認を開いている間に再編成時間が終わっても、同じブロックなら送る (段が変わったのは再編成時間 → 凸の時間だけ)
         assert.equal((await run('2026-11-28T09:19:59+09:00', { mode: 'block' })).sent.length, 1);
@@ -15447,7 +15450,7 @@ console.log('\n⏱ 再編成時間 (第46回の反省 ⑥・2026-11-02 ふるり
         r = await run('2026-11-28T06:00:00+09:00', { mode: 'block' });
         assert.deepEqual(r.sent.map(m => m.playerIds), [['1']]);
         assert.equal(r.sent[0].body, 'あなたの凸: A 朝 5〜9時 Lv1 B1 編成① / A 朝 5〜9時 Lv1 B2 編成②。レイド予定表で確認できます。');
-        assert.deepEqual((await run('2026-11-28T09:05:00+09:00', { mode: 'block', sentRows: [{ kind: 'block_start', ref: '9-12|4', sent: true }] })).sent, [], 'ブロックの始まりを送った人にもう一度送っている');
+        assert.deepEqual((await run('2026-11-28T09:05:00+09:00', { mode: 'block', sentRows: [{ kind: 'block_start', ref: '9-12|4|s', sent: true }] })).sent, [], 'ブロックの始まりを送った人にもう一度送っている');
         // ★ 自動では送らない: 見回りから呼ばない・時間で送る関数が無い
         assert.ok(!/_checkRebuildStart|REBUILD_NOTICE_DELAY/.test(html), '自動の再編成の知らせが残っている');
         assert.ok(/if \(_opsMode && document\.getElementById\('opsSecNotify'\)\?\.offsetParent != null && typeof renderOpsNotify === 'function'\) renderOpsNotify\(\);/.test(html), '見回りで 📣 当日の知らせ を描き直していない (時間で変わる)');
@@ -15468,7 +15471,10 @@ console.log('\n⏱ 再編成時間 (第46回の反省 ⑥・2026-11-02 ふるり
         assert.ok(/window\.supabaseRecordRaidNotice = async function/.test(client), '送った記録の書き込みが無い');
         // 二重押しよけ: 押している間は 3 つとも押せない・終わったら記録を読み直す
         const sd = html.match(/async function _opsNtfSend\(kind\) \{[\s\S]*?\n        \}\n/)?.[0] || '';
-        assert.ok(/if \(_opsNtf\.busy\) return;\s*_opsNtf\.busy = kind;/.test(sd) && /finally \{\s*_opsNtf\.busy = null;\s*_opsNtfLoadSent\(true\);/.test(sd), '二重押しで 2 回送る / 送ったあと記録を読み直さない');
+        assert.ok(/if \(_opsNtf\.busy\) return;\s*\n[^\n]*\n\s*if \(typeof _gateAllows === 'function' && !_gateAllows\('publish'\)\) \{ showNotification\([^\n]*\); return; \}\s*\n\s*_opsNtf\.busy = kind;/.test(sd) && /finally \{\s*_opsNtf\.busy = null;\s*_opsNtfLoadSent\(true\);/.test(sd), '二重押しで 2 回送る / 送ったあと記録を読み直さない / 互換ゲートで知らせを止められない (Codex 監査 81018ff)');
+        // 再編成の始まり・ブロックの始まりの ref は古い版と分ける (ブロックの鍵|人|s)。カードの数え方と送るときの確保が同じ ref
+        assert.ok(/const _opsNtfRef = \(bkey, memberId\) => `\$\{bkey\}\|\$\{memberId\}\|s`;/.test(html) && /const ref = _opsNtfRef\(bkey, memberId\);/.test(html)
+            && /sentRefs\.has\(_opsNtfRef\(bkey, id\)\)/.test(rn) && /ndRefs\.has\(_opsNtfRef\(bkey, id\)\)/.test(rn), '知らせの ref が古い版と同じ / カードと送るときで ref が違う');
     });
     await testAsync('★ 実行: 📣 当日の知らせ のカード — 届いていない人 (🔕) は「送った」に数えず名前で言い続ける / 決定を読む前・読めなかったときに「まだ決定していません」と言わない (Fable 監査 2026-11-27)', async () => {
         const mod = fnR('        // ===== 📣 当日の知らせ (2026-11-27', '        // ---- GB比較');
@@ -15498,16 +15504,16 @@ console.log('\n⏱ 再編成時間 (第46回の反省 ⑥・2026-11-02 ふるり
         };
         const sentRow = (ref, kind = 'rebuild_start') => ({ kind, ref, sent: true, claimed_at: '2026-11-27T23:41:00Z', notified_by: 99 });
         // 再編成時間 (9:03): 5 と 6 には送った・6 は届いていない → 「まだ 1 人 (送った 1 人)」+ 🔕 6 の名前 (HTML にせず文字で)・1 が残るので「送る」
-        let h = await paint('2026-11-28T09:03:00+09:00', { sentRows: [sentRow('5-8|5'), sentRow('5-8|6'), sentRow('5-8|6', 'rebuild_start_nd')] });
+        let h = await paint('2026-11-28T09:03:00+09:00', { sentRows: [sentRow('5-8|5|s'), sentRow('5-8|6|s'), sentRow('5-8|6|s', 'rebuild_start_nd')] });
         assert.match(h, /A 朝 で ✓ がまだ <b>1 人<\/b> \(送った 1 人\)<br>🔕 届いていない <b>1 人<\/b>: り&lt;んご \(通知が無効など — Discord で声を\)/, '届いていない人を「送った」に数えた / 名前で言っていない / 名前を HTML に入れた');
         assert.match(h, /data-ntf="rebuild"/, 'まだの人がいるのに送れない');
         // 全員に送り終えた: 届いていない人がいれば「全員に送りました」と言わない (🔕 を出したまま)
-        h = await paint('2026-11-28T09:03:00+09:00', { sentRows: [sentRow('5-8|1'), sentRow('5-8|5'), sentRow('5-8|6'), sentRow('5-8|6', 'rebuild_start_nd')] });
+        h = await paint('2026-11-28T09:03:00+09:00', { sentRows: [sentRow('5-8|1|s'), sentRow('5-8|5|s'), sentRow('5-8|6|s'), sentRow('5-8|6|s', 'rebuild_start_nd')] });
         assert.ok(/<span class="ntf-wait">送り終えました<\/span>/.test(h) && !/全員に送りました/.test(h) && /🔕 届いていない <b>1 人<\/b>/.test(h) && !/data-ntf="rebuild"/.test(h), '届いていない人がいるのに「全員に送りました」と言った');
-        h = await paint('2026-11-28T09:03:00+09:00', { sentRows: [sentRow('5-8|1'), sentRow('5-8|5'), sentRow('5-8|6')] });
+        h = await paint('2026-11-28T09:03:00+09:00', { sentRows: [sentRow('5-8|1|s'), sentRow('5-8|5|s'), sentRow('5-8|6|s')] });
         assert.ok(/<span class="ntf-wait">全員に送りました<\/span>/.test(h) && !/🔕/.test(h), '全員に届いたのに 🔕 を出した');
         // 別の種類の印 (ブロックの始まりの _nd) を再編成の行に数えない
-        h = await paint('2026-11-28T09:03:00+09:00', { sentRows: [sentRow('5-8|6'), sentRow('5-8|6', 'block_start_nd')] });
+        h = await paint('2026-11-28T09:03:00+09:00', { sentRows: [sentRow('5-8|6|s'), sentRow('5-8|6|s', 'block_start_nd')] });
         assert.ok(/A 朝 で ✓ がまだ <b>2 人<\/b> \(送った 1 人\)/.test(h) && !/🔕/.test(h), '別の種類の届いていない印を数えた');
         // ★ 決定を読む前・読めなかった: 「まだ決定していません」と言わない (✓ 凸の記録と同じ言い分け)。読めて決定が無ければ「まだ決定していません」
         h = await paint('2026-11-28T09:05:00+09:00', { known: false });
