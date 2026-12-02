@@ -258,16 +258,20 @@
      *   ① 参加可能時間 (未登録 → 今期の確認がまだ → 確認のあとに変えた → 問題なし) → ② ほかの理由 (模擬・SLv・当日の残り凸) が多い順 →
      *   ③ 通知 (購読なし → 端末で拒否 → 疎通確認がまだ → 問題なし) → ④ 名前。どれも理由 (reasons) から決める (当日に 3 凸を済ませた人は理由が空 = いちばん下)
      */
+    //   ★ 段に入れるのは知っている理由だけ (Codex 監査 65cab49): 知らない理由・壊れた要素は並びに使わない、同じ理由は 1 回と数える。
+    //   buildRows に理由を足したら、ここで段を決める (決め忘れはテストが落とす = SORT_KEYS に無い key を buildRows が作ると落ちる)
     const SORT_TIME = { slots: 0, availConfirm: 1, availChanged: 2 };
     const SORT_PUSH = { push: 0, pushDenied: 1, pushcheck: 2 };
+    const SORT_OTHER = new Set(['attacks', 'mock', 'slv']);
+    const SORT_KEYS = [...Object.keys(SORT_TIME), ...Object.keys(SORT_PUSH), ...SORT_OTHER];
     function sortKeyOf(r) {
-        const keys = (Array.isArray(r && r.reasons) ? r.reasons : []).map(w => w && w.key);
+        const keys = new Set((Array.isArray(r && r.reasons) ? r.reasons : []).map(w => w && w.key).filter(k => typeof k === 'string'));
         const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
         let time = 3, push = 3, other = 0;
         for (const k of keys) {
             if (has(SORT_TIME, k)) time = Math.min(time, SORT_TIME[k]);
             else if (has(SORT_PUSH, k)) push = Math.min(push, SORT_PUSH[k]);
-            else other++;
+            else if (SORT_OTHER.has(k)) other++;
         }
         return { time, other, push };
     }
@@ -386,5 +390,5 @@
         return { title: '🪞 レイド前の登録のお願い', body: `${parts.join(' / ')} が未登録です。模擬は Discord にスクショを貼ってください (運営が登録します)。参加可能時間 (出られるブロックと凸数) も Discord で運営に伝えてください🙏 (運営が登録します)`, url: './?tab=mypage' };
     }
 
-    root.memberStatusDomain = { ATTR_KEYS, ATTR_JP, MAX_ATTACKS, MOCK_REQUIRED, phaseFor, buildRows, sortRows, summarize, isTimeMissing, nudgeMessage, localDateStr, maxDisjointAttrs, deviceKind, latestDeviceByPlayer };
+    root.memberStatusDomain = { ATTR_KEYS, ATTR_JP, MAX_ATTACKS, MOCK_REQUIRED, phaseFor, buildRows, sortRows, SORT_KEYS, summarize, isTimeMissing, nudgeMessage, localDateStr, maxDisjointAttrs, deviceKind, latestDeviceByPlayer };
 })(typeof window !== 'undefined' ? window : globalThis);

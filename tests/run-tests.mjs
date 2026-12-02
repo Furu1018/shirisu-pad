@@ -4864,6 +4864,18 @@ console.log('\nmemberStatusDomain:');
         const day = dom.buildRows({ players: [P({ id: 1, name: '済', attacks: [{ level: 1 }, { level: 1 }, { level: 1 }] }), P({ id: 2, name: '残', availableSlots: S, attacks: [{ level: 1 }] })],
             extras: { pushPlayerIds: [2], slvThisSeasonIds: [1, 2], availConfirmations: [{ player_id: 2, slots_snapshot: S }] }, phase: 'day' });
         assert.deepEqual(dom.sortRows(day, 'why').map(r => r.name), ['残', '済']);
+        // ほかの理由に数えるのは 模擬・SLv・残り凸 の 3 つ (どれも数える = 1 つ持つ人が名前の早い人より上)・同じなら名前順 (Codex 監査 65cab49)
+        assert.deepEqual(dom.sortRows([R('い', 'mock'), R('あ', 'mock')], 'why').map(r => r.name), ['あ', 'い'], '全部同じなら名前順');
+        for (const k of ['mock', 'slv', 'attacks']) assert.deepEqual(dom.sortRows([R('a0'), R('a1', k)], 'why').map(r => r.name), ['a1', 'a0'], `${k} を「ほかの理由」に数えていない`);
+        // 知らない理由・壊れた要素は並びに使わない / 同じ理由は 1 回と数える (この先に理由を足して段を決め忘れても、知らないうちに上へ来ない)
+        const broken = { name: 'd2', reasons: [{ key: 'mock', label: 'mock' }, null, {}, { key: 42 }] };
+        assert.deepEqual(dom.sortRows([R('d1', 'mock', 'unknownKey'), broken, R('d0', 'mock')], 'why').map(r => r.name), ['d0', 'd1', 'd2'], '知らない理由・壊れた要素を数えている');
+        assert.deepEqual(dom.sortRows([R('e1', 'mock', 'mock'), R('e0', 'mock')], 'why').map(r => r.name), ['e0', 'e1'], '同じ理由を 2 回数えている');
+        // buildRows が作る理由の key は全部どこかの段にある (理由を足したのに段を決め忘れると落ちる)・段に古い key が残っていない
+        const msrc = _fs2b.readFileSync(new URL('../js/domain/memberStatus.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+        const made = [...new Set([...msrc.matchAll(/reasons\.push\(\{\s*key: '([A-Za-z]+)'/g)].map(m => m[1]))].sort();
+        assert.ok(made.length >= 9, `buildRows の理由の key を読み取れていない: ${made.join(',')}`);
+        assert.deepEqual([...dom.SORT_KEYS].sort(), made, `並びの段 (SORT_KEYS) と buildRows の理由がずれている: 段 ${[...dom.SORT_KEYS].sort().join(',')} / 理由 ${made.join(',')}`);
     });
     test('summarize / sortRows / nudgeMessage', () => {
         const players = [
