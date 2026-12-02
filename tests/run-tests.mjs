@@ -4560,6 +4560,23 @@ console.log('\nopsStageDomain:');
         // 1 人 1 行の行は 物差しの「1 人 1 行の一覧」の例外 (.dc-mb-row) のまま
         assert.ok(/<div class="dc-mb-row one \$\{r\.todo \? 'todo' : 'done'\}/.test(mbp), '1 人 1 行の行が .dc-mb-row でない (物差しの例外から外れる)');
     });
+    test('★ 名前の横のアイコン (2026-12-02 ふるり「名前だけでなくアイコンもあったほうが視覚的に分かりやすい」): 👥 状況と 📸 模擬の表の 2 か所が同じ _avatarInner / スマホ幅でも出す (320px だけ隠す)', () => {
+        const inner = html.match(/function _avatarInner\(p\) \{[\s\S]*?\n        \}\n/)?.[0] || '';
+        assert.ok(/resolveAvatarUrlSync\(\{ avatar_url: p\?\.avatar_url \|\| null, avatar_character: p\?\.avatar_character \|\| null \}\)/.test(inner), 'キャラを選んだ人のアイコンを引いていない (avatar_url だけを見ると頭文字になる)');
+        assert.ok(/Array\.from\(String\(p\?\.name \|\| '\?'\)\)\[0\]/.test(inner), '無いときの文字が名前の 1 文字目でない / 絵文字を半分に切る');
+        const mbp = html.match(/function _mbPaint\(phase\) \{[\s\S]*?\n        \}\n/)?.[0] || '';
+        assert.ok(/const av = _avatarInner\(\{ avatar_url: r\.avatarUrl, avatar_character: r\.avatarChar, name: r\.name \}\);/.test(mbp) && !/r\.avatarChar \|\| r\.name/.test(mbp), '👥 状況が _avatarInner を使っていない / キャラ名の頭文字に戻っている');
+        const mi = html.match(/async function renderOpsMockIntake\([^)]*\) \{[\s\S]*?\n        \}\n/)?.[0] || '';
+        assert.ok(/const pById = new Map\(players\.map\(p => \[Number\(p\.id\), p\]\)\);/.test(mi) && /const av = _avatarInner\(\{ \.\.\.\(pById\.get\(Number\(r\.id\)\) \|\| \{\}\), name: r\.name \}\);/.test(mi), '📸 模擬の表が盤面の名簿からアイコンを引いていない');
+        // スマホ幅 (699px 以下) で丸ごと隠していた指定は戻さない。320px (360px より狭い) だけ隠す = 出すと名前が半文字の切れ端になる
+        assert.ok(!/@media \(max-width: 699px\) \{ \.dc-mb-row\.one \.dc-mb-av \{ display: none; \} \}/.test(html), 'スマホ幅でアイコンを隠す指定が戻っている');
+        assert.ok(html.includes('@media (max-width: 359px) { .dc-mb-row.one .dc-mb-av { display: none; } }'), '320px で隠していない (名前が切れ端になる)');
+        // スマホ幅の詰め (gap 6px) は .dc-mb-who の基本の指定より後ろ (同じ強さの後勝ち — 前に置くと効かない)
+        const base = html.indexOf('.dc-mb-row.one .dc-mb-who { all: unset;'), narrow = html.indexOf('@media (max-width: 699px) { .dc-mb-row.one .dc-mb-who { gap: 6px; padding: 0 2px; } }');
+        assert.ok(base > 0 && narrow > base, 'スマホ幅の詰めが基本の指定より前にあって効かない');
+        // 表の行は縦に伸ばさない (ふるりの決定): 名前のボタンは padding 0・円は 24px
+        assert.ok(/\.mk-name\.btn\.av \{ display: inline-flex; align-items: center; gap: 6px; padding: 0; vertical-align: top; text-decoration: none; \}/.test(html) && /\.mk-name\.av \.dc-mb-av \{ width: 24px; height: 24px; font-size: 11px; \}/.test(html), '表の名前のアイコンの大きさ・余白が変わっている (行が伸びる)');
+    });
     test('★ 配線: 運営タブは段階で出し分ける (段階ヘッダ・ヒーロー・チェックリスト・その他・設定タブの運営ブロックの移動)', () => {
         assert.ok(html.includes('<script defer src="./js/domain/opsStage.js"></script>'), 'opsStage.js を読み込んでいない');
         const init = html.match(/function _initOpsTabStructure\(\) \{[\s\S]*?\n        \}\n/)?.[0] || '';
@@ -11768,7 +11785,7 @@ console.log('\ngrowthDomain:');
         assert.ok(/if \(!_opsMode\) return;/.test(render) && /\+\+_mockIntake\.gen;/.test(render), '運営OFF / 世代を進めていない');
         assert.ok(/const rows = dom\.missingRows\(\{ players, blocks, b5Weakness: b5Weak \}\);/.test(render) && /const blocks = rb \? rb\.blocksOfSeason\(snap\.season\) : \[\];/.test(render), '届いていない人をドメインで決めていない');
         // 名前は ✏️ まとめて入力 (1 人 5 属性) の入口 (第46期メモ §3・2026-11-08)。📷 と同じ入口の 2 つ目 (_opsMockIntakePickFromList・2026-10-29 に消した) は戻さない
-        assert.ok(/<button type="button" class="mk-name btn" onclick="openOpsMockBulk\(\$\{Number\(r\.id\)\}\)"/.test(render) && !/_opsMockIntakePickFromList/.test(html), '表の名前が まとめて入力 を開かない / 📷 の 2 つ目の入口が戻っている');
+        assert.ok(/<button type="button" class="mk-name btn av" onclick="openOpsMockBulk\(\$\{Number\(r\.id\)\}\)"/.test(render) && !/_opsMockIntakePickFromList/.test(html), '表の名前が まとめて入力 を開かない / 📷 の 2 つ目の入口が戻っている');
     });
 
     await testAsync('★ 実行: 代理登録の印 (actorName) は 31 未適用の劣化経路 (supabaseSavePlayerDamage) でも活動ログに残る / 本人の提出には付かない (Codex指摘 adae2da)', async () => {
@@ -13094,7 +13111,8 @@ console.log('\n▶︎ 模擬ダメージ表 (シンプル化 S1):');
         assert.ok(/onclick="_opsMockManual\(\$\{Number\(r\.id\)\}, '\$\{a\}', \$\{Number\(c\.slot\)\}\)"/.test(r) && /onclick="_opsMockManual\(\$\{Number\(r\.id\)\}, '\$\{a\}'\)"/.test(r), '編成を押して直す / ＋ で手入力 が無い');
         assert.ok(/class="mk-chip\$\{c\.dup \? ' dup' : ''\}"/.test(r), '被りの赤い枠が無い');
         // 名前 → ✏️ まとめて入力 (第46期メモ §3)。押すとファイル選択が開く 2 つ目の入口 (2026-10-29 に消した) は戻さない
-        assert.ok(/<td><button type="button" class="mk-name btn" onclick="openOpsMockBulk\(\$\{Number\(r\.id\)\}\)"[^>]*>\$\{escapeHtml\(r\.name\)\}<\/button>/.test(r) && !html.includes('_opsMockIntakePickFromList'), '名前が まとめて入力 を開かない');
+        // 名前の横のアイコンもボタンの中 (押すと同じ まとめて入力・2026-12-02)
+        assert.ok(/<td><button type="button" class="mk-name btn av" onclick="openOpsMockBulk\(\$\{Number\(r\.id\)\}\)"[^>]*><span class="dc-mb-av">\$\{av\}<\/span><span class="mk-nm">\$\{escapeHtml\(r\.name\)\}<\/span><\/button>/.test(r) && !html.includes('_opsMockIntakePickFromList'), '名前が まとめて入力 を開かない / アイコンがボタンの外');
         assert.ok(/const plus = \(list\.length === 0 \|\| \(a === b5Weak && r\.b5Short > 0 && list\.length < MY_TEAM_SLOTS\.length\)\) \? `<button type="button" class="mk-plus"/.test(r), '埋まったマスにも ＋ が出る / 3 編成そろったマスにも出る (段階 3 続き: 空のマスと、ボス 5 の 2 編成目が足りない人のマスだけ)');
         // 手で入力の入口は表のマスの ＋ / 編成のチップ (カードの「✏️ 手で入力」は同じ操作の 2 つ目だった — 2026-10-29 ボタンの監査)
         assert.ok(!/onclick="_opsMockManual\(\)"/.test(html) && /_opsMockManual\(\$\{Number\(r\.id\)\}/.test(html), '✏️ 手で入力 が 2 つある / 表から手入力できない');

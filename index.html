@@ -1065,12 +1065,15 @@
         .dc-mb-row.one { grid-template-columns: minmax(0, 1fr) auto auto auto auto; gap: 4px; padding: 2px 6px 2px 2px; min-height: 44px; }
         .dc-mb-row.one > .mb1-st .dc-mb-c, .dc-mb-row.one > .mb1-push .dc-mb-c { padding: 3px 6px; }
         .dc-mb-row.one > .mb1-act .dc-mb-btn { padding: 6px 8px; }
-        @media (max-width: 699px) { .dc-mb-row.one .dc-mb-av { display: none; } }
         /* PC は 2 列に並べる (31 人で縦に長くならない・開いた行はその列の中で伸びる) */
         @media (min-width: 900px) { #opsMbRows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } #opsMbRows > p { grid-column: 1 / -1; } }
         .dc-mb-row.one .dc-mb-who { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 40px; padding: 0 4px; border-radius: 8px; cursor: pointer; }
         .dc-mb-row.one .dc-mb-who:focus-visible { outline: 2px solid var(--nav-accent); outline-offset: -2px; }
         .dc-mb-row.one .dc-mb-av { width: 24px; height: 24px; font-size: 11px; }
+        /* アイコンはスマホ幅でも出す (2026-12-02 ふるり・以前は名前の幅のため 699px 以下で隠していた)。スマホ幅は名前との間を詰める (上の .dc-mb-who より後ろに置く = 同じ強さの後勝ち) */
+        @media (max-width: 699px) { .dc-mb-row.one .dc-mb-who { gap: 6px; padding: 0 2px; } }
+        /* 360px より狭い端末 (320px) だけは隠す: 出すと名前が半文字の切れ端になる (アイコンが無くても 1 文字 +「…」の幅しかない) */
+        @media (max-width: 359px) { .dc-mb-row.one .dc-mb-av { display: none; } }
         .dc-mb-row.one .dc-mb-blks { grid-template-columns: repeat(var(--mb-n,6), minmax(0, 12px)); }
         .dc-mb-row.one .dc-mb-blks i { font-size: 9px; height: 16px; line-height: 16px; }
         .dc-mb-row.one .mb1-st, .dc-mb-row.one .mb1-push, .dc-mb-row.one .mb1-act { display: inline-flex; align-items: center; }
@@ -3221,6 +3224,10 @@
         .mk-plus { display: inline-block; margin: 1px 0; width: 26px; height: 24px; border-radius: 8px; border: 1px dashed var(--line); background: transparent; color: var(--t-muted); font: inherit; font-size: 14px; font-weight: 900; cursor: pointer; }
         .mk-b5 { display: inline-block; margin: 1px 2px; font-size: 10px; font-weight: 800; color: var(--warn-deep); }
         .mk-name.btn { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+        /* 📸 模擬の表の名前の横のアイコン (2026-12-02): 円は 👥 状況と同じ部品 (.dc-mb-av) を 24px で。行の高さは変えない (padding 0 = 24px の円が文字の行より低い) */
+        .mk-name.btn.av { display: inline-flex; align-items: center; gap: 6px; padding: 0; vertical-align: top; text-decoration: none; }
+        .mk-name.av .dc-mb-av { width: 24px; height: 24px; font-size: 11px; }
+        .mk-name.av .mk-nm { text-decoration: underline dotted; text-underline-offset: 3px; }
         .mk-only { display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 900; color: var(--ops-deep); background: var(--ops-bg); vertical-align: middle; white-space: nowrap; }
         /* ✏️ まとめて入力 (1 人 5 属性・第46期メモ §3・2026-11-08) */
         /* ⌨ 続けて入力 (2026-11-12): PC (ポインタあり・900px〜) は 人の一覧 + 5 属性 の 2 列。それ以外は今までどおり 1 列 */
@@ -6904,6 +6911,16 @@
             return _renderAvatarCircle(url, size);
         }
 
+        // 行の中の小さなアイコンの中身 (円の枠は呼ぶ側の class が持つ): 画像 (アップロード / キャラのアイコン) → 無ければ名前の 1 文字目。
+        //   👥 状況の 1 人 1 行と 📸 模擬の表の名前 (2026-12-02 ふるり「名前だけでなくアイコンもあったほうが、そのメンバーだと視覚的に分かりやすい」)。
+        //   ★ キャラを選んだ人も resolveAvatarUrlSync でキャラのアイコンを引く (以前の 👥 状況は avatar_url だけを見て、キャラを選んだ人はキャラ名の頭文字になっていた)
+        function _avatarInner(p) {
+            let url = null;
+            //   見た目だけの部品 — 解決が投げても (キャラ表の読み込みの途中など) 31 人の一覧ごと落とさず、名前の 1 文字目にする (Codex 監査 2026-12-02)
+            try { url = resolveAvatarUrlSync({ avatar_url: p?.avatar_url || null, avatar_character: p?.avatar_character || null }); } catch (_) { url = null; }
+            if (url) return `<img loading="lazy" decoding="async" src="${escapeHtml(url)}" alt="">`;
+            return escapeHtml(Array.from(String(p?.name || '?'))[0] || '?');
+        }
         function _renderAvatarCircle(url, size) {
             if (url) {
                 return `<img loading="lazy" decoding="async" src="${escapeHtml(url)}" alt="" style="width:${size}px;height:${size}px;border-radius:50%;object-fit:cover;background:var(--brand-primary-soft);flex-shrink:0;vertical-align:middle;">`;
@@ -12724,6 +12741,7 @@
             if (fEl) fEl.innerHTML = `<button class="dc-mb-pill" aria-pressed="${onlyTodo}" onclick="handleOpsMemberFilter('todo')">未完のみ (${missIds.size})</button>`
                 + `<button class="dc-mb-pill" aria-pressed="${!onlyTodo}" onclick="handleOpsMemberFilter('all')">全員 (${tbl.rows.length})</button>`;
             const shownRows = onlyTodo ? tbl.rows.filter(r => missIds.has(Number(r.id))) : tbl.rows;
+            const pById = new Map(players.map(p => [Number(p.id), p]));   // 名前の横のアイコン (2026-12-02): tableRows の行は id と名前だけ → 盤面の名簿 (avatar_url / avatar_character) から引く
             const body2 = shownRows.map(r => {
                 const dl = r.deadline ? (r.deadline.at ? `〆 ${escapeHtml(r.deadline.at)} (${escapeHtml(r.deadline.short || r.deadline.name)}の前)` : `〆 ${escapeHtml(r.deadline.short || r.deadline.name)}の前`) : (r.noSlots ? '時間 未登録' : 'いつでも');
                 const cells = tbl.attrs.map(a => {
@@ -12734,7 +12752,8 @@
                     return `<td style="background:${C[a].bg};">${chips}${b5n}${plus}</td>`;
                 }).join('');
                 // 名前 → ✏️ その人の 5 属性をまとめて入力 (第46期メモ §3)。「このブロックのみ」の人は文字で印 (その人の模擬を先に埋める — ② とのつながり)
-                return `<tr><td><button type="button" class="mk-name btn" onclick="openOpsMockBulk(${Number(r.id)})" title="押すと ${escapeHtml(r.name)} の 5 属性をまとめて入力">${escapeHtml(r.name)}</button>${r.only ? `<span class="mk-only" title="出られるブロックが ${escapeHtml(r.only.label || r.only.short)} だけ — 模擬を先に">${escapeHtml(r.only.short)} のみ</span>` : ''}</td><td class="mk-dl${r.deadline ? ' warn' : ''}">${dl}</td>${cells}</tr>`;
+                const av = _avatarInner({ ...(pById.get(Number(r.id)) || {}), name: r.name });
+                return `<tr><td><button type="button" class="mk-name btn av" onclick="openOpsMockBulk(${Number(r.id)})" title="押すと ${escapeHtml(r.name)} の 5 属性をまとめて入力"><span class="dc-mb-av">${av}</span><span class="mk-nm">${escapeHtml(r.name)}</span></button>${r.only ? `<span class="mk-only" title="出られるブロックが ${escapeHtml(r.only.label || r.only.short)} だけ — 模擬を先に">${escapeHtml(r.only.short)} のみ</span>` : ''}</td><td class="mk-dl${r.deadline ? ' warn' : ''}">${dl}</td>${cells}</tr>`;
             }).join('');
             body.innerHTML = shownRows.length
                 ? `<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;" data-no-swipe><table class="mk-tbl"><thead><tr><th>名前</th><th>〆</th>${head}</tr></thead><tbody>${body2}</tbody></table></div>`
@@ -13461,9 +13480,7 @@
                     : '<span class="dc-mb-c ok">✓ 完了</span>')
                     + `<button class="dc-mb-btn sub" onclick="setOpsMv('mock', ${r.id})" title="📸 模擬の見え方に切り替えて、この人の行へ">📸 模擬を見る</button>`;
                 const open = (_mb.open instanceof Set) && _mb.open.has(Number(r.id));
-                const av = r.avatarUrl
-                    ? `<img loading="lazy" decoding="async" src="${escapeHtml(r.avatarUrl)}" alt="">`
-                    : escapeHtml((r.avatarChar || r.name).slice(0, 1));
+                const av = _avatarInner({ avatar_url: r.avatarUrl, avatar_character: r.avatarChar, name: r.name });
                 return `<div class="dc-mb-row one ${r.todo ? 'todo' : 'done'}${open ? ' open' : ''}" data-mb-id="${Number(r.id)}">
                     <button type="button" class="dc-mb-who" onclick="_mbToggle(${Number(r.id)})" aria-expanded="${open ? 'true' : 'false'}" title="押すと 理由・模擬・SLv・催促"><span class="dc-mb-av">${av}</span><span class="dc-mb-nm">${escapeHtml(r.name)}</span></button>
                     ${strip(r)}

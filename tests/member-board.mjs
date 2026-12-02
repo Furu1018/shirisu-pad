@@ -48,6 +48,11 @@ globalThis.DC_ATTR_COLORS = { fire: '#FF3D44', water: '#2E8BFF', electric: '#9B4
 globalThis.window = globalThis;
 globalThis._mb = { phase: null, filter: 'todo', sort: 'why', rows: [], players: null, extras: null, season: null, loading: false };
 
+// 名前の横のアイコン (2026-12-02): 画像 → キャラのアイコン → 名前の 1 文字目。本物の 2 関数を切り出す (名簿とキャラ表だけスタブ)
+globalThis._allPlayersCache = [];
+globalThis._nikkeCharsByName = new Map([['キャラA', { icon_paths: ['https://cdn/a.webp'] }], ['アイコン無し', { icon_paths: [] }]]);
+const resolveAvatarUrlSync = eval(`(${extract('        function resolveAvatarUrlSync(').trim()})`);
+const _avatarInner = eval(`(${extract('        function _avatarInner(').trim()})`);
 const _mbPaint = eval(`(${extract('        function _mbPaint(').trim()})`);
 
 const dom = globalThis.memberStatusDomain;
@@ -107,6 +112,23 @@ test('前日・未完のみ: 未完の行だけ描画され、名前はエスケ
     assert.equal(el('opsMbFilterTodo').textContent, '未完のみ (1)', '3属性(被りなし)の人は完了扱い');
     assert.equal(el('opsMbFilterAll').textContent, '全員 (4)');
     assert.ok(!out.includes('三属性'), '3属性で完了の人が「未完のみ」に出ている');
+});
+
+test('★ 名前の横のアイコン (2026-12-02): 画像 → キャラを選んだ人はキャラのアイコン → どちらも無ければ名前の 1 文字目 (キャラ名の頭文字にしない)', () => {
+    const ps = [P({ id: 11, name: '画像さん', avatar_url: 'https://x/up.png' }), P({ id: 12, name: 'キャラさん', avatar_character: 'キャラA' }),
+        P({ id: 13, name: 'なしさん' }), P({ id: 14, name: '引けないさん', avatar_character: 'アイコン無し' }), P({ id: 15, name: '🐱ねこ' })];
+    const keep = { rows: _mb.rows, filter: _mb.filter, sort: _mb.sort };   // 次のテストは前のテストの行をそのまま描く → 終わったら戻す
+    _mb.filter = 'all'; _mb.sort = 'name';
+    _mb.rows = dom.buildRows({ players: ps, extras, phase: 'pre' });
+    _mbPaint('pre');
+    const out = el('opsMbRows').innerHTML;
+    Object.assign(_mb, keep);
+    const avOf = (id) => (out.match(new RegExp(`data-mb-id="${id}"[\\s\\S]*?<span class="dc-mb-av">([\\s\\S]*?)</span>`)) || [])[1];
+    assert.ok(/src="https:\/\/x\/up\.png"/.test(avOf(11) || ''), `画像の人に画像が出ていない: ${avOf(11)}`);
+    assert.ok(/src="https:\/\/cdn\/a\.webp"/.test(avOf(12) || ''), `キャラを選んだ人にキャラのアイコンが出ていない (以前は頭文字だった): ${avOf(12)}`);
+    assert.equal(avOf(13), 'な', '何も無い人は名前の 1 文字目');
+    assert.equal(avOf(14), '引', 'キャラのアイコンが引けない人は名前の 1 文字目 (キャラ名の頭文字にしない)');
+    assert.equal(avOf(15), '🐱', '絵文字の名前を半分に切らない');
 });
 
 test('前日・全員: 完了の行は ✓ で出る / アバター画像は src がエスケープされる', () => {
@@ -507,6 +529,44 @@ await testAsync('疎通確認: 通知のセルに 届いた・未確認 が出�
     assert.ok(!rows.includes('🔔✓') && !rows.includes('🔔 未確認') && !rows.includes('通知 未確認'), '送る前から 届いた・未確認 を出している');
     assert.ok(!el('opsMbSummary').innerHTML.includes('通知 届いた'));
     globalThis.supabaseLoadMemberStatusExtras = origExtras;
+});
+
+// 📸 模擬の表の名前の横のアイコン (2026-12-02・Codex 監査: 表の側は文字列の検査だけだった) — renderOpsMockIntake を本物のまま走らせる
+await testAsync('★ 📸 模擬の表: 名前の横のアイコン — 盤面の名簿から id で引く (文字列の id でも) / キャラのアイコン / 無ければ名前の 1 文字目 / 名前はボタンの中でエスケープ', async () => {
+    const { mockIntakeDomain: _mi } = await import('../js/domain/mockIntake.js').then(() => globalThis);
+    assert.ok(_mi, 'mockIntake.js が読めない');
+    const mod = html.match(/        const _MK_ATTR_CSS = \{[\s\S]*?\r?\n        \};/)?.[0];   // index.html は CRLF
+    assert.ok(mod, '_MK_ATTR_CSS を切り出せない');
+    const renderOpsMockIntake = eval(`(() => { ${mod}; return (${extract('        async function renderOpsMockIntake(').trim()}); })()`);
+    globalThis._opsMode = true;
+    globalThis._mockIntake = { gen: 0, picked: null, players: [] };
+    globalThis.PT_ATTRS = ['fire', 'water', 'electric', 'iron', 'wind'].map(key => ({ key, name: key }));
+    globalThis.SLOT_JP = { 1: '①', 2: '②', 3: '③' }; globalThis.MY_TEAM_SLOTS = [1, 2, 3];
+    globalThis._opsMvPaint = () => {};
+    const bosses = ['fire', 'water', 'electric', 'iron', 'wind'].map((w, i) => ({ boss_number: i + 1, weakness: w, name: 'B' + (i + 1) }));
+    const ps = [{ id: 31, name: '画像さん', avatar_url: 'https://x/up2.png' }, { id: '32', name: 'キャラさん', avatar_character: 'キャラA' },
+        { id: 33, name: '<i>なし', avatar_character: 'アイコン無し' }, { id: 34, name: '書庫', archived: true, avatar_url: 'https://x/no.png' }]
+        .map(p => ({ damagesByAttr: {}, loadoutsByAttr: {}, availableSlots: [], ...p }));
+    globalThis.opsStore = { get: () => ({ season: { id: 1, metadata: {} }, bosses, players: ps }) };
+    const keep = _mb.filter; _mb.filter = 'all';
+    try { await renderOpsMockIntake(); } finally { _mb.filter = keep; }
+    const out = el('opsMockIntakeBody').innerHTML;
+    const nameCell = (id) => (out.match(new RegExp(`onclick="openOpsMockBulk\\(${id}\\)"[^>]*>([\\s\\S]*?)</button>`)) || [])[1] || '';
+    assert.ok(/<span class="dc-mb-av"><img [^>]*src="https:\/\/x\/up2\.png"/.test(nameCell(31)), `画像の人のアイコンが無い: ${nameCell(31)}`);
+    assert.ok(/<span class="dc-mb-av"><img [^>]*src="https:\/\/cdn\/a\.webp"/.test(nameCell(32)), `文字列の id の人を名簿から引けていない / キャラのアイコンが無い: ${nameCell(32)}`);
+    assert.ok(nameCell(33).startsWith('<span class="dc-mb-av">&lt;</span><span class="mk-nm">&lt;i&gt;なし</span>'), `無い人は名前の 1 文字目 (エスケープ) / 名前がボタンの中: ${nameCell(33)}`);
+    assert.ok(!out.includes('https://x/no.png') && !/<i>/.test(out), '書庫の人が出ている / 名前が生のまま');
+    assert.ok(!/undefined|NaN|\[object/.test(out), `描画に undefined/NaN が混ざっている: ${out.slice(0, 200)}`);
+});
+
+// アイコンの解決が例外を投げても (キャラ表の読み込みの途中など) 一覧ごと落とさない — 円は名前の 1 文字目になる
+test('★ 名前の横のアイコン: 解決が例外を投げても行を描く (名前の 1 文字目)', () => {
+    const real = globalThis._nikkeCharsByName;
+    globalThis._nikkeCharsByName = { get() { throw new Error('キャラ表が壊れている'); } };
+    try {
+        assert.equal(_avatarInner({ avatar_character: 'キャラA', name: 'ねこ' }), 'ね', '例外のときに名前の 1 文字目にならない');
+        assert.equal(_avatarInner(null), '?', 'p が null で落ちる');
+    } finally { globalThis._nikkeCharsByName = real; }
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);
