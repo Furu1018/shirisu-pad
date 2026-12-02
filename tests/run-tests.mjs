@@ -4875,6 +4875,8 @@ console.log('\nmemberStatusDomain:');
         const msrc = _fs2b.readFileSync(new URL('../js/domain/memberStatus.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
         const made = [...new Set([...msrc.matchAll(/reasons\.push\(\{\s*key: '([A-Za-z]+)'/g)].map(m => m[1]))].sort();
         assert.ok(made.length >= 9, `buildRows の理由の key を読み取れていない: ${made.join(',')}`);
+        // 理由の書き方を変えて (key を先頭以外に・ダブルクォート) 読み取りが取りこぼしたら落とす = reasons.push の数と読み取れた key の数が同じ (Codex 再確認の留意点)
+        assert.equal((msrc.match(/reasons\.push\(/g) || []).length, [...msrc.matchAll(/reasons\.push\(\{\s*key: '([A-Za-z]+)'/g)].length, 'reasons.push の書き方が変わって key を読み取れていない (並びの段の突き合わせが効かない)');
         assert.deepEqual([...dom.SORT_KEYS].sort(), made, `並びの段 (SORT_KEYS) と buildRows の理由がずれている: 段 ${[...dom.SORT_KEYS].sort().join(',')} / 理由 ${made.join(',')}`);
     });
     test('summarize / sortRows / nudgeMessage', () => {
