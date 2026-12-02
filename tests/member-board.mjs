@@ -555,7 +555,7 @@ await testAsync('★ 📸 模擬の表: 名前の横のアイコン — 盤面�
     assert.ok(/<span class="dc-mb-av"><img [^>]*src="https:\/\/x\/up2\.png"/.test(nameCell(31)), `画像の人のアイコンが無い: ${nameCell(31)}`);
     assert.ok(/<span class="dc-mb-av"><img [^>]*src="https:\/\/cdn\/a\.webp"/.test(nameCell(32)), `文字列の id の人を名簿から引けていない / キャラのアイコンが無い: ${nameCell(32)}`);
     assert.ok(nameCell(33).startsWith('<span class="dc-mb-av">&lt;</span><span class="mk-nm">&lt;i&gt;なし</span>'), `無い人は名前の 1 文字目 (エスケープ) / 名前がボタンの中: ${nameCell(33)}`);
-    assert.ok(!out.includes('https://x/no.png') && !/<i>/.test(out), '書庫の人が出ている / 名前が生のまま');
+    assert.ok(!out.includes('https://x/no.png') && !out.includes('openOpsMockBulk(34)') && !out.includes('書庫') && !/<i>/.test(out), '書庫の人が出ている / 名前が生のまま');
     assert.ok(!/undefined|NaN|\[object/.test(out), `描画に undefined/NaN が混ざっている: ${out.slice(0, 200)}`);
 });
 
