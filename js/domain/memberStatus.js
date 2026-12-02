@@ -250,12 +250,33 @@
      */
     const isTimeMissing = (r) => !!r && !(Array.isArray(r.slots) && r.slots.length) && !r.flex && !r.availUnavailable;
 
-    /** 表示順: 'why' = 要対応が多い順 → 名前 / 'name' = 名前順 */
+    /**
+     * 表示順: 'why' = 要対応の順 / 'name' = 名前順。
+     * ★ 'why' は理由の**数**ではなく、順に比べる (2026-12-03 ふるり「通知購読の可否は優先度を一番下げて。時間を設定していない人を上に残し、設定した人は下、
+     *   中でも通知 ON の人は下・OFF は上」)。数で比べると「時間が未設定」と「通知購読なし」が同じ 1 つになり、模擬が出せない間 (全員に模擬の理由が 1 つ) は
+     *   時間を入れた人と入れていない人が混ざっていた:
+     *   ① 参加可能時間 (未登録 → 今期の確認がまだ → 確認のあとに変えた → 問題なし) → ② ほかの理由 (模擬・SLv・当日の残り凸) が多い順 →
+     *   ③ 通知 (購読なし → 端末で拒否 → 疎通確認がまだ → 問題なし) → ④ 名前。どれも理由 (reasons) から決める (当日に 3 凸を済ませた人は理由が空 = いちばん下)
+     */
+    const SORT_TIME = { slots: 0, availConfirm: 1, availChanged: 2 };
+    const SORT_PUSH = { push: 0, pushDenied: 1, pushcheck: 2 };
+    function sortKeyOf(r) {
+        const keys = (Array.isArray(r && r.reasons) ? r.reasons : []).map(w => w && w.key);
+        const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+        let time = 3, push = 3, other = 0;
+        for (const k of keys) {
+            if (has(SORT_TIME, k)) time = Math.min(time, SORT_TIME[k]);
+            else if (has(SORT_PUSH, k)) push = Math.min(push, SORT_PUSH[k]);
+            else other++;
+        }
+        return { time, other, push };
+    }
     function sortRows(rows, mode) {
         const out = [...(Array.isArray(rows) ? rows : [])];
-        const byName = (a, b) => a.name.localeCompare(b.name, 'ja');
+        const byName = (a, b) => String(a.name).localeCompare(String(b.name), 'ja');
         if (mode === 'name') return out.sort(byName);
-        return out.sort((a, b) => (b.reasons.length - a.reasons.length) || byName(a, b));
+        const key = new Map(out.map(r => [r, sortKeyOf(r)]));
+        return out.sort((a, b) => { const x = key.get(a), y = key.get(b); return (x.time - y.time) || (y.other - x.other) || (x.push - y.push) || byName(a, b); });
     }
 
     /** 上段の集計。value/total、bad = 注意色にするか */

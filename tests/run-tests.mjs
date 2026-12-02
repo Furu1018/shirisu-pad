@@ -4830,6 +4830,41 @@ console.log('\nmemberStatusDomain:');
         // タブの「未完」と未完のみの数も同じ行から数える
         assert.equal([d, two].filter(r => r.todo).length, 1);
     });
+    test('★ 要対応の順 (2026-12-03 ふるり「通知購読の可否は優先度を一番下げて。時間を設定していない人を上・設定した人は下・中でも通知 OFF は上、ON は下」): 参加可能時間 → ほかの理由の数 → 通知 → 名前', () => {
+        // いまは模擬が出せない = 全員に「模擬」の理由が 1 つ。数で比べると 時間未登録 (模擬 + 時間) と 通知なし (模擬 + 通知) が同じ 2 つになって混ざっていた
+        const M = { fire: 1 };   // 模擬が足りない (全員)
+        const S = ['h21'];
+        const Q = (o) => P({ syncLevel: 600, syncLevelEstimated: false, ...o });   // SLv は今期の登録 (slvThisSeasonIds) で決める — G だけ登録なし
+        const players = [
+            Q({ id: 1, name: 'A時間なし通知あり', damagesByAttr: M }),
+            Q({ id: 2, name: 'B時間あり通知なし', damagesByAttr: M, availableSlots: S }),
+            Q({ id: 3, name: 'C時間あり通知あり', damagesByAttr: M, availableSlots: S }),
+            Q({ id: 4, name: 'D今期未確認通知あり', damagesByAttr: M, availableSlots: S }),
+            Q({ id: 5, name: 'E時間なし通知なし', damagesByAttr: M }),
+            Q({ id: 6, name: 'F済んだ人', damagesByAttr: { fire: 1, water: 1, electric: 1, iron: 1, wind: 1 }, availableSlots: S }),
+            Q({ id: 7, name: 'G時間ありSLvなし通知あり', damagesByAttr: M, availableSlots: S }),
+            Q({ id: 8, name: 'H時間あり変更あり通知あり', damagesByAttr: M, availableSlots: ['h21', 'h22'] }),
+        ];
+        const extras = { pushPlayerIds: [1, 3, 4, 6, 7, 8], slvThisSeasonIds: [1, 2, 3, 4, 5, 6, 8],
+            availConfirmations: [2, 3, 6, 7].map(id => ({ player_id: id, slots_snapshot: S })).concat([{ player_id: 8, slots_snapshot: S }]) };
+        const rows = dom.buildRows({ players, extras, phase: 'pre' });
+        assert.deepEqual(dom.sortRows(rows, 'why').map(r => r.name), [
+            'E時間なし通知なし', 'A時間なし通知あり',        // ① 時間が未登録 (同じなら通知なしが上)
+            'D今期未確認通知あり',                           // ① 今期の確認がまだ
+            'H時間あり変更あり通知あり',                     // ① 確認のあとに変えた (時間の段 — ほかの理由に数えると G と名前順になる)
+            'G時間ありSLvなし通知あり',                       // ② 時間は済み・ほかの理由が多い (模擬 + SLv) — 通知あり でも 通知なし の B より上 (通知はいちばん後に比べる)
+            'B時間あり通知なし', 'C時間あり通知あり',         // ③ 時間は済み・ほかの理由が同じ → 通知なしが上・ありが下
+            'F済んだ人',                                      // 理由なし
+        ]);
+        // 通知の中の順: 購読なし → 端末で拒否 → 疎通確認がまだ → 問題なし (ほかが同じなら)
+        const R = (name, ...keys) => ({ name, reasons: keys.map(key => ({ key, label: key })) });
+        assert.deepEqual(dom.sortRows([R('ok', 'mock'), R('wait', 'mock', 'pushcheck'), R('denied', 'mock', 'pushDenied'), R('none', 'mock', 'push')], 'why').map(r => r.name),
+            ['none', 'denied', 'wait', 'ok']);
+        // 当日に 3 凸を済ませた人は理由が空 → いちばん下 (通知なしでも)
+        const day = dom.buildRows({ players: [P({ id: 1, name: '済', attacks: [{ level: 1 }, { level: 1 }, { level: 1 }] }), P({ id: 2, name: '残', availableSlots: S, attacks: [{ level: 1 }] })],
+            extras: { pushPlayerIds: [2], slvThisSeasonIds: [1, 2], availConfirmations: [{ player_id: 2, slots_snapshot: S }] }, phase: 'day' });
+        assert.deepEqual(dom.sortRows(day, 'why').map(r => r.name), ['残', '済']);
+    });
     test('summarize / sortRows / nudgeMessage', () => {
         const players = [
             P({ id: 1, name: 'い', damagesByAttr: { fire: 1 } }),
@@ -4840,7 +4875,7 @@ console.log('\nmemberStatusDomain:');
         const s = Object.fromEntries(dom.summarize(rows, 'pre').map(x => [x.key, x]));
         assert.equal(s.mock.value, 1); assert.equal(s.mock.total, 2); assert.equal(s.mock.bad, true);
         assert.equal(s.push.value, 1);
-        assert.deepEqual(dom.sortRows(rows, 'why').map(r => r.name), ['い', 'あ'], '要対応が多い順');
+        assert.deepEqual(dom.sortRows(rows, 'why').map(r => r.name), ['い', 'あ'], '要対応の順');
         assert.deepEqual(dom.sortRows(rows, 'name').map(r => r.name), ['あ', 'い']);
         assert.equal(dom.nudgeMessage(rows.find(r => r.id === 1), 'pre'), null, '通知未購読には文面を作らない');
         const m = dom.nudgeMessage({ ...rows.find(r => r.id === 1), push: true }, 'pre');
