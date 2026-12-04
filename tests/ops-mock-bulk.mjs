@@ -16,6 +16,8 @@ import assert from 'node:assert';
 import { fileURLToPath } from 'node:url';
 import '../js/domain/raidBlocks.js';      // globalThis.raidBlocksDomain
 import '../js/domain/mockIntake.js';      // globalThis.mockIntakeDomain
+import '../js/domain/reservations.js';    // globalThis.reservationsDomain (🗑 模擬を消す: 駒で使っているか)
+import '../js/domain/decidePlan.js';      // globalThis.decidePlanDomain (🗑 模擬を消す: 決定で使っているか)
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
@@ -41,7 +43,12 @@ function cut(marker) {
 }
 const a0 = html.indexOf('        // ========== ✏️ まとめて入力 (1 人 5 属性'), a1 = html.indexOf('        // ========== 👥 メンバー状況ボード');
 assert.ok(a0 > 0 && a1 > a0, 'まとめて入力の本体を切り出せない');
-const SRC = html.slice(a0, a1) + '\n' + cut('        async function _saveMockFor(');
+// 🗑 模擬を消す (2026-12-05): 消す本体 _deleteMockFor と 手で入力のシートの入口 handleMyDmgPreviewDelete も本物を切り出す。
+//   シートの状態 (_myDmgPreviewData) と閉じる関数は index.html では別の所にあるので、ここで同じ形を置く
+const SRC = html.slice(a0, a1) + '\n' + cut('        async function _saveMockFor(') + '\n' + cut('        async function _deleteMockFor(') + '\n'
+    + 'let _myDmgPreviewData = null; function closeMyDmgPreviewModal() { _myDmgPreviewData = null; document.__sheetClosed = (document.__sheetClosed || 0) + 1; }\n'
+    + 'function __setPreview(d) { _myDmgPreviewData = d; } function __getPreview() { return _myDmgPreviewData; }\n'
+    + cut('        async function handleMyDmgPreviewDelete(');
 
 const PT_ATTRS = [{ key: 'fire', name: '灼熱' }, { key: 'water', name: '水冷' }, { key: 'electric', name: '電撃' }, { key: 'iron', name: '鉄甲' }, { key: 'wind', name: '風圧' }];
 const T = (s) => s.split('');
@@ -96,6 +103,11 @@ function makeEnv(o = {}) {
         _teamGroupsFor: (attr) => ({ total: 0, list: pop[attr] || [] }),
         openIconPicker: (cur, cb, title, opts) => { env.picker = { cur, cb, title, opts }; },
         _opsReloadBoardCards: () => { reloads.push(1); },
+        // 🗑 模擬を消す: DB の模擬の行 (人ごと) / 読めるか / 消した記録 / 活動ログ / アプリのお知らせ (padAlert)
+        padAlert: async (msg) => { env.alerts.push(String(msg)); },
+        mockDamageOf: (row) => Number(row && row.damage_b) || 0,
+        dbMocks: o.dbMocks || { 1: [{ attribute: 'fire', slot: 1, damage_b: 37.8, characters: T('ABCDE'), excluded_at: null }, { attribute: 'water', slot: 1, damage_b: 32.9, characters: T('FGHIJ'), excluded_at: null }] },
+        dbReadOk: true, deleted: [], logs: [], alerts: [], resv: [], pubs: [],
         document: {
             getElementById: el,
             querySelector: (sel) => {
@@ -108,6 +120,12 @@ function makeEnv(o = {}) {
         },
         window: {
             mockIntakeDomain: globalThis.mockIntakeDomain, raidBlocksDomain: globalThis.raidBlocksDomain,
+            reservationsDomain: globalThis.reservationsDomain, decidePlanDomain: globalThis.decidePlanDomain,
+            supabaseLoadPlayerDamagesChecked: async (pid) => { env.reads++; if (env._readGate) await env._readGate(env.reads); return env.dbReadOk ? { ok: true, rows: (env.dbMocks[pid] || []).map(r => ({ ...r })) } : { ok: false, rows: [] }; },
+            supabaseDeletePlayerDamageSlot: async (pid, attr, slot) => { if (env._deleteFail) throw new Error('通信が切れました'); env.deleted.push([pid, attr, slot]); env.dbMocks[pid] = (env.dbMocks[pid] || []).filter(r => !(r.attribute === attr && Number(r.slot) === Number(slot))); },
+            supabaseLoadReservations: async () => env.resv,
+            supabaseGetPublishedPlans: async () => env.pubs,
+            supabaseLogActivity: async (type, detail, opts) => { env.logs.push({ type, detail, opts }); },
             matchMedia: () => ({ matches: !!env.fine }),
             supabaseLoadGrowthSeasons: async () => [{ id: 46, is_active: true, is_test: false, month_key: '2026-12' }, { id: 47, is_active: false, is_test: true, month_key: '2026-12t' }, { id: 45, is_active: false, is_test: false, month_key: '2026-11' }, { id: 44, is_active: false, is_test: false, month_key: '2026-10' }],
             supabaseRegisterOcrCharacters: async (names) => { reg.push(names.slice()); return { canonical: names.map(n => n + '!') }; },
@@ -118,11 +136,13 @@ function makeEnv(o = {}) {
         console,
         handlers: {}, active: null, fine: !!o.fine, caret: null,
         saved, reg, toasts, loads, reloads, inputs, els, focused: [], invalidated: 0, _confirm: true, _confirmGate: null, asked: [], _failAttr: null, _loadGate: null, _saveGate: null, _redirectTo: null, _redirectAttr: null,
+        reads: 0, _readGate: null, _deleteFail: false,
         body: () => bodyHtml, isOpen: () => open,
     };
     const names = ['_opsMode', 'PT_ATTRS', 'SLOT_JP', 'MY_TEAM_SLOTS', '_MK_ATTR_CSS', 'escapeHtml', '_charIconHtml', 'resolveNikkeChar', 'fuzzyResolveCharacter', '_mockIntake', 'opsStore',
-        'showNotification', 'padConfirm', 'getCurrentIdentity', '_loadTeamSubs', '_teamHistCache', '_teamGroupsFor', 'openIconPicker', '_opsReloadBoardCards', 'document', 'window', 'console'];
-    const fns = new Function(...names, SRC + '\nreturn { _mkb, openOpsMockBulk, closeOpsMockBulk, _mkbRender, _mkbPick, _mkbPickChar, _mkbSetDmg, _mkbAddRow, _mkbNext, _mkbNextId, handleOpsMockBulkSave, _mkbFlatRows, _mkbPresetsOf, _mkbEnter, _mkbChooseKey, _mkbFixDmg, _mkbSearch, _mkbGoto, _mkbSaveNext, _mkbSideRender, _mkbFocusFirst };')(...names.map(n => env[n]));
+        'showNotification', 'padConfirm', 'getCurrentIdentity', '_loadTeamSubs', '_teamHistCache', '_teamGroupsFor', 'openIconPicker', '_opsReloadBoardCards', 'document', 'window', 'console',
+        'padAlert', 'mockDamageOf'];
+    const fns = new Function(...names, SRC + '\nreturn { _mkb, openOpsMockBulk, closeOpsMockBulk, _mkbRender, _mkbPick, _mkbPickChar, _mkbSetDmg, _mkbAddRow, _mkbNext, _mkbNextId, handleOpsMockBulkSave, _mkbFlatRows, _mkbPresetsOf, _mkbEnter, _mkbChooseKey, _mkbFixDmg, _mkbSearch, _mkbGoto, _mkbSaveNext, _mkbSideRender, _mkbFocusFirst, _mkbDelete, _deleteMockFor, handleMyDmgPreviewDelete, __setPreview, __getPreview };')(...names.map(n => env[n]));
     return { env, ...fns };
 }
 const tick = () => new Promise(r => setTimeout(r, 0));
@@ -572,6 +592,140 @@ await t('⑬ ⌨ 描き直しても打っている欄と文字を保つ / PC は
     const f = makeEnv({ fine: true, players: [{ id: 1, name: 'ミリン', availableSlots: ['h17'], loadoutsByAttr: { iron: [{ slot: 1, dmgB: 30, team: T('KLMNO') }] } }, { id: 2, name: '銀狐', availableSlots: ['h17'], loadoutsByAttr: {} }] });
     await f.openOpsMockBulk(1);
     assert.equal(f.env.focused[0], 'electric:0', '先頭の欄が登録済みなのに、そこから始まった (最初の空の欄へ行かない)');
+});
+
+// ===== 🗑 模擬を消す (2026-12-05 ふるり「模擬を一度登録すると消せない。間違って他の人のところに入れたときに直せない」) =====
+// 決めたこと: 置き場所 = 手で入力のシート + まとめて入力の登録済みの編成 / 直し方 = 消すだけ / 駒・決定で使っていても 注意を出して消せる
+const BLOCK_D = '17-20';   // 既定の区切りの D 夕方 (17〜21時 = 17〜20 時台)
+const decidedPub = (id, attacks) => ({ id, season_id: 46, plan: { decided: { blocks: [{ key: BLOCK_D, level: 1 }] }, levels: [{ level: 1, bosses: [{ bossNumber: 3, name: 'アルトアイゼン', weakness: 'fire', attacks }] }] } });
+
+await t('🗑① まとめて入力: 登録済みの編成にだけ「🗑 消す」/ 押す → 確認 (赤・中身つき) → 消す → 行を外す・活動ログ (消した中身)・盤面を取り直す', async () => {
+    const h = makeEnv();
+    await h.openOpsMockBulk(1);
+    const b = h.env.body();
+    assert.ok(/onclick="_mkbDelete\('fire', 0\)"/.test(b) && /onclick="_mkbDelete\('water', 0\)"/.test(b), '登録済みの編成に 🗑 消す が無い');
+    assert.ok(!/_mkbDelete\('iron'/.test(b), 'まだ登録していない枠に 🗑 消す がある');
+    await h._mkbDelete('fire', 0);
+    assert.deepEqual(h.env.deleted, [[1, 'fire', 1]], '消していない / 別の枠を消した');
+    assert.equal(h.env.asked.length, 1, '確認を出していない');
+    assert.ok(/ミリン さんの 灼熱PT 編成① \(37\.80B・A・B・C・D・E\) を消します/.test(h.env.asked[0]), `確認に中身が無い: ${h.env.asked[0]}`);
+    assert.ok(!/⚠/.test(h.env.asked[0]), '使っていないのに ⚠');
+    assert.equal(h._mkb.rows.fire.length, 1); assert.equal(h._mkb.rows.fire[0].existed, false, '消した行が残っている (空の編成① にならない)');
+    assert.ok(/🗑 灼熱PT 編成① を消しました/.test(h.env.body()), '消した知らせが無い');
+    assert.equal(h.env.logs.length, 1); assert.equal(h.env.logs[0].type, 'mock_delete');
+    assert.ok(/灼熱PT 模擬戦 編成① 37\.80B \(A・B・C・D・E\) を削除/.test(h.env.logs[0].detail) && h.env.logs[0].opts.playerId === 1 && h.env.logs[0].opts.actorName === '運営A', '活動ログに消した中身・人・運営が無い');
+    assert.ok(h.env.invalidated >= 1 && h.env.reloads.length >= 1, '盤面を取り直していない (表・メンバー状況が古いまま)');
+    assert.equal(h._mkb.busy, false, '消したあとに固まっている');
+    assert.ok(/_mkbDelete\('water', 0\)/.test(h.env.body()), 'ほかの属性の 🗑 まで消えた');
+});
+
+await t('🗑② 🧱 組む の駒・✅ 決定で使っている編成は、確認に「⚠ 使われています (D 夕方)」と書いて消せる (止めない)', async () => {
+    const h = makeEnv();
+    h.env.resv = [
+        { id: 9, player_id: 1, boss_number: 3, loadout_slot: 1, status: 'pinned', time_mode: 'block', block_from: 17, block_to: 20 },   // 灼熱 (ボス 3 の弱点) 編成① の駒
+        { id: 10, player_id: 1, boss_number: 3, loadout_slot: 2, status: 'pinned', time_mode: 'block', block_from: 5, block_to: 8 },    // 編成② (別の枠) — 数えない
+        { id: 11, player_id: 1, boss_number: 3, loadout_slot: 1, status: 'released', time_mode: 'block', block_from: 5, block_to: 8 },  // 外した駒 — 数えない
+        { id: 12, player_id: 2, boss_number: 3, loadout_slot: 1, status: 'pinned', time_mode: 'block', block_from: 5, block_to: 8 },    // 別の人 — 数えない
+    ];
+    h.env.pubs = [decidedPub(30, [{ memberId: 1, loadoutSlot: 1, block: BLOCK_D, hourIdx: 12, dmgB: 37.8 }])];
+    await h.openOpsMockBulk(1);
+    await h._mkbDelete('fire', 0);
+    const q = h.env.asked[0] || '';
+    assert.ok(/⚠ この編成は使われています: 🧱 組む の駒 \(D 夕方\) \/ ✅ 決定 \(D 夕方\)/.test(q), `使っている所の注意が無い / 余計なものを数えた: ${q}`);
+    assert.ok(/消しても駒と決定はそのまま残ります/.test(q), '消したあとどうなるかを言っていない');
+    assert.deepEqual(h.env.deleted, [[1, 'fire', 1]], '注意を出したら消せなかった (ふるり 12/5「注意を出して消せる」)');
+    // 駒・決定を読めない → 「確かめられませんでした」(消せる)
+    const u = makeEnv();
+    u.env.resv = null;
+    await u.openOpsMockBulk(1);
+    await u._mkbDelete('fire', 0);
+    assert.ok(/使われているかを確かめられませんでした/.test(u.env.asked[0] || ''), '読めなかったのに黙っている');
+});
+
+await t('🗑③ 照合: 開いたあとに中身が変わった / 確認しているあいだに変わった / 読めない / もう無い / やめる / 通信の失敗 — どれも消さない (もう無いは行を外す)', async () => {
+    // 開いたあとに別の運営が直した (DB は 40B) → 確認も出さずに止める・表を取り直す
+    const a = makeEnv();
+    await a.openOpsMockBulk(1);
+    a.env.dbMocks[1][0].damage_b = 40;
+    await a._mkbDelete('fire', 0);
+    assert.equal(a.env.asked.length, 0, '中身が変わっていたのに確認を出した'); assert.deepEqual(a.env.deleted, []);
+    assert.ok(/開いたあとに中身が変わっています/.test(a.env.alerts[0] || ''), '変わったと言っていない');
+    assert.ok(/中身が変わっていたので消していません/.test(a.env.body()) && a._mkb.rows.fire[0].existed, '行を外した / 知らせが無い');
+    // 編成だけ変わった (ダメージは同じ) も止める
+    const a2 = makeEnv();
+    await a2.openOpsMockBulk(1);
+    a2.env.dbMocks[1][0].characters = T('ABCDX');
+    await a2._mkbDelete('fire', 0);
+    assert.deepEqual(a2.env.deleted, [], '編成が変わっていたのに消した');
+    // 確認しているあいだに変わった (アプリの確認はページを止めない) → 答えのあとの読み直しで止める
+    const b = makeEnv();
+    await b.openOpsMockBulk(1);
+    b.env._confirmGate = async () => { b.env.dbMocks[1][0].damage_b = 41; return true; };
+    await b._mkbDelete('fire', 0);
+    assert.deepEqual(b.env.deleted, [], '確認のあいだに変わった中身を消した');
+    assert.ok(/確認しているあいだに変わりました/.test(b.env.alerts[0] || ''));
+    // 読めない → 消さない
+    const c = makeEnv();
+    await c.openOpsMockBulk(1);
+    c.env.dbReadOk = false;
+    await c._mkbDelete('fire', 0);
+    assert.deepEqual(c.env.deleted, []); assert.ok(/読めなかったので消していません/.test(c.env.alerts[0] || ''));
+    // もう無い (別の運営が消した) → 消さず、行を外す
+    const d = makeEnv();
+    await d.openOpsMockBulk(1);
+    d.env.dbMocks[1] = d.env.dbMocks[1].filter(r => r.attribute !== 'fire');
+    await d._mkbDelete('fire', 0);
+    assert.deepEqual(d.env.deleted, []); assert.equal(d.env.asked.length, 0);
+    assert.equal(d._mkb.rows.fire[0].existed, false, 'もう無い行が残っている'); assert.ok(/はもうありませんでした/.test(d.env.body()));
+    // やめる → 消さない・行は残る・固まらない
+    const e = makeEnv();
+    await e.openOpsMockBulk(1);
+    e.env._confirm = false;
+    await e._mkbDelete('fire', 0);
+    assert.deepEqual(e.env.deleted, []); assert.ok(e._mkb.rows.fire[0].existed); assert.equal(e._mkb.busy, false);
+    // 通信の失敗 → 知らせて行は残す・ログは書かない
+    const f = makeEnv();
+    await f.openOpsMockBulk(1);
+    f.env._deleteFail = true;
+    await f._mkbDelete('fire', 0);
+    assert.ok(/消せませんでした: 通信が切れました/.test(f.env.alerts[0] || '')); assert.ok(f._mkb.rows.fire[0].existed); assert.equal(f.env.logs.length, 0, '消せなかったのにログを書いた');
+});
+
+await t('🗑④ 消している間 (確認・通信) は 保存・閉じる・二重に押す を受けない / 保存ボタンは「消しています…」', async () => {
+    const h = makeEnv();
+    await h.openOpsMockBulk(1);
+    let answer; h.env._confirmGate = () => new Promise(r => { answer = r; });
+    const p = h._mkbDelete('fire', 0);
+    await tick(); await tick();
+    assert.equal(h._mkb.busy, 'del'); assert.ok(/消しています…/.test(h.env.body()), '保存ボタンの文が「消しています…」でない');
+    assert.ok(/onclick="_mkbDelete\('water', 0\)" title="[^"]*" disabled/.test(h.env.body()), '消している間もほかの 🗑 が押せる');
+    await h._mkbDelete('water', 0);   // 二重に押す
+    await h.closeOpsMockBulk(true);
+    assert.ok(h.env.isOpen(), '消している間に閉じた');
+    answer(true); await p;
+    assert.deepEqual(h.env.deleted, [[1, 'fire', 1]], '二重に押した分まで消した');
+    assert.equal(h._mkb.busy, false);
+});
+
+await t('🗑⑤ 手で入力のシート: 消すのは開いた編成 (d.orig)・消したらシートを閉じる・待つ間に別の模擬を開き直していたら閉じない・開いた編成が無ければ何もしない', async () => {
+    const h = makeEnv();
+    const d = { forPlayer: { id: 1, name: 'ミリン' }, selectedAttr: 'water', slot: 2, orig: { attr: 'fire', slot: 1, damageB: 37.8, team: T('ABCDE') } };   // 画面で属性・枠を選び直していても消すのは開いた編成
+    h.__setPreview(d);
+    await h.handleMyDmgPreviewDelete();
+    assert.deepEqual(h.env.deleted, [[1, 'fire', 1]], '開いた編成でなく画面で選び直した属性・枠を消した');
+    assert.equal(h.env.document.__sheetClosed, 1, '消したのにシートを閉じない'); assert.equal(h.__getPreview(), null);
+    // 待つ間に別の模擬を開き直した → そのシートは閉じない
+    const g = makeEnv();
+    const d1 = { forPlayer: { id: 1, name: 'ミリン' }, orig: { attr: 'fire', slot: 1, damageB: 37.8, team: T('ABCDE') } }, d2 = { forPlayer: { id: 1, name: 'ミリン' }, orig: null };
+    g.__setPreview(d1);
+    g.env._confirmGate = async () => { g.__setPreview(d2); return true; };
+    await g.handleMyDmgPreviewDelete();
+    assert.equal(g.env.document.__sheetClosed || 0, 0, '別に開き直したシートを閉じた'); assert.equal(g.__getPreview(), d2);
+    // 開いた編成が無い (読み取りから開いた新しい模擬・空のマスの ＋) → 何もしない
+    const n = makeEnv();
+    n.__setPreview({ forPlayer: { id: 1, name: 'ミリン' }, orig: null });
+    await n.handleMyDmgPreviewDelete();
+    assert.equal(n.env.reads, 0); assert.deepEqual(n.env.deleted, []);
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

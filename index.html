@@ -117,6 +117,7 @@
     <script defer src="./js/domain/planChain.js"></script>        <!-- 🧱 残りのブロックを一気に組む: 前のブロックを模擬どおり削れたことにして盤面を進める (段階 8・2026-10-23) -->   <!-- 🧱 配信をブロックごとの最新で読む (段階 7・2026-10-23) -->
     <script defer src="./js/domain/raidBlocks.js"></script>      <!-- 🧱 レイド日のブロック (時間帯の区切り・ブロック制 2026-10-17) -->
     <script defer src="./js/domain/mockIntake.js"></script>      <!-- 📸 運営の模擬取り込み (届いていない人・期限ブロック・ブロック制 ③-e 2026-10-18) -->
+    <script defer src="./js/domain/charUsage.js"></script>       <!-- 📚 キャラを選ぶ画面の並び (B1・B2・BΛ は全属性 / B3 はその属性・今回の模擬 + 直近 3 回の凸・2026-12-05) -->
     <script defer src="./js/domain/attackCheck.js"></script>     <!-- ✅ 凸報告の確認 (配信プランとの突き合わせ・未報告・ブロック制 ③-f 2026-10-18) -->
     <script defer src="./js/domain/resultIntake.js"></script>    <!-- 📥 結果の取り込み (ボスの照合・使った編成・登録の前の注意・ブロックの配信の通知・ブロック制 段階 4 2026-10-23) -->
     <script defer src="./js/domain/availability.js"></script>    <!-- 参加可能時間の読み方 (ホームの帯 / 開始の通知 / 締め凸の範囲) -->
@@ -3224,6 +3225,10 @@
         .mk-plus { display: inline-block; margin: 1px 0; width: 26px; height: 24px; border-radius: 8px; border: 1px dashed var(--line); background: transparent; color: var(--t-muted); font: inherit; font-size: 14px; font-weight: 900; cursor: pointer; }
         .mk-b5 { display: inline-block; margin: 1px 2px; font-size: 10px; font-weight: 800; color: var(--warn-deep); }
         .mk-name.btn { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+        /* 🗑 模擬を消す (2026-12-05): 手で入力のシートの下と、まとめて入力の登録済みの編成の行。取り返しのつかない操作なので赤・押せる高さは 40px */
+        .mk-del-btn { display: block; width: 100%; margin-top: 10px; min-height: 40px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--bad-bg); background: var(--bad-bg); color: var(--bad-on); font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
+        .mk-del-btn:disabled { opacity: 0.5; cursor: default; }
+        .mkb-slots .mk-del-btn { display: inline-flex; align-items: center; width: auto; margin-top: 0; }
         /* 📸 模擬の表の名前の横のアイコン (2026-12-02): 円は 👥 状況と同じ部品 (.dc-mb-av) を 24px で。行の高さは変えない (padding 0 = 24px の円が文字の行より低い) */
         .mk-name.btn.av { display: inline-flex; align-items: center; gap: 6px; padding: 0; vertical-align: top; text-decoration: none; }
         .mk-name.av .dc-mb-av { width: 24px; height: 24px; font-size: 11px; }
@@ -5648,6 +5653,8 @@
                         <button onclick="handleMyDmgPreviewRetry()" id="myDmgPreviewRetryBtn" style="flex:none;width:90px;height:50px;border-radius:14px;border:none;background:var(--s2);color:var(--t-body);font-size:14px;font-weight:800;cursor:pointer;"><span data-sp-icon="camera" data-sp-size="13"></span> 再撮影</button>
                     </div>
                     <p id="myDmgPreviewMsg" style="margin:8px 0 0 0;font-size:12px;min-height:14px;"></p>
+                    <!-- 🗑 登録済みの模擬を開いたときだけ (📸 模擬の表の編成を押した・2026-12-05)。消す処理は _deleteMockFor -->
+                    <button type="button" id="myDmgPreviewDeleteBtn" class="mk-del-btn" style="display:none;" onclick="handleMyDmgPreviewDelete()">🗑 この模擬を消す</button>
                 </div>
             </div>
 
@@ -9250,21 +9257,22 @@
         }
         // BΛ (レッドフード) はワイルドカード: どのバースト枠にも入れる
         function _isBurstWild(entry) { return _burstsOf(entry).includes('BΛ'); }
-        // ========== ユニオン内の採用率 (模擬提出 player_damages.characters が材料) ==========
-        // player_damages はシーズン作成時にリセットされる → 自然に「今シーズンの採用率」になる。
-        // 既存の _teamGroupsFor は「5人の組み合わせ」を PT単位 で数える (シナジーが本体のため) が、
-        // ピッカーは1枠ずつ選ぶのでキャラ単体で数える必要がある。用途が違うので別集計にする。
-        // 戻り値: { total: 提出数, count: Map(canonical_name -> 採用した提出数) }
-        function _charUsageFor(attrKey) {
-            const rows = (_teamSubsCache || []).filter(r => r.attribute === attrKey);
-            const count = new Map();
-            rows.forEach(r => {
-                // 1提出で同じキャラを二重に数えない + 表記ゆれはマスタ名に寄せる
-                const team = [...new Set((r.characters || []).filter(Boolean)
-                    .map(c => fuzzyResolveCharacter(c) || c))];
-                team.forEach(n => count.set(n, (count.get(n) || 0) + 1));
-            });
-            return { total: rows.length, count };
+        // ========== ユニオンで使われた数 (キャラを選ぶ画面の並び・2026-12-05 ふるり) ==========
+        // 数え方と並び方は js/domain/charUsage.js が唯一 (B1・B2・BΛ は全属性 / B3 はその属性・今回の模擬 + 直近 3 回の凸)。
+        // 以前は「今回の模擬のその属性」だけを数えていた — シーズンを作ると模擬が空になり集まるまで名前順、支援役は属性ごとに割れて少なく出た。
+        // 既存の _teamGroupsFor は「5人の組み合わせ」を PT単位 で数える (シナジーが本体のため) が、ピッカーは1枠ずつ選ぶのでキャラ単体で数える。
+        // 材料は 📚 人気編成と同じ (_teamSubsCache = 今回の模擬 / _teamHistCache = 過去の凸・画像パス)。材料が入れ替わったときだけ数え直す (打つたびに数えない)
+        let _charUsageMemo = null;
+        function _charUsageAll() {
+            const cu = window.charUsageDomain;
+            if (!cu) return null;
+            const subs = _teamSubsCache || [], hist = _teamHistCache || [];
+            if (_charUsageMemo && _charUsageMemo.subs === subs && _charUsageMemo.hist === hist) return _charUsageMemo.usage;
+            const usage = cu.count({ subs, hist,
+                resolveSub: (c) => fuzzyResolveCharacter(c) || c,             // 模擬は名前 (表記ゆれはマスタ名に寄せる)
+                resolveHist: (c) => resolveNikkeChar(c)?.canonical || null });   // 凸は画像パス (📚 人気編成と同じ解決。解決できないものは数えない)
+            _charUsageMemo = { subs, hist, usage };
+            return usage;
         }
         // 属性ごとの「実際によく使われているバースト構成」。NIKKE のメタをコードに埋めず
         // ユニオンの提出から算出するので、メタが変わっても自動で追従する。
@@ -9303,14 +9311,19 @@
             _iconPickerAttr = opts.attr || null;
             _iconPickerExpanded = {};   // 開くたびに畳み直す
             document.getElementById('iconPickerTitle').textContent = title;
-            document.getElementById('iconPickerSearch').value = initialSearch || '';
-            document.getElementById('iconPickerNewLabel').textContent = initialSearch
-                ? `「${initialSearch}」を新規登録`
+            // ★ いまのキャラ (マスタにある名前) は検索欄に入れない (2026-12-05 ふるり「一度押したキャラの名前が検索に入っているので、消さないと選び直せない」)。
+            //   選び直す = 別のキャラを探しに来ている → 一覧を全部出し、いまのキャラは説明の 1 行で言う。
+            //   マスタに無い名前 (読み取りの生の文字) だけ検索に入れる (近い名前を探す・その名前で新規登録)
+            const known = !!initialSearch && !!(_nikkeCharsByName && _nikkeCharsByName.has(initialSearch));
+            const search0 = known ? '' : (initialSearch || '');
+            document.getElementById('iconPickerSearch').value = search0;
+            document.getElementById('iconPickerNewLabel').textContent = search0
+                ? `「${search0}」を新規登録`
                 : '空欄では新規登録できません';
             // 検索語を持って開いたときは名前で探したい意図が明確なので絞らない。
             _iconPickerBurst = '';
-            _iconPickerHint = '';
-            if (!initialSearch && opts.burst) {
+            _iconPickerHint = known ? `いま: ${initialSearch} — 押したキャラと入れ替わります` : '';
+            if (!search0 && opts.burst) {
                 // 枠のバーストが決まっている (編成編集のバーストチップ) → それが最優先
                 _iconPickerBurst = opts.burst;
                 _iconPickerHint = `${opts.burst} の枠として絞り込み中 (「すべて」で解除)`;
@@ -9384,24 +9397,25 @@
                     return fields.some(f => f.includes(sNorm));
                 });
             }
-            // 並べ替え: 検索中は類似度優先。それ以外は「ユニオンでよく使われている順」
-            // (属性が渡っていて提出が1件でもあるときだけ。無ければ従来どおり名前順)
-            const usage = _iconPickerAttr ? _charUsageFor(_iconPickerAttr) : null;
-            const useCount = (usage && usage.total > 0) ? usage.count : null;
-            const usedBy = c => (useCount?.get(c.canonical_name)) || 0;
-            // 採用数は実数で出す (母数が少ないうちに % を出すと 3件中2件=67% のように大げさに見える)
+            // 並べ替え: 検索中は類似度優先。それ以外は「ユニオンで使われた数の順」(charUsageDomain: B1・B2・BΛ は全属性 / B3 と未設定はその属性 → 全属性)。
+            // (属性が渡っていて、数えるもの (今回の模擬 + 直近 3 回の凸) が 1 件でもあるときだけ。無ければ従来どおり名前順)
+            const cu = window.charUsageDomain;
+            const usage = (_iconPickerAttr && cu) ? _charUsageAll() : null;
+            const hasUsage = !!usage && usage.all.size > 0;
+            const ptName = PT_ATTRS.find(a => a.key === _iconPickerAttr)?.name || '';
+            // 数は実数で出す (母数が少ないうちに % を出すと 3件中2件=67% のように大げさに見える)。並びに使った数 (支援は全属性・ほかはその属性)
             const useBadgeHtml = c => {
-                const n = usedBy(c);
-                if (!n) return '';
-                return `<span title="この属性の提出 ${usage.total}件のうち ${n}件がこのキャラを採用" style="font-size:11px;font-weight:900;color:var(--ops);background:rgba(108,66,240,0.10);border-radius:999px;padding:2px 6px;">${n}人</span>`;
+                if (!hasUsage) return '';
+                const k = cu.keyFor(usage, _iconPickerAttr, c.canonical_name, c.burst);
+                if (!k.primary) return '';
+                return `<span title="ユニオンで使われた数 (今回の模擬 + 直近 ${usage.seasons.length} 回の凸): ${escapeHtml(ptName)}PT ${k.here}回 / 全属性 ${k.all}回${k.support ? ' — 支援 (B1・B2・BΛ) は全属性の数で並べます' : ''}" style="font-size:11px;font-weight:900;color:var(--ops);background:rgba(108,66,240,0.10);border-radius:999px;padding:2px 6px;">${k.support ? '全' : ''}${k.primary}回</span>`;
             };
             if (search) {
                 pool = pool.map(m => ({ m, score: _simBetween(search, m.canonical_name) }))
                     .sort((a, b) => b.score - a.score)
                     .map(x => x.m);
-            } else if (useCount) {
-                pool = [...pool].sort((a, b) =>
-                    usedBy(b) - usedBy(a) || a.canonical_name.localeCompare(b.canonical_name, 'ja'));
+            } else if (hasUsage) {
+                pool = cu.sort(pool, { usage, attr: _iconPickerAttr, nameOf: c => c.canonical_name, burstOf: c => c.burst || null });
             } else {
                 pool = [...pool].sort((a, b) => a.canonical_name.localeCompare(b.canonical_name, 'ja'));
             }
@@ -9470,8 +9484,8 @@
             };
 
             // 採用率で並んでいるかを見出しに出す (数字の出所が分からないと信用できないため)
-            const srcNote = (!search && useCount)
-                ? `<div style="margin:2px 0 0 0;font-size:11px;color:var(--t-muted);">ユニオンの${PT_ATTRS.find(a => a.key === _iconPickerAttr)?.name || ''}PT提出 ${usage.total}件でよく使われている順</div>`
+            const srcNote = (!search && hasUsage)
+                ? `<div style="margin:2px 0 0 0;font-size:11px;color:var(--t-muted);">ユニオンで使われた順 — B1・B2・BΛ は全属性 (「全」)・B3 は${escapeHtml(ptName)}PT (今回の模擬 ${usage.subs}件 + 直近 ${usage.seasons.length} 回の凸 ${usage.attacks}件)</div>`
                 : '';
             let html = srcNote;
             if (bf === '__none') {
@@ -9583,6 +9597,9 @@
             if (charsLabel) charsLabel.textContent = d.manual ? '編成 5 キャラ (任意 — 入れると被りが分かります。よく使われる順に並びます)' : '認識した編成 5キャラ';
             if (retryBtn) retryBtn.style.display = d.manual ? 'none' : '';
             if (forEl) { forEl.style.display = d.forPlayer ? '' : 'none'; forEl.textContent = d.forPlayer ? `👑 運営の取り込み: ${d.forPlayer.name} さんの模擬として登録します` : ''; }
+            // 🗑 登録済みの模擬を開いたときだけ消せる (読み取りから開いた新しい模擬・空のマスの ＋ には出さない)
+            const delBtn = document.getElementById('myDmgPreviewDeleteBtn');
+            if (delBtn) { delBtn.style.display = (d.forPlayer && d.orig) ? '' : 'none'; delBtn.disabled = false; }
 
             // 属性 + ダメージ サマリ
             const attr = d.selectedAttr ? PT_ATTRS.find(a => a.key === d.selectedAttr) : null;
@@ -9733,6 +9750,95 @@
                 characters: canon && canon.length > 0 ? canon : null,
                 actorName,
             });
+        }
+        // 🗑 模擬 1 枠の削除 (2026-12-05 ふるり「模擬を一度登録すると消せない。間違って他の人のところに入れたときに直せない」・決めたこと: 消すだけ = 正しい人には登録し直す)。
+        //   ✏️ 手で入力のシート (📸 模擬の表の編成を押して開いたとき) と ✏️ まとめて入力の登録済みの編成が**ここだけ**を通る (消す経路を増やさない)。
+        //   shown = 画面に出していた中身 { name, damageB, team (5 人) か teamKey (mockIntakeDomain.keyOf の鍵) }。
+        //   ① 押した時点の DB のその枠と比べ、違えば消さない (別の運営が直した・同じ編成が寄せられた枠を消さない)
+        //   ② 🧱 組む の駒 (plan_reservations の生きている行) と ✅ 決定で使っていれば確認に書く (止めない = ふるり 12/5「注意を出して消せる」)
+        //   ③ 確認 (赤) → ★ アプリの確認はページを止めないので、答えのあとにもう一度読み直して確認した中身と同じときだけ消す → 活動ログ (消した中身 = 登録し直すときの控え) → 盤面を取り直す
+        //   戻り値 { deleted, gone (もう無い), changed (中身が変わっていた) }
+        async function _deleteMockFor(playerId, attr, slot, shown = {}) {
+            const pid = Number(playerId), s = Number(slot), dom = window.mockIntakeDomain;
+            const pt = PT_ATTRS.find(x => x.key === attr)?.name || '';
+            if (!_opsMode || !dom || !pt || !MY_TEAM_SLOTS.includes(s) || !Number.isFinite(pid)) return { deleted: false };
+            const label = `${shown.name || ''} さんの ${pt}PT 編成${SLOT_JP[s] || s}`;
+            const refresh = () => { opsStore.invalidate(); _opsReloadBoardCards(); };
+            const round2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
+            // 押した時点の DB のその枠 (運営除外の印の付いた行は画面に出ていない = 照合に使わない)。読めなければ null
+            const readNow = async () => {
+                const r = typeof window.supabaseLoadPlayerDamagesChecked === 'function' ? await window.supabaseLoadPlayerDamagesChecked(pid).catch(() => null) : null;
+                if (!r || !r.ok) return null;
+                const row = (r.rows || []).find(x => x && x.attribute === attr && Number(x.slot) === s && x.excluded_at == null) || null;
+                const team = row && Array.isArray(row.characters) ? row.characters.filter(Boolean).map(String) : [];
+                return { row, dmgB: row ? round2(mockDamageOf(row)) : 0, team, key: dom.keyOf(team) };
+            };
+            const sameAs = (a, b) => a.dmgB === b.dmgB && a.key === b.key;
+            //   画面の編成は 5 人の配列 (手で入力) か、その鍵 (まとめて入力は開いたときの鍵 teamKey を持つ)
+            const want = { dmgB: round2(shown.damageB), key: shown.teamKey != null ? String(shown.teamKey) : dom.keyOf(Array.isArray(shown.team) ? shown.team : []) };
+            const now = await readNow();
+            if (!now) { await padAlert('いまの模擬を読めなかったので消していません。もう一度押してください', { title: '🗑 模擬を消す' }); return { deleted: false }; }
+            if (!now.row || !(now.dmgB > 0)) { showNotification(`${label} はもうありません (表を取り直します)`); refresh(); return { deleted: false, gone: true }; }
+            if (!sameAs(now, want)) {
+                await padAlert(`${label} は、開いたあとに中身が変わっています (別の運営が直した・同じ編成が寄せられた など)。\n\n表を取り直したので、確かめてからもう一度押してください。`, { title: '🗑 模擬を消す' });
+                refresh(); return { deleted: false, changed: true };
+            }
+            // 🧱 組む の駒・✅ 決定で使っているか (止めない・確認に書く)。読めなければ「確かめられなかった」と書く
+            const uses = []; let usesUnknown = false;
+            const snap = opsStore.get(), season = snap?.season || null;
+            const rb = window.raidBlocksDomain, dp = window.decidePlanDomain, rd = window.reservationsDomain;
+            if (season?.id && dp && rd) {
+                const blocks = rb ? rb.blocksOfSeason(season) : [];
+                const shortOf = (key) => blocks.find(b => dp.keyOf(b) === key)?.short || null;
+                const weakOf = (bn) => String((snap.bosses || []).find(b => Number(b.boss_number) === Number(bn))?.weakness || '').toLowerCase();
+                let resv = null, pubs = null;
+                try { [resv, pubs] = await Promise.all([window.supabaseLoadReservations(season.id), window.supabaseGetPublishedPlans()]); } catch (_) { /* 下で「確かめられなかった」 */ }
+                if (Array.isArray(resv)) {
+                    const pins = resv.filter(r => r && Number(r.player_id) === pid && Number(r.loadout_slot) === s && weakOf(r.boss_number) === attr && (rd.isFixed(r) || rd.isActive(r)));
+                    if (pins.length) uses.push(`🧱 組む の駒 (${[...new Set(pins.map(r => (r.time_mode === 'block' ? shortOf(`${Number(r.block_from)}-${Number(r.block_to)}`) : null) || '時刻つき'))].join('・')})`);
+                } else usesUnknown = true;
+                if (Array.isArray(pubs)) {
+                    const pub = dp.currentDecided(pubs.filter(r => r && Number(r.season_id) === Number(season.id)));
+                    const mine = pub ? (dp.rowsOf(pub.plan, blocks).get(String(pid)) || []).filter(x => String(x.weakness || '').toLowerCase() === attr && Number(x.slot) === s) : [];
+                    if (mine.length) uses.push(`✅ 決定 (${[...new Set(mine.map(x => shortOf(x.block) || x.blockLabel || x.block))].join('・')})`);
+                } else usesUnknown = true;
+            } else if (season?.id) usesUnknown = true;
+            const teamTxt = now.team.length ? now.team.join('・') : 'キャラ未登録';
+            const warn = uses.length ? `\n\n⚠ この編成は使われています: ${uses.join(' / ')}\n消しても駒と決定はそのまま残ります。消したら 🧱 組む で組み直してください。`
+                : usesUnknown ? '\n\n⚠ 🧱 組む の駒・✅ 決定で使われているかを確かめられませんでした。' : '';
+            const ok = await padConfirm(`${label} (${now.dmgB.toFixed(2)}B・${teamTxt}) を消します。\n\n間違えて消したときは登録し直してください (消した中身は活動ログに残ります)。${warn}`, { title: '🗑 模擬を消す', ok: '消す', danger: true });
+            if (!ok) return { deleted: false };
+            const again = await readNow();
+            if (!again || !again.row || !sameAs(again, now)) {
+                await padAlert(`${label} は、確認しているあいだに変わりました (または読めませんでした)。消していません。\n\n表を取り直したので、確かめてからもう一度押してください。`, { title: '🗑 模擬を消す' });
+                refresh(); return { deleted: false, changed: true };
+            }
+            try {
+                await window.supabaseDeletePlayerDamageSlot(pid, attr, s);
+            } catch (e) {
+                await padAlert(`消せませんでした: ${e?.message || e}`, { title: '🗑 模擬を消す' });
+                return { deleted: false };
+            }
+            const actorName = (getCurrentIdentity() || {}).name || '運営';
+            window.supabaseLogActivity?.('mock_delete', `${pt}PT 模擬戦 編成${SLOT_JP[s] || s} ${now.dmgB.toFixed(2)}B (${teamTxt}) を削除 (運営が削除)`, { playerId: pid, actorName });
+            showNotification(`🗑 ${label} を消しました`);
+            refresh();
+            return { deleted: true };
+        }
+        // 🗑 この模擬を消す (✏️ 手で入力のシート・登録済みの編成を開いたとき)。消すのは開いた編成 (d.orig) — 画面で属性や枠を選び直していても
+        async function handleMyDmgPreviewDelete() {
+            const d = _myDmgPreviewData;
+            if (!d || !d.forPlayer || !d.orig) return;
+            const btn = document.getElementById('myDmgPreviewDeleteBtn');
+            if (btn && btn.disabled) return;   // 二重に押さない
+            if (btn) btn.disabled = true;
+            try {
+                const r = await _deleteMockFor(d.forPlayer.id, d.orig.attr, d.orig.slot, { name: d.forPlayer.name, damageB: d.orig.damageB, team: d.orig.team });
+                // 消した・もう無い・中身が変わっていた → このシートは古い (閉じる)。待っている間に別の模擬を開き直していたら、その画面は閉じない
+                if ((r.deleted || r.gone || r.changed) && _myDmgPreviewData === d) closeMyDmgPreviewModal();
+            } finally {
+                if (btn && _myDmgPreviewData === d) btn.disabled = false;
+            }
         }
         async function handleMyDmgPreviewSave() {
             const d = _myDmgPreviewData;
@@ -11922,6 +12028,7 @@
             attack_tap:   { label: '✓ 凸 (運営)',  color: '#FF3D44' },   // S5: 運営が ✓ 凸の記録で付けた ✓ (代理凸に数えない)
             mock_submit:  { label: '模擬戦',       color: '#2E8BFF' },
             mock_exclude: { label: '模擬 除外',    color: '#F59E0B' },
+            mock_delete:  { label: '模擬 削除',    color: '#F59E0B' },   // 🗑 運営が模擬を消した (2026-12-05・消した中身を残す = 登録し直すときの控え)
             notify_on:    { label: '通知ON',       color: '#18C26B' },
             notify_off:   { label: '通知OFF',      color: '#8A9097' },
             avail_change: { label: '参加可能時間', color: '#9B4DFF' },
@@ -11931,7 +12038,7 @@
             { key: 'all',    label: 'すべて',      types: null },
             { key: 'attack', label: '⚔️ 凸報告',   types: ['attack', 'attack_tap'] },
             { key: 'proxy',  label: '✏️ 代理凸',   types: ['proxy_attack'] },
-            { key: 'mock',   label: '🪞 模擬戦',   types: ['mock_submit', 'mock_exclude'] },
+            { key: 'mock',   label: '🪞 模擬戦',   types: ['mock_submit', 'mock_exclude', 'mock_delete'] },
             { key: 'notify', label: '🔔 通知',     types: ['notify_on', 'notify_off'] },
             { key: 'avail',  label: '🕐 時間',     types: ['avail_change'] },
             { key: 'ops',    label: '🛠 運営',     types: ['ops'] },
@@ -12787,6 +12894,8 @@
                 ptAttr: a, selectedAttr: a,
                 forPlayer: { id: Number(target.id), name: target.name },
                 ...(cur ? { slot: Number(cur.slot), slotTouched: true } : {}),
+                // 🗑 開いた編成 (登録済み) = 消す対象と、開いたときの中身 (消す前に DB と照合する・属性や枠を画面で選び直しても消すのはこれ)
+                orig: cur ? { attr: a, slot: Number(cur.slot), damageB: Number(cur.dmgB) || 0, team } : null,
             };
             if (statusEl) { statusEl.textContent = ''; statusEl.style.color = 'var(--t-muted)'; }
             openMyDmgPreviewModal();
@@ -12963,11 +13072,13 @@
             }).join('');
             const crossDup = r.team.filter(c => c && cross.includes(c));
             const dmg = r.damageB != null ? String(+Number(r.damageB).toFixed(2)) : '';
+            // 🗑 登録済みの編成だけ消せる (2026-12-05)。消すのは開いたとき (最後に保存したとき) の中身 = r.orig — 打ちかけの変更ではない
+            const del = (r.existed && Number(r.orig.damageB) > 0) ? `<button type="button" class="mk-del-btn" onclick="_mkbDelete('${a}', ${i})" title="登録済みのこの編成を消す (間違えて登録したとき)"${dis}>🗑 消す</button>` : '';
             return `<div class="mkb-row">
                 <div class="mkb-rl">編成${SLOT_JP[r.slot] || r.slot}<span id="mkbSt-${a}-${i}">${_mkbStHtml(r)}</span>${r.note ? `<span class="st">${escapeHtml(r.note)}</span>` : ''}${crossDup.length ? `<span class="st warn" title="別の属性の編成と同じキャラ: ${escapeHtml(crossDup.join('・'))} — 表の赤い枠と同じ (1 日に両方は使えない・使う属性は組むときに決まる)">⚠ 別の属性と被り: ${escapeHtml(_mkbFew(crossDup))}</span>` : ''}</div>
                 ${choosing && presets.length ? '<p class="mkb-choose">⌨ 編成を選んでください: 押すか、番号キー (Enter = 1 番・Esc = 選ばずに戻る)</p>' : ''}
                 ${presets.length ? `<div class="mkb-presets${choosing ? ' choosing' : ''}" data-mkb-pre="${a}:${i}" tabindex="-1">${pres}</div>` : (_mkb.loading ? '' : '<p class="mkb-note">この属性のプリセットはまだありません — 顔を押して 1 人ずつ選んでください</p>')}
-                <div class="mkb-slots"><div class="mkb-faces">${faces}</div><label class="mkb-dmg"><input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" value="${dmg}" placeholder="例 28.4" onchange="_mkbFixDmg('${a}', ${i}, this)" data-mkb-dmg="${a}:${i}" oninput="_mkbSetDmg('${a}', ${i}, this.value)"${dis}><span>B</span></label></div>
+                <div class="mkb-slots"><div class="mkb-faces">${faces}</div><label class="mkb-dmg"><input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" value="${dmg}" placeholder="例 28.4" onchange="_mkbFixDmg('${a}', ${i}, this)" data-mkb-dmg="${a}:${i}" oninput="_mkbSetDmg('${a}', ${i}, this.value)"${dis}><span>B</span></label>${del}</div>
             </div>`;
         }
         function _mkbRender() {
@@ -13001,7 +13112,7 @@
             const foot = `<div class="mkb-foot">
                 <span class="cnt" id="mkbCnt">${_mkbCntText(flat)}</span>
                 ${nextId != null ? `<button type="button" class="mkb-btn" onclick="_mkbNext()"${_mkb.busy ? ' disabled' : ''}>次の人 → ${escapeHtml(nextName)}</button>` : ''}
-                <button type="button" class="mkb-btn main" id="mkbSaveBtn" onclick="handleOpsMockBulkSave()"${(_mkb.busy || !canSave) ? ' disabled' : ''}>${_mkb.busy ? '保存中…' : `✅ ${escapeHtml(_mkb.name)} の模擬をまとめて保存`}</button>
+                <button type="button" class="mkb-btn main" id="mkbSaveBtn" onclick="handleOpsMockBulkSave()"${(_mkb.busy || !canSave) ? ' disabled' : ''}>${_mkb.busy === 'del' ? '消しています…' : _mkb.busy ? '保存中…' : `✅ ${escapeHtml(_mkb.name)} の模擬をまとめて保存`}</button>
                 <p class="mkb-msg" id="mkbMsg">${_mkb.msg ? escapeHtml(_mkb.msg) : ''}</p></div>`;
             // ⌨ 入力の途中で描き直しても (プリセットの読み込みが終わった・編成を選んだ)、打っていた欄と文字を保つ
             const act = document.activeElement, fk = (act && act.dataset && act.dataset.mkbDmg) || null;
@@ -13183,6 +13294,32 @@
                 r.team[k] = name; r.err = '';
                 _mkbRender();
             }, `📚 ${_mkbPt(attr)}PT 編成${SLOT_JP[r.slot] || r.slot} の ${k + 1}枠目`, { attr });
+        }
+        // 🗑 まとめて入力の登録済みの編成を消す (2026-12-05)。消す処理は手で入力のシートと同じ _deleteMockFor。
+        //   消している間 (確認・通信) は保存と同じく画面を触れない (_mkb.busy = 'del')。待っている間に閉じた・別の人を開いたら、その画面に触らない
+        async function _mkbDelete(attr, i) {
+            if (_mkb.busy) return;
+            const r = (_mkb.rows[attr] || [])[i];
+            if (!r || !r.existed || !(Number(r.orig.damageB) > 0)) return;
+            const gen = _mkb.gen, slot = r.slot;
+            _mkb.busy = 'del'; _mkb.msg = ''; _mkbRender();
+            let res = { deleted: false };
+            try {
+                res = await _deleteMockFor(_mkb.playerId, attr, slot, { name: _mkb.name, damageB: r.orig.damageB, teamKey: r.orig.teamKey });
+            } finally {
+                _mkb.busy = false;   // 消している間は 閉じる・開く・次の人 を断っている (busy) ので、ここで外さないと固まる
+            }
+            if (gen !== _mkb.gen) return;
+            const rows = _mkb.rows[attr] || [];
+            if (res.deleted || res.gone) {
+                // 消した (または、もう無かった) 枠の行を外す。属性に行が無くなったら空の編成① を 1 つ (表と同じ ＋ の状態)
+                const at = rows.indexOf(r); if (at >= 0) rows.splice(at, 1);
+                if (!rows.length) rows.push(_mkbRow(1, null, [], false));
+                _mkb.msg = res.deleted ? `🗑 ${_mkbPt(attr)}PT 編成${SLOT_JP[slot] || slot} を消しました` : `${_mkbPt(attr)}PT 編成${SLOT_JP[slot] || slot} はもうありませんでした`;
+            } else if (res.changed) {
+                _mkb.msg = '中身が変わっていたので消していません — この人を開き直して確かめてください';
+            }
+            _mkbRender();
         }
         function _mkbAddRow(attr) {
             if (_mkb.busy) return;

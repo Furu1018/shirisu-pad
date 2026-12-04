@@ -21,6 +21,7 @@ import '../js/domain/planChain.js';   // globalThis.planChainDomain (🧱 残り
 import '../js/domain/publishedPlans.js';   // globalThis.publishedPlansDomain (🧱 配信をブロックごとの最新で読む — 段階 7・2026-10-23)
 import '../js/domain/raidBlocks.js';      // globalThis.raidBlocksDomain (🧱 レイド日のブロック — ブロック制 2026-10-17)
 import '../js/domain/mockIntake.js';      // globalThis.mockIntakeDomain (📸 運営の模擬取り込み — ブロック制 ③-e 2026-10-18)
+import '../js/domain/charUsage.js';       // globalThis.charUsageDomain (📚 キャラを選ぶ画面の並び — 2026-12-05)
 import '../js/domain/attackCheck.js';     // globalThis.attackCheckDomain (✅ 凸報告の確認 — ブロック制 ③-f 2026-10-18)
 import '../js/domain/resultIntake.js';    // globalThis.resultIntakeDomain (📥 結果の取り込み — ブロック制 段階 4 2026-10-23)
 import '../js/domain/clientGate.js';      // globalThis.clientGateDomain (互換ゲート — L2 ⑦)
@@ -4878,6 +4879,81 @@ console.log('\nmemberStatusDomain:');
         // 理由の書き方を変えて (key を先頭以外に・ダブルクォート) 読み取りが取りこぼしたら落とす = reasons.push の数と読み取れた key の数が同じ (Codex 再確認の留意点)
         assert.equal((msrc.match(/reasons\.push\(/g) || []).length, [...msrc.matchAll(/reasons\.push\(\{\s*key: '([A-Za-z]+)'/g)].length, 'reasons.push の書き方が変わって key を読み取れていない (並びの段の突き合わせが効かない)');
         assert.deepEqual([...dom.SORT_KEYS].sort(), made, `並びの段 (SORT_KEYS) と buildRows の理由がずれている: 段 ${[...dom.SORT_KEYS].sort().join(',')} / 理由 ${made.join(',')}`);
+    });
+    test('📚 キャラを選ぶ画面の並び (charUsageDomain・2026-12-05 ふるり「B1B2 は属性に限らず使用率で上に・人気キャラは属性に限らず上位に」): B1・B2・BΛ は全属性 / B3 と未設定はその属性 → 全属性 / 今回の模擬 + 直近 3 回の凸', () => {
+        const cu = globalThis.charUsageDomain;
+        assert.ok(cu && typeof cu.count === 'function' && typeof cu.sort === 'function', 'charUsageDomain が読めない');
+        const subs = [
+            { attribute: 'fire', characters: ['支援A', '火力F', '支援A'] },   // 1 提出で同じキャラは 1 回
+            { attribute: 'water', characters: ['支援A', '火力W'] },
+            { attribute: 'water', characters: ['支援B', '火力W', null] },
+            { attribute: null, characters: ['x'] },                           // 属性の無い行は数えない
+        ];
+        const hist = [
+            { season_id: 50, attribute: 'water', characters: ['p/支援B', 'p/火力W'] },
+            { season_id: 49, attribute: 'fire', characters: ['p/火力F', 'p/?'] },       // 解決できないキャラは数えない (ほかは数える)
+            { season_id: 48, attribute: 'wind', characters: ['p/支援B'] },
+            { season_id: 47, attribute: 'fire', characters: ['p/支援B', 'p/火力F'] },    // 4 回前のレイド → 数えない
+        ];
+        const u = cu.count({ subs, hist, resolveSub: c => c, resolveHist: c => (c === 'p/?' ? null : c.replace('p/', '')) });
+        assert.deepEqual(u.seasons, [50, 49, 48], '直近 3 回 (凸のあるシーズンの新しい順) でない');
+        assert.equal(u.subs, 3); assert.equal(u.attacks, 3);
+        assert.deepEqual(['支援A', '支援B', '火力F', '火力W'].map(n => u.all.get(n)), [2, 3, 2, 3], '全属性の数');
+        assert.deepEqual([...u.all.keys()].sort(), ['支援A', '支援B', '火力F', '火力W'].sort(), '解決できないキャラ・属性の無い行のキャラまで数えた');
+        assert.deepEqual(['支援A', '火力F', '支援B'].map(n => u.byAttr.get('fire').get(n) || 0), [1, 2, 0], 'その属性の数 (4 回前の凸を数えた?)');
+        // 灼熱の画面: 支援は全属性 (支援B 3 > 支援A 2)・火力はその属性 (火力F 灼熱 2 > 火力W 灼熱 0)。同じ数なら 2 つ目の数 (火力F 全 2 > 支援A 灼熱 1) → 名前
+        const chars = [{ n: '火力W', b: 'B3' }, { n: '支援A', b: 'B1' }, { n: '火力F', b: 'B3' }, { n: '支援B', b: 'B2' }, { n: '未', b: null }, { n: 'あ火力', b: 'B3' }];
+        assert.deepEqual(cu.sort(chars, { usage: u, attr: 'fire', nameOf: c => c.n, burstOf: c => c.b }).map(c => c.n), ['支援B', '火力F', '支援A', '火力W', 'あ火力', '未']);
+        assert.deepEqual(chars.map(c => c.n), ['火力W', '支援A', '火力F', '支援B', '未', 'あ火力'], '元の配列を並べ替えた');
+        // BΛ は支援 (全属性)・B3 は全属性で多くてもその属性で 0 なら下
+        assert.equal(cu.keyFor(u, 'fire', '支援B', 'BΛ').primary, 3); assert.equal(cu.keyFor(u, 'fire', '火力W', 'B3').primary, 0);
+        assert.deepEqual(cu.keyFor(u, 'fire', '火力F', 'B3'), { primary: 2, secondary: 2, here: 2, all: 2, support: false });
+        assert.deepEqual(cu.keyFor(null, 'fire', '火力F', 'B3'), { primary: 0, secondary: 0, here: 0, all: 0, support: false }, '材料が無いと落ちる');
+        assert.deepEqual(cu.count({ hist, recent: 0 }).seasons, [], 'recent 0 で凸を数えた');
+        assert.equal(cu.RECENT, 3, '直近の回数がふるりの決定 (3 回) と違う');
+    });
+    test('★ 📚 配線: キャラを選ぶ画面 — 並びは charUsageDomain (材料は 📚 人気編成と同じ・入れ替わったときだけ数え直す) / いまのキャラ (マスタにある名前) を検索欄に入れない (2026-12-05)', () => {
+        const html = _fs2b.readFileSync(new URL('../index.html', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+        assert.ok(html.includes('<script defer src="./js/domain/charUsage.js"></script>'), 'charUsage.js を読み込んでいない');
+        assert.ok(!html.includes('_charUsageFor'), '前の数え方 (今回の模擬のその属性だけ) が残っている');
+        const memo = html.match(/function _charUsageAll\(\) \{[\s\S]*?\n        \}\n/)?.[0] || '';
+        assert.ok(/const subs = _teamSubsCache \|\| \[\], hist = _teamHistCache \|\| \[\];/.test(memo) && /_charUsageMemo\.subs === subs && _charUsageMemo\.hist === hist/.test(memo), '材料 (今回の模擬・過去の凸) / 数え直す条件');
+        assert.ok(/resolveHist: \(c\) => resolveNikkeChar\(c\)\?\.canonical \|\| null/.test(memo), '凸の画像パスを 📚 人気編成と同じ解決にしていない');
+        const list = html.match(/function renderIconPickerList\(\) \{[\s\S]*?\n        \}\n/)?.[0] || '';
+        assert.ok(/pool = cu\.sort\(pool, \{ usage, attr: _iconPickerAttr, nameOf: c => c\.canonical_name, burstOf: c => c\.burst \|\| null \}\);/.test(list), '並びを charUsageDomain に任せていない');
+        assert.ok(/const k = cu\.keyFor\(usage, _iconPickerAttr, c\.canonical_name, c\.burst\);/.test(list), '数の札が並びと同じ数でない');
+        // 実行: いまのキャラ (マスタにある) は検索欄に入れず「いま: ○○」/ マスタに無い名前 (読み取りの生の文字) は入れる
+        const src = html.match(/        function openIconPicker\(initialSearch, callback, title = '📚 アイコンを選択', opts = \{\}\) \{[\s\S]*?\n        \}\n/)?.[0] || '';
+        assert.ok(src, 'openIconPicker を切り出せない');
+        const run = (initial) => {
+            const els = {}; const el = (id) => (els[id] ||= { value: '', textContent: '', classList: { add() {}, contains: () => false } });
+            const ctx = `let _iconPickerCallback = null, _iconPickerAttr = null, _iconPickerExpanded = {}, _iconPickerBurst = '', _iconPickerHint = '';\n`;
+            const g = new Function('document', '_nikkeCharsByName', 'renderIconPickerList', '_ensureIconPickerDelegation', '_loadTeamSubs', '_teamSubsCache',
+                ctx + src + "\nreturn (a) => { openIconPicker(a, () => {}, 't', { attr: 'fire' }); return { search: document.getElementById('iconPickerSearch').value, label: document.getElementById('iconPickerNewLabel').textContent, hint: _iconPickerHint }; };");
+            return g({ getElementById: el }, new Map([['紅蓮', {}]]), () => {}, () => {}, async () => [], [])(initial);
+        };
+        const known = run('紅蓮');
+        assert.equal(known.search, '', 'いまのキャラの名前が検索欄に入った (消さないと選び直せない: ふるり 12/5)');
+        assert.ok(/いま: 紅蓮/.test(known.hint), 'いまのキャラを言っていない');
+        const raw = run('ぐれん?');
+        assert.equal(raw.search, 'ぐれん?', 'マスタに無い名前 (読み取りの生の文字) を検索に入れていない');
+        assert.ok(/「ぐれん\?」を新規登録/.test(raw.label) && raw.hint === '', 'マスタに無い名前の新規登録の文 / 余計な説明');
+        assert.equal(run('').search, '');
+    });
+    test('★ 🗑 配線: 模擬を消す (2026-12-05) — 入口は 手で入力のシート (登録済みを開いたときだけ) と まとめて入力の登録済みの編成・消すのは _deleteMockFor だけ・活動ログに「模擬 削除」', () => {
+        const html = _fs2b.readFileSync(new URL('../index.html', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+        assert.ok(/<button type="button" id="myDmgPreviewDeleteBtn" class="mk-del-btn" style="display:none;" onclick="handleMyDmgPreviewDelete\(\)">🗑 この模擬を消す<\/button>/.test(html), 'シートに 🗑 この模擬を消す が無い');
+        const open = html.match(/function openMyDmgPreviewModal\(\) \{[\s\S]*?\n        \}\n/)?.[0] || '';
+        assert.ok(/delBtn\.style\.display = \(d\.forPlayer && d\.orig\) \? '' : 'none';/.test(open), '登録済みを開いたときだけ出す、になっていない');
+        const man = html.match(/function _opsMockManual\(playerId, attr, slot\) \{[\s\S]*?\n        \}\n/)?.[0] || '';
+        assert.ok(/orig: cur \? \{ attr: a, slot: Number\(cur\.slot\), damageB: Number\(cur\.dmgB\) \|\| 0, team \} : null,/.test(man), '開いた編成 (消す対象と照合の中身) を控えていない / 空のマスの ＋ でも消せる');
+        assert.equal((html.match(/window\.supabaseDeletePlayerDamageSlot\(/g) || []).length, 1, '模擬を消す呼び出しが _deleteMockFor 以外にもある (消す経路を増やさない)');
+        const del = html.match(/async function _deleteMockFor\(playerId, attr, slot, shown = \{\}\) \{[\s\S]*?\n        \}\n/)?.[0] || '';
+        assert.ok(/window\.supabaseDeletePlayerDamageSlot\(pid, attr, s\)/.test(del), '_deleteMockFor が消していない');
+        assert.ok(/danger: true/.test(del) && /const again = await readNow\(\);/.test(del), '確認が赤でない / 答えのあとに読み直していない (アプリの確認はページを止めない)');
+        assert.ok(/mock_delete:  \{ label: '模擬 削除'/.test(html) && /types: \['mock_submit', 'mock_exclude', 'mock_delete'\]/.test(html), '活動ログの種類・絞り込みに「模擬 削除」が無い');
+        const client = _fs2b.readFileSync(new URL('../js/supabase-client.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+        assert.ok(/window\.supabaseLoadPlayerDamagesChecked = async function \(playerId\) \{\n    return await _loadPlayerDamagesRaw\(playerId\);\n\};/.test(client), '読めたかどうかも返す読み出しが無い (読めないのを「もう無い」と取り違える)');
     });
     test('summarize / sortRows / nudgeMessage', () => {
         const players = [

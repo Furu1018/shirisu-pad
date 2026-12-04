@@ -848,6 +848,11 @@ async function _loadPlayerDamagesRaw(playerId) {
 window.supabaseLoadPlayerDamages = async function (playerId) {
     return (await _loadPlayerDamagesRaw(playerId)).rows;
 };
+// 読めたかどうかも返す版 { ok, rows } — 🗑 模擬を消す (2026-12-05) が「読めなかった」と「その枠が無い」を分けるため
+//   (supabaseLoadPlayerDamages は読めなくても [] を返すので、消す前の照合に使うと「もう無い」と取り違える)
+window.supabaseLoadPlayerDamagesChecked = async function (playerId) {
+    return await _loadPlayerDamagesRaw(playerId);
+};
 
 // 模擬の編成スロット上限 (supabase/32 で DB の CHECK も 1|2)。
 // ★ 32 未適用の環境には slot=3 の行が残りうる。読み取り時にここで切り落として
@@ -1106,7 +1111,7 @@ window.supabaseDeleteMockLevel = async function (playerId, attribute, slot, leve
     return { deletedRow: false, levels };
 };
 
-// 2編成目の削除 (slot=2 の行のみ)
+// 模擬 1 枠 (人・属性・編成) の行を消す。運営の 🗑 模擬を消す (index.html の _deleteMockFor・2026-12-05) と レベル別測定の最後の 1 件の削除 が使う
 window.supabaseDeletePlayerDamageSlot = async function (playerId, attribute, slot) {
     const { error } = await supabase
         .from('player_damages')
