@@ -1,0 +1,1246 @@
+{
+  "players": [
+    {
+      "player": "めいでんさん",
+      "totalDamage": 366926000000,
+      "attackCount": 3,
+      "syncLevel": 1066,
+      "attacks": [
+        {
+          "bossType": "Vモダニア",
+          "bossCode": "A.N.M.I.",
+          "difficulty": "HARD",
+          "level": 3,
+          "damage": 156850592464,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/6b4d460e31b7377506c37eb31fe1cefc.webp",
+            "./character-images/866dd4f535bab41a136438dc0aae9b33.webp",
+            "./character-images/2020306990ac4f6696c4674b536dca49.webp",
+            "./character-images/830d9d8541fce0c485950e38050b1c6d.webp",
+            "./character-images/fc0882189da1463e533d328cee8d5a92.webp"
+          ]
+        },
+        {
+          "bossType": "IIIマザーホエール",
+          "bossCode": "Z.E.U.S.",
+          "difficulty": "HARD",
+          "level": 1,
+          "damage": 110219475580,
+          "isKill": true,
+          "damageColor": "rgb(160, 33, 33)",
+          "characters": [
+            "./character-images/4423c2ab8b4f037521d5710cfcbe52de.webp",
+            "./character-images/8af2ca57a2237ea175a791338607c215.webp",
+            "./character-images/171c4160829049f2604cde5036b79801.webp",
+            "./character-images/9a54283cdd0c15a9b554810488563775.webp",
+            "./character-images/1335f36c55dbb22eb0975d407e8ca1a6.webp"
+          ]
+        },
+        {
+          "bossType": "IIヘビーメタル",
+          "bossCode": "H.S.T.A.",
+          "difficulty": "HARD",
+          "level": 1,
+          "damage": 99856279200,
+          "isKill": true,
+          "damageColor": "rgb(160, 33, 33)",
+          "characters": [
+            "./character-images/1535016705a53ae769ac8b37c6b2dd51.webp",
+            "./character-images/b9fec0034b307567e3d64dd978ccc600.webp",
+            "./character-images/412477ea935f5aa492efc63fe3e2bb07.webp",
+            "./character-images/8eb1e9dd804ca8ac6788859d45a21432.webp",
+            "./character-images/461b597b997e9b787bbb1a9e5089d62f.webp"
+          ]
+        }
+      ]
+    },
+    {
+      "player": "イオ",
+      "totalDamage": 293329000000,
+      "attackCount": 3,
+      "syncLevel": 921,
+      "attacks": [
+        {
+          "bossType": "Vモダニア",
+          "bossCode": "A.N.M.I.",
+          "difficulty": "HARD",
+          "level": 3,
+          "damage": 111862758303,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/866dd4f535bab41a136438dc0aae9b33.webp",
+            "./character-images/f5ce0f0aa4328238613af76c6de49a84.webp",
+            "./character-images/2020306990ac4f6696c4674b536dca49.webp",
+            "./character-images/830d9d8541fce0c485950e38050b1c6d.webp",
+            "./character-images/ec51dcc7846a88299df91a31ac5c41c2.webp"
+          ]
+        },
+        {
+          "bossType": "IIヘビーメタル",
+          "bossCode": "H.S.T.A.",
+          "difficulty": "HARD",
+          "level": 3,
+          "damage": 90005593938,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/1be4ad890858ba5bb544affbf6a51dfc.webp",
+            "./character-images/e3532447b3ca028770c2a5ee149e746e.webp",
+            "./character-images/627884de8e4628efd7dbcb7a9e4ecf53.webp",
+            "./character-images/befa427f703047af533d820a2cc42161.webp",
+            "./character-images/7834f83cc5e968ef22c7d96d3ff9e5a7.webp"
+          ]
+        },
+        {
+          "bossType": "IIIマザーホエール",
+          "bossCode": "Z.E.U.S.",
+          "difficulty": "HARD",
+          "level": 2,
+          "damage": 91460823188,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/171c4160829049f2604cde5036b79801.webp",
+            "./character-images/1335f36c55dbb22eb0975d407e8ca1a6.webp",
+            "./character-images/9a54283cdd0c15a9b554810488563775.webp",
+            "./character-images/f8c6e8785196351c009e61dbba27645d.webp",
+            "./character-images/6fe1b0c6425c0bae6413c1e15718b1ba.webp"
+          ]
+        }
+      ]
+    },
+    {
+      "player": "たたっぴ",
+      "totalDamage": 197818000000,
+      "attackCount": 3,
+      "syncLevel": 843,
+      "attacks": [
+        {
+          "bossType": "IVリビルドスプーキー",
+          "bossCode": "D.M.T.R.",
+          "difficulty": "HARD",
+          "level": 1,
+          "damage": 53867192239,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/6e3b8dbfd367f6b1c0977866c27cd40b.webp",
+            "./character-images/6045c557bca29bcd35a65c8c99745ff0.webp",
+            "./character-images/2b99cf6d141638788d640b64cb84bf66.webp",
+            "./character-images/e3532447b3ca028770c2a5ee149e746e.webp",
+            "./character-images/03d1fd97b534b7adbcc378694be6e25e.webp"
+          ]
+        },
+        {
+          "bossType": "Vモダニア",
+          "bossCode": "A.N.M.I.",
+          "difficulty": "HARD",
+          "level": 1,
+          "damage": 59804209394,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/6b4d460e31b7377506c37eb31fe1cefc.webp",
+            "./character-images/d2c988a262dd44579c299337d5658c40.webp",
+            "./character-images/866dd4f535bab41a136438dc0aae9b33.webp",
+            "./character-images/830d9d8541fce0c485950e38050b1c6d.webp",
+            "./character-images/ec51dcc7846a88299df91a31ac5c41c2.webp"
+          ]
+        },
+        {
+          "bossType": "Iシニスター",
+          "bossCode": "P.S.I.D.",
+          "difficulty": "HARD",
+          "level": 1,
+          "damage": 84146272517,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/70fb299487aa9bb61a844a4b68e96d89.webp",
+            "./character-images/3870984ac10047733bc6b57502f3378c.webp",
+            "./character-images/9163759961bd6052bca348f719138ebe.webp",
+            "./character-images/04a73cd1bfa43f3a1078564107ad8336.webp",
+            "./character-images/2020306990ac4f6696c4674b536dca49.webp"
+          ]
+        }
+      ]
+    },
+    {
+      "player": "なべりうす",
+      "totalDamage": 169927000000,
+      "attackCount": 3,
+      "syncLevel": 831,
+      "attacks": [
+        {
+          "bossType": "IIIマザーホエール",
+          "bossCode": "Z.E.U.S.",
+          "difficulty": "HARD",
+          "level": 3,
+          "damage": 53150357062,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/9a54283cdd0c15a9b554810488563775.webp",
+            "./character-images/04a73cd1bfa43f3a1078564107ad8336.webp",
+            "./character-images/891bcbffffc5feae8545935ca6e6a4ea.webp",
+            "./character-images/f8c6e8785196351c009e61dbba27645d.webp",
+            "./character-images/ce3b833cd35960c9bf06fce4351e8812.webp"
+          ]
+        },
+        {
+          "bossType": "Iシニスター",
+          "bossCode": "P.S.I.D.",
+          "difficulty": "HARD",
+          "level": 3,
+          "damage": 60848829667,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/cfc1f77baa6c70c165d42601357899cd.webp",
+            "./character-images/31caa32129469999a8c011eba7fc1bac.webp",
+            "./character-images/70fb299487aa9bb61a844a4b68e96d89.webp",
+            "./character-images/86a69907ae0feeb218eb98d10eb9a131.webp",
+            "./character-images/c4ba87906faff8cfc78af5ba6429e5be.webp"
+          ]
+        },
+        {
+          "bossType": "IIヘビーメタル",
+          "bossCode": "H.S.T.A.",
+          "difficulty": "HARD",
+          "level": 3,
+          "damage": 55927891154,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/4d82ca28d037c4aefecea57f554654aa.webp",
+            "./character-images/e3532447b3ca028770c2a5ee149e746e.webp",
+            "./character-images/627884de8e4628efd7dbcb7a9e4ecf53.webp",
+            "./character-images/b901c8f631bb2bfc2f59022ab3c785ce.webp",
+            "./character-images/7834f83cc5e968ef22c7d96d3ff9e5a7.webp"
+          ]
+        }
+      ]
+    },
+    {
+      "player": "DRアルカード",
+      "totalDamage": 162577000000,
+      "attackCount": 3,
+      "syncLevel": 870,
+      "attacks": [
+        {
+          "bossType": "Vモダニア",
+          "bossCode": "A.N.M.I.",
+          "difficulty": "HARD",
+          "level": 3,
+          "damage": 50295101650,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/1be4ad890858ba5bb544affbf6a51dfc.webp",
+            "./character-images/830d9d8541fce0c485950e38050b1c6d.webp",
+            "./character-images/866dd4f535bab41a136438dc0aae9b33.webp",
+            "./character-images/6b4d460e31b7377506c37eb31fe1cefc.webp",
+            "./character-images/ec51dcc7846a88299df91a31ac5c41c2.webp"
+          ]
+        },
+        {
+          "bossType": "IIIマザーホエール",
+          "bossCode": "Z.E.U.S.",
+          "difficulty": "HARD",
+          "level": 3,
+          "damage": 50943405090,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/1335f36c55dbb22eb0975d407e8ca1a6.webp",
+            "./character-images/29158a7c5723af1fd145f7abba06fcbf.webp",
+            "./character-images/22358e5b13dda043a42cca169356c875.webp",
+            "./character-images/68aa881ffdc137d2a50da839eaa1adb6.webp",
+            "./character-images/8af2ca57a2237ea175a791338607c215.webp"
+          ]
+        },
+        {
+          "bossType": "IIIマザーホエール",
+          "bossCode": "Z.E.U.S.",
+          "difficulty": "HARD",
+          "level": 3,
+          "damage": 61338818644,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/171c4160829049f2604cde5036b79801.webp",
+            "./character-images/e608505f9845306292e4740c0aeec76b.webp",
+            "./character-images/e641c325ff3f6d6fb159fea2eb0a26f7.webp",
+            "./character-images/9a54283cdd0c15a9b554810488563775.webp",
+            "./character-images/6fe1b0c6425c0bae6413c1e15718b1ba.webp"
+          ]
+        }
+      ]
+    },
+    {
+      "player": "あるる",
+      "totalDamage": 150722000000,
+      "attackCount": 3,
+      "syncLevel": 801,
+      "attacks": [
+        {
+          "bossType": "IIIマザーホエール",
+          "bossCode": "Z.E.U.S.",
+          "difficulty": "HARD",
+          "level": 3,
+          "damage": 42459396841,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/1335f36c55dbb22eb0975d407e8ca1a6.webp",
+            "./character-images/9a54283cdd0c15a9b554810488563775.webp",
+            "./character-images/3bbd011af06a42c324f937d5d931b4d2.webp",
+            "./character-images/f8c6e8785196351c009e61dbba27645d.webp",
+            "./character-images/ce3b833cd35960c9bf06fce4351e8812.webp"
+          ]
+        },
+        {
+          "bossType": "IIヘビーメタル",
+          "bossCode": "H.S.T.A.",
+          "difficulty": "HARD",
+          "level": 3,
+          "damage": 50663869257,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/4d82ca28d037c4aefecea57f554654aa.webp",
+            "./character-images/e3532447b3ca028770c2a5ee149e746e.webp",
+            "./character-images/412477ea935f5aa492efc63fe3e2bb07.webp",
+            "./character-images/8eb1e9dd804ca8ac6788859d45a21432.webp",
+            "./character-images/f89d910cb50b1f5bf6b4d294101d8953.webp"
+          ]
+        },
+        {
+          "bossType": "Iシニスター",
+          "bossCode": "P.S.I.D.",
+          "difficulty": "HARD",
+          "level": 3,
+          "damage": 57598390455,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/2020306990ac4f6696c4674b536dca49.webp",
+            "./character-images/5f76389365be5d347e370208f73929bc.webp",
+            "./character-images/c4ba87906faff8cfc78af5ba6429e5be.webp",
+            "./character-images/59035ecc65d2e661f612d9eea23dbe07.webp",
+            "./character-images/31caa32129469999a8c011eba7fc1bac.webp"
+          ]
+        }
+      ]
+    },
+    {
+      "player": "こーへい",
+      "totalDamage": 139958000000,
+      "attackCount": 3,
+      "syncLevel": 807,
+      "attacks": [
+        {
+          "bossType": "IIIマザーホエール",
+          "bossCode": "Z.E.U.S.",
+          "difficulty": "HARD",
+          "level": 2,
+          "damage": 41349464638,
+          "isKill": true,
+          "damageColor": "rgb(160, 33, 33)",
+          "characters": [
+            "./character-images/04a73cd1bfa43f3a1078564107ad8336.webp",
+            "./character-images/2b99cf6d141638788d640b64cb84bf66.webp",
+            "./character-images/d2c988a262dd44579c299337d5658c40.webp",
+            "./character-images/9a54283cdd0c15a9b554810488563775.webp",
+            "./character-images/ce3b833cd35960c9bf06fce4351e8812.webp"
+          ]
+        },
+        {
+          "bossType": "Vモダニア",
+          "bossCode": "A.N.M.I.",
+          "difficulty": "HARD",
+          "level": 2,
+          "damage": 62139229574,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/cfc1f77baa6c70c165d42601357899cd.webp",
+            "./character-images/830d9d8541fce0c485950e38050b1c6d.webp",
+            "./character-images/f5ce0f0aa4328238613af76c6de49a84.webp",
+            "./character-images/866dd4f535bab41a136438dc0aae9b33.webp",
+            "./character-images/ec51dcc7846a88299df91a31ac5c41c2.webp"
+          ]
+        },
+        {
+          "bossType": "Iシニスター",
+          "bossCode": "P.S.I.D.",
+          "difficulty": "HARD",
+          "level": 2,
+          "damage": 36469027309,
+          "isKill": true,
+          "damageColor": "rgb(160, 33, 33)",
+          "characters": [
+            "./character-images/1be4ad890858ba5bb544affbf6a51dfc.webp",
+            "./character-images/c4ba87906faff8cfc78af5ba6429e5be.webp",
+            "./character-images/70fb299487aa9bb61a844a4b68e96d89.webp",
+            "./character-images/b2e4f8b7dd434f5914965b8388fe2395.webp",
+            "./character-images/31caa32129469999a8c011eba7fc1bac.webp"
+          ]
+        }
+      ]
+    },
+    {
+      "player": "ぶくぶく茶釜",
+      "totalDamage": 136602000000,
+      "attackCount": 3,
+      "syncLevel": 815,
+      "attacks": [
+        {
+          "bossType": "IIIマザーホエール",
+          "bossCode": "Z.E.U.S.",
+          "difficulty": "HARD",
+          "level": 3,
+          "damage": 38330654923,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/1335f36c55dbb22eb0975d407e8ca1a6.webp",
+            "./character-images/1535016705a53ae769ac8b37c6b2dd51.webp",
+            "./character-images/9a54283cdd0c15a9b554810488563775.webp",
+            "./character-images/82830231c70562b5e080bb3d04c6d67c.webp",
+            "./character-images/ce3b833cd35960c9bf06fce4351e8812.webp"
+          ]
+        },
+        {
+          "bossType": "IVリビルドスプーキー",
+          "bossCode": "D.M.T.R.",
+          "difficulty": "HARD",
+          "level": 3,
+          "damage": 55459906261,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/dab693df5b0baaf29b8f2a1b254c7679.webp",
+            "./character-images/e3532447b3ca028770c2a5ee149e746e.webp",
+            "./character-images/29158a7c5723af1fd145f7abba06fcbf.webp",
+            "./character-images/6045c557bca29bcd35a65c8c99745ff0.webp",
+            "./character-images/03d1fd97b534b7adbcc378694be6e25e.webp"
+          ]
+        },
+        {
+          "bossType": "IIヘビーメタル",
+          "bossCode": "H.S.T.A.",
+          "difficulty": "HARD",
+          "level": 3,
+          "damage": 42811543425,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/63d53b92567aba6aeb1368a2c6c5e420.webp",
+            "./character-images/627884de8e4628efd7dbcb7a9e4ecf53.webp",
+            "./character-images/891bcbffffc5feae8545935ca6e6a4ea.webp",
+            "./character-images/f89d910cb50b1f5bf6b4d294101d8953.webp",
+            "./character-images/7834f83cc5e968ef22c7d96d3ff9e5a7.webp"
+          ]
+        }
+      ]
+    },
+    {
+      "player": "あるちゃ",
+      "totalDamage": 127298000000,
+      "attackCount": 3,
+      "syncLevel": 818,
+      "attacks": [
+        {
+          "bossType": "IIヘビーメタル",
+          "bossCode": "H.S.T.A.",
+          "difficulty": "HARD",
+          "level": 2,
+          "damage": 29897298441,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/c4ba87906faff8cfc78af5ba6429e5be.webp",
+            "./character-images/31caa32129469999a8c011eba7fc1bac.webp",
+            "./character-images/412477ea935f5aa492efc63fe3e2bb07.webp",
+            "./character-images/8eb1e9dd804ca8ac6788859d45a21432.webp",
+            "./character-images/1535016705a53ae769ac8b37c6b2dd51.webp"
+          ]
+        },
+        {
+          "bossType": "Vモダニア",
+          "bossCode": "A.N.M.I.",
+          "difficulty": "HARD",
+          "level": 2,
+          "damage": 60596606833,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/2020306990ac4f6696c4674b536dca49.webp",
+            "./character-images/6b4d460e31b7377506c37eb31fe1cefc.webp",
+            "./character-images/866dd4f535bab41a136438dc0aae9b33.webp",
+            "./character-images/830d9d8541fce0c485950e38050b1c6d.webp",
+            "./character-images/3d7915bccbc8fcad36e7b605d4861948.webp"
+          ]
+        },
+        {
+          "bossType": "IVリビルドスプーキー",
+          "bossCode": "D.M.T.R.",
+          "difficulty": "HARD",
+          "level": 2,
+          "damage": 36803994447,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/f078b4261519b0d1f598b6c1e943469a.webp",
+            "./character-images/c506579ca1253ccc24bfc464869085cc.webp",
+            "./character-images/dab693df5b0baaf29b8f2a1b254c7679.webp",
+            "./character-images/03d1fd97b534b7adbcc378694be6e25e.webp",
+            "./character-images/891bcbffffc5feae8545935ca6e6a4ea.webp"
+          ]
+        }
+      ]
+    },
+    {
+      "player": "ゆき",
+      "totalDamage": 124017000000,
+      "attackCount": 3,
+      "syncLevel": 834,
+      "attacks": [
+        {
+          "bossType": "Iシニスター",
+          "bossCode": "P.S.I.D.",
+          "difficulty": "HARD",
+          "level": 1,
+          "damage": 15710006683,
+          "isKill": true,
+          "damageColor": "rgb(160, 33, 33)",
+          "characters": [
+            "./character-images/2020306990ac4f6696c4674b536dca49.webp",
+            "./character-images/2bb069ba8678aa438f728fdb3c73ac1f.webp",
+            "./character-images/70fb299487aa9bb61a844a4b68e96d89.webp",
+            "./character-images/b2e4f8b7dd434f5914965b8388fe2395.webp",
+            "./character-images/ce3b833cd35960c9bf06fce4351e8812.webp"
+          ]
+        },
+        {
+          "bossType": "IVリビルドスプーキー",
+          "bossCode": "D.M.T.R.",
+          "difficulty": "HARD",
+          "level": 1,
+          "damage": 45989086961,
+          "isKill": true,
+          "damageColor": "rgb(160, 33, 33)",
+          "characters": [
+            "./character-images/171c4160829049f2604cde5036b79801.webp",
+            "./character-images/f078b4261519b0d1f598b6c1e943469a.webp",
+            "./character-images/dab693df5b0baaf29b8f2a1b254c7679.webp",
+            "./character-images/c506579ca1253ccc24bfc464869085cc.webp",
+            "./character-images/03d1fd97b534b7adbcc378694be6e25e.webp"
+          ]
+        },
+        {
+          "bossType": "Vモダニア",
+          "bossCode": "A.N.M.I.",
+          "difficulty": "HARD",
+          "level": 1,
+          "damage": 62318343330,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/f8c6e8785196351c009e61dbba27645d.webp",
+            "./character-images/830d9d8541fce0c485950e38050b1c6d.webp",
+            "./character-images/866dd4f535bab41a136438dc0aae9b33.webp",
+            "./character-images/6b4d460e31b7377506c37eb31fe1cefc.webp",
+            "./character-images/ec51dcc7846a88299df91a31ac5c41c2.webp"
+          ]
+        }
+      ]
+    },
+    {
+      "player": "フブキ",
+      "totalDamage": 119969000000,
+      "attackCount": 3,
+      "syncLevel": 782,
+      "attacks": [
+        {
+          "bossType": "IIヘビーメタル",
+          "bossCode": "H.S.T.A.",
+          "difficulty": "HARD",
+          "level": 2,
+          "damage": 40134794209,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/f078b4261519b0d1f598b6c1e943469a.webp",
+            "./character-images/171c4160829049f2604cde5036b79801.webp",
+            "./character-images/627884de8e4628efd7dbcb7a9e4ecf53.webp",
+            "./character-images/8eb1e9dd804ca8ac6788859d45a21432.webp",
+            "./character-images/8af2ca57a2237ea175a791338607c215.webp"
+          ]
+        },
+        {
+          "bossType": "Iシニスター",
+          "bossCode": "P.S.I.D.",
+          "difficulty": "HARD",
+          "level": 2,
+          "damage": 51114925783,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/2bb069ba8678aa438f728fdb3c73ac1f.webp",
+            "./character-images/2020306990ac4f6696c4674b536dca49.webp",
+            "./character-images/5f76389365be5d347e370208f73929bc.webp",
+            "./character-images/59035ecc65d2e661f612d9eea23dbe07.webp",
+            "./character-images/ce3b833cd35960c9bf06fce4351e8812.webp"
+          ]
+        },
+        {
+          "bossType": "Vモダニア",
+          "bossCode": "A.N.M.I.",
+          "difficulty": "HARD",
+          "level": 1,
+          "damage": 28719260876,
+          "isKill": true,
+          "damageColor": "rgb(160, 33, 33)",
+          "characters": [
+            "./character-images/830d9d8541fce0c485950e38050b1c6d.webp",
+            "./character-images/1be4ad890858ba5bb544affbf6a51dfc.webp",
+            "./character-images/6b4d460e31b7377506c37eb31fe1cefc.webp",
+            "./character-images/866dd4f535bab41a136438dc0aae9b33.webp",
+            "./character-images/fc0882189da1463e533d328cee8d5a92.webp"
+          ]
+        }
+      ]
+    },
+    {
+      "player": "ニッサ",
+      "totalDamage": 111675000000,
+      "attackCount": 3,
+      "syncLevel": 807,
+      "attacks": [
+        {
+          "bossType": "Iシニスター",
+          "bossCode": "P.S.I.D.",
+          "difficulty": "HARD",
+          "level": 3,
+          "damage": 30835458840,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/59035ecc65d2e661f612d9eea23dbe07.webp",
+            "./character-images/70fb299487aa9bb61a844a4b68e96d89.webp",
+            "./character-images/1be4ad890858ba5bb544affbf6a51dfc.webp",
+            "./character-images/4844e4d5e35257607e7dfb58f7a666a9.webp",
+            "./character-images/9163759961bd6052bca348f719138ebe.webp"
+          ]
+        },
+        {
+          "bossType": "IVリビルドスプーキー",
+          "bossCode": "D.M.T.R.",
+          "difficulty": "HARD",
+          "level": 3,
+          "damage": 43246089470,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/e3532447b3ca028770c2a5ee149e746e.webp",
+            "./character-images/c506579ca1253ccc24bfc464869085cc.webp",
+            "./character-images/171c4160829049f2604cde5036b79801.webp",
+            "./character-images/6e3b8dbfd367f6b1c0977866c27cd40b.webp",
+            "./character-images/5b580b27ba41b9e03998860ce5e994ea.webp"
+          ]
+        },
+        {
+          "bossType": "IIIマザーホエール",
+          "bossCode": "Z.E.U.S.",
+          "difficulty": "HARD",
+          "level": 3,
+          "damage": 37593655535,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/2020306990ac4f6696c4674b536dca49.webp",
+            "./character-images/2bb069ba8678aa438f728fdb3c73ac1f.webp",
+            "./character-images/9a54283cdd0c15a9b554810488563775.webp",
+            "./character-images/82830231c70562b5e080bb3d04c6d67c.webp",
+            "./character-images/ce3b833cd35960c9bf06fce4351e8812.webp"
+          ]
+        }
+      ]
+    },
+    {
+      "player": "みに",
+      "totalDamage": 110769000000,
+      "attackCount": 3,
+      "syncLevel": 741,
+      "attacks": [
+        {
+          "bossType": "IIIマザーホエール",
+          "bossCode": "Z.E.U.S.",
+          "difficulty": "HARD",
+          "level": 3,
+          "damage": 30414718992,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/430fe2319b54b1569064001be1a93641.webp",
+            "./character-images/2bb069ba8678aa438f728fdb3c73ac1f.webp",
+            "./character-images/9a54283cdd0c15a9b554810488563775.webp",
+            "./character-images/f8c6e8785196351c009e61dbba27645d.webp",
+            "./character-images/ce3b833cd35960c9bf06fce4351e8812.webp"
+          ]
+        },
+        {
+          "bossType": "Iシニスター",
+          "bossCode": "P.S.I.D.",
+          "difficulty": "HARD",
+          "level": 3,
+          "damage": 41045255115,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/5f76389365be5d347e370208f73929bc.webp",
+            "./character-images/c4ba87906faff8cfc78af5ba6429e5be.webp",
+            "./character-images/29158a7c5723af1fd145f7abba06fcbf.webp",
+            "./character-images/b2e4f8b7dd434f5914965b8388fe2395.webp",
+            "./character-images/31caa32129469999a8c011eba7fc1bac.webp"
+          ]
+        },
+        {
+          "bossType": "IVリビルドスプーキー",
+          "bossCode": "D.M.T.R.",
+          "difficulty": "HARD",
+          "level": 3,
+          "damage": 39308677787,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/f078b4261519b0d1f598b6c1e943469a.webp",
+            "./character-images/6e3b8dbfd367f6b1c0977866c27cd40b.webp",
+            "./character-images/171c4160829049f2604cde5036b79801.webp",
+            "./character-images/c506579ca1253ccc24bfc464869085cc.webp",
+            "./character-images/03d1fd97b534b7adbcc378694be6e25e.webp"
+          ]
+        }
+      ]
+    },
+    {
+      "player": "銀狐リン",
+      "totalDamage": 106055000000,
+      "attackCount": 3,
+      "syncLevel": 811,
+      "attacks": [
+        {
+          "bossType": "IVリビルドスプーキー",
+          "bossCode": "D.M.T.R.",
+          "difficulty": "HARD",
+          "level": 3,
+          "damage": 32814814499,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/171c4160829049f2604cde5036b79801.webp",
+            "./character-images/7e1cbfb8069db9d9d89bfc85846dadb5.webp",
+            "./character-images/c506579ca1253ccc24bfc464869085cc.webp",
+            "./character-images/dab693df5b0baaf29b8f2a1b254c7679.webp",
+            "./character-images/6fe1b0c6425c0bae6413c1e15718b1ba.webp"
+          ]
+        },
+        {
+          "bossType": "IIヘビーメタル",
+          "bossCode": "H.S.T.A.",
+          "difficulty": "HARD",
+          "level": 3,
+          "damage": 36241335215,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/f8c6e8785196351c009e61dbba27645d.webp",
+            "./character-images/2bb069ba8678aa438f728fdb3c73ac1f.webp",
+            "./character-images/412477ea935f5aa492efc63fe3e2bb07.webp",
+            "./character-images/8af2ca57a2237ea175a791338607c215.webp",
+            "./character-images/8719439cdfadcf8b5748fcfc6079a00c.webp"
+          ]
+        },
+        {
+          "bossType": "Iシニスター",
+          "bossCode": "P.S.I.D.",
+          "difficulty": "HARD",
+          "level": 3,
+          "damage": 36998728231,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/2020306990ac4f6696c4674b536dca49.webp",
+            "./character-images/b9fec0034b307567e3d64dd978ccc600.webp",
+            "./character-images/5f76389365be5d347e370208f73929bc.webp",
+            "./character-images/b2e4f8b7dd434f5914965b8388fe2395.webp",
+            "./character-images/461b597b997e9b787bbb1a9e5089d62f.webp"
+          ]
+        }
+      ]
+    },
+    {
+      "player": "パン",
+      "totalDamage": 104511000000,
+      "attackCount": 3,
+      "syncLevel": 785,
+      "attacks": [
+        {
+          "bossType": "IVリビルドスプーキー",
+          "bossCode": "D.M.T.R.",
+          "difficulty": "HARD",
+          "level": 2,
+          "damage": 34498632452,
+          "isKill": true,
+          "damageColor": "rgb(160, 33, 33)",
+          "characters": [
+            "./character-images/e3532447b3ca028770c2a5ee149e746e.webp",
+            "./character-images/dab693df5b0baaf29b8f2a1b254c7679.webp",
+            "./character-images/171c4160829049f2604cde5036b79801.webp",
+            "./character-images/c506579ca1253ccc24bfc464869085cc.webp",
+            "./character-images/03d1fd97b534b7adbcc378694be6e25e.webp"
+          ]
+        },
+        {
+          "bossType": "IIIマザーホエール",
+          "bossCode": "Z.E.U.S.",
+          "difficulty": "HARD",
+          "level": 2,
+          "damage": 34411773622,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/2020306990ac4f6696c4674b536dca49.webp",
+            "./character-images/2bb069ba8678aa438f728fdb3c73ac1f.webp",
+            "./character-images/f8c6e8785196351c009e61dbba27645d.webp",
+            "./character-images/9a54283cdd0c15a9b554810488563775.webp",
+            "./character-images/8af2ca57a2237ea175a791338607c215.webp"
+          ]
+        },
+        {
+          "bossType": "IIヘビーメタル",
+          "bossCode": "H.S.T.A.",
+          "difficulty": "HARD",
+          "level": 2,
+          "damage": 35601083343,
+          "isKill": true,
+          "damageColor": "rgb(160, 33, 33)",
+          "characters": [
+            "./character-images/1be4ad890858ba5bb544affbf6a51dfc.webp",
+            "./character-images/c4ba87906faff8cfc78af5ba6429e5be.webp",
+            "./character-images/412477ea935f5aa492efc63fe3e2bb07.webp",
+            "./character-images/8eb1e9dd804ca8ac6788859d45a21432.webp",
+            "./character-images/31caa32129469999a8c011eba7fc1bac.webp"
+          ]
+        }
+      ]
+    },
+    {
+      "player": "にま",
+      "totalDamage": 103042000000,
+      "attackCount": 3,
+      "syncLevel": 765,
+      "attacks": [
+        {
+          "bossType": "IVリビルドスプーキー",
+          "bossCode": "D.M.T.R.",
+          "difficulty": "HARD",
+          "level": 2,
+          "damage": 39191876706,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/e3532447b3ca028770c2a5ee149e746e.webp",
+            "./character-images/6e3b8dbfd367f6b1c0977866c27cd40b.webp",
+            "./character-images/891bcbffffc5feae8545935ca6e6a4ea.webp",
+            "./character-images/c506579ca1253ccc24bfc464869085cc.webp",
+            "./character-images/3b11379893b3353f749778e76058184c.webp"
+          ]
+        },
+        {
+          "bossType": "IIIマザーホエール",
+          "bossCode": "Z.E.U.S.",
+          "difficulty": "HARD",
+          "level": 2,
+          "damage": 28045591671,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/04a73cd1bfa43f3a1078564107ad8336.webp",
+            "./character-images/4d82ca28d037c4aefecea57f554654aa.webp",
+            "./character-images/82830231c70562b5e080bb3d04c6d67c.webp",
+            "./character-images/9a54283cdd0c15a9b554810488563775.webp",
+            "./character-images/f89d910cb50b1f5bf6b4d294101d8953.webp"
+          ]
+        },
+        {
+          "bossType": "Iシニスター",
+          "bossCode": "P.S.I.D.",
+          "difficulty": "HARD",
+          "level": 2,
+          "damage": 35804100776,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/29158a7c5723af1fd145f7abba06fcbf.webp",
+            "./character-images/31caa32129469999a8c011eba7fc1bac.webp",
+            "./character-images/a318393ea9779b93263dcb5e09b5f8a6.webp",
+            "./character-images/5f76389365be5d347e370208f73929bc.webp",
+            "./character-images/c4ba87906faff8cfc78af5ba6429e5be.webp"
+          ]
+        }
+      ]
+    },
+    {
+      "player": "MIRIN",
+      "totalDamage": 98942000000,
+      "attackCount": 3,
+      "syncLevel": 716,
+      "attacks": [
+        {
+          "bossType": "IIヘビーメタル",
+          "bossCode": "H.S.T.A.",
+          "difficulty": "HARD",
+          "level": 2,
+          "damage": 30700491954,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/4d82ca28d037c4aefecea57f554654aa.webp",
+            "./character-images/04a73cd1bfa43f3a1078564107ad8336.webp",
+            "./character-images/627884de8e4628efd7dbcb7a9e4ecf53.webp",
+            "./character-images/8eb1e9dd804ca8ac6788859d45a21432.webp",
+            "./character-images/befa427f703047af533d820a2cc42161.webp"
+          ]
+        },
+        {
+          "bossType": "IVリビルドスプーキー",
+          "bossCode": "D.M.T.R.",
+          "difficulty": "HARD",
+          "level": 2,
+          "damage": 27120136002,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/e3532447b3ca028770c2a5ee149e746e.webp",
+            "./character-images/6045c557bca29bcd35a65c8c99745ff0.webp",
+            "./character-images/891bcbffffc5feae8545935ca6e6a4ea.webp",
+            "./character-images/dab693df5b0baaf29b8f2a1b254c7679.webp",
+            "./character-images/03d1fd97b534b7adbcc378694be6e25e.webp"
+          ]
+        },
+        {
+          "bossType": "Vモダニア",
+          "bossCode": "A.N.M.I.",
+          "difficulty": "HARD",
+          "level": 2,
+          "damage": 41121628394,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/cfc1f77baa6c70c165d42601357899cd.webp",
+            "./character-images/830d9d8541fce0c485950e38050b1c6d.webp",
+            "./character-images/866dd4f535bab41a136438dc0aae9b33.webp",
+            "./character-images/6b4d460e31b7377506c37eb31fe1cefc.webp",
+            "./character-images/ec51dcc7846a88299df91a31ac5c41c2.webp"
+          ]
+        }
+      ]
+    },
+    {
+      "player": "かずにゃん",
+      "totalDamage": 81354000000,
+      "attackCount": 3,
+      "syncLevel": 721,
+      "attacks": [
+        {
+          "bossType": "Iシニスター",
+          "bossCode": "P.S.I.D.",
+          "difficulty": "HARD",
+          "level": 2,
+          "damage": 26396364932,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/cfc1f77baa6c70c165d42601357899cd.webp",
+            "./character-images/70fb299487aa9bb61a844a4b68e96d89.webp",
+            "./character-images/e3532447b3ca028770c2a5ee149e746e.webp",
+            "./character-images/86a69907ae0feeb218eb98d10eb9a131.webp",
+            "./character-images/befa427f703047af533d820a2cc42161.webp"
+          ]
+        },
+        {
+          "bossType": "Vモダニア",
+          "bossCode": "A.N.M.I.",
+          "difficulty": "HARD",
+          "level": 2,
+          "damage": 38349166818,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/866dd4f535bab41a136438dc0aae9b33.webp",
+            "./character-images/2b99cf6d141638788d640b64cb84bf66.webp",
+            "./character-images/f5ce0f0aa4328238613af76c6de49a84.webp",
+            "./character-images/04a73cd1bfa43f3a1078564107ad8336.webp",
+            "./character-images/ce3b833cd35960c9bf06fce4351e8812.webp"
+          ]
+        },
+        {
+          "bossType": "IIIマザーホエール",
+          "bossCode": "Z.E.U.S.",
+          "difficulty": "HARD",
+          "level": 1,
+          "damage": 16608633006,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/430fe2319b54b1569064001be1a93641.webp",
+            "./character-images/68aa881ffdc137d2a50da839eaa1adb6.webp",
+            "./character-images/9a54283cdd0c15a9b554810488563775.webp",
+            "./character-images/d53975fb3ddd520d13aa07e5614ad59e.webp",
+            "./character-images/b8d876f051c25480985c999da5ae838a.webp"
+          ]
+        }
+      ]
+    },
+    {
+      "player": "るり",
+      "totalDamage": 73223000000,
+      "attackCount": 3,
+      "syncLevel": 671,
+      "attacks": [
+        {
+          "bossType": "IIIマザーホエール",
+          "bossCode": "Z.E.U.S.",
+          "difficulty": "HARD",
+          "level": 3,
+          "damage": 18563013297,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/1335f36c55dbb22eb0975d407e8ca1a6.webp",
+            "./character-images/1be4ad890858ba5bb544affbf6a51dfc.webp",
+            "./character-images/82830231c70562b5e080bb3d04c6d67c.webp",
+            "./character-images/9a54283cdd0c15a9b554810488563775.webp",
+            "./character-images/ce3b833cd35960c9bf06fce4351e8812.webp"
+          ]
+        },
+        {
+          "bossType": "IVリビルドスプーキー",
+          "bossCode": "D.M.T.R.",
+          "difficulty": "HARD",
+          "level": 3,
+          "damage": 24437270655,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/f078b4261519b0d1f598b6c1e943469a.webp",
+            "./character-images/c506579ca1253ccc24bfc464869085cc.webp",
+            "./character-images/3bbd011af06a42c324f937d5d931b4d2.webp",
+            "./character-images/dab693df5b0baaf29b8f2a1b254c7679.webp",
+            "./character-images/03d1fd97b534b7adbcc378694be6e25e.webp"
+          ]
+        },
+        {
+          "bossType": "Vモダニア",
+          "bossCode": "A.N.M.I.",
+          "difficulty": "HARD",
+          "level": 3,
+          "damage": 30222449083,
+          "isKill": true,
+          "damageColor": "rgb(160, 33, 33)",
+          "characters": [
+            "./character-images/830d9d8541fce0c485950e38050b1c6d.webp",
+            "./character-images/2020306990ac4f6696c4674b536dca49.webp",
+            "./character-images/6b4d460e31b7377506c37eb31fe1cefc.webp",
+            "./character-images/6bf2f9261d5b41c4659692a6eb78527a.webp",
+            "./character-images/fc0882189da1463e533d328cee8d5a92.webp"
+          ]
+        }
+      ]
+    },
+    {
+      "player": "ふるり",
+      "totalDamage": 70762000000,
+      "attackCount": 3,
+      "syncLevel": 646,
+      "attacks": [
+        {
+          "bossType": "Iシニスター",
+          "bossCode": "P.S.I.D.",
+          "difficulty": "HARD",
+          "level": 3,
+          "damage": 27702015133,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/51a502c306eb644c879de8355a8eb574.webp",
+            "./character-images/2a8b1a833483ca6aaef103f3ce487f0b.webp",
+            "./character-images/2020306990ac4f6696c4674b536dca49.webp",
+            "./character-images/becc4bf55ffa66874b39c62a3a2b9771.webp",
+            "./character-images/b2e4f8b7dd434f5914965b8388fe2395.webp"
+          ]
+        },
+        {
+          "bossType": "Vモダニア",
+          "bossCode": "A.N.M.I.",
+          "difficulty": "HARD",
+          "level": 2,
+          "damage": 12064883431,
+          "isKill": true,
+          "damageColor": "rgb(160, 33, 33)",
+          "characters": [
+            "./character-images/866dd4f535bab41a136438dc0aae9b33.webp",
+            "./character-images/f5ce0f0aa4328238613af76c6de49a84.webp",
+            "./character-images/4d82ca28d037c4aefecea57f554654aa.webp",
+            "./character-images/830d9d8541fce0c485950e38050b1c6d.webp",
+            "./character-images/fc0882189da1463e533d328cee8d5a92.webp"
+          ]
+        },
+        {
+          "bossType": "IIIマザーホエール",
+          "bossCode": "Z.E.U.S.",
+          "difficulty": "HARD",
+          "level": 2,
+          "damage": 30995067281,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/1335f36c55dbb22eb0975d407e8ca1a6.webp",
+            "./character-images/9a54283cdd0c15a9b554810488563775.webp",
+            "./character-images/3bbd011af06a42c324f937d5d931b4d2.webp",
+            "./character-images/f8c6e8785196351c009e61dbba27645d.webp",
+            "./character-images/6fe1b0c6425c0bae6413c1e15718b1ba.webp"
+          ]
+        }
+      ]
+    },
+    {
+      "player": "ねむねこ",
+      "totalDamage": 65410000000,
+      "attackCount": 3,
+      "syncLevel": 629,
+      "attacks": [
+        {
+          "bossType": "IVリビルドスプーキー",
+          "bossCode": "D.M.T.R.",
+          "difficulty": "HARD",
+          "level": 3,
+          "damage": 24601605658,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/c506579ca1253ccc24bfc464869085cc.webp",
+            "./character-images/dab693df5b0baaf29b8f2a1b254c7679.webp",
+            "./character-images/171c4160829049f2604cde5036b79801.webp",
+            "./character-images/7e1cbfb8069db9d9d89bfc85846dadb5.webp",
+            "./character-images/03d1fd97b534b7adbcc378694be6e25e.webp"
+          ]
+        },
+        {
+          "bossType": "IIヘビーメタル",
+          "bossCode": "H.S.T.A.",
+          "difficulty": "HARD",
+          "level": 3,
+          "damage": 16795062761,
+          "isKill": true,
+          "damageColor": "rgb(160, 33, 33)",
+          "characters": [
+            "./character-images/1be4ad890858ba5bb544affbf6a51dfc.webp",
+            "./character-images/c4ba87906faff8cfc78af5ba6429e5be.webp",
+            "./character-images/8eb1e9dd804ca8ac6788859d45a21432.webp",
+            "./character-images/627884de8e4628efd7dbcb7a9e4ecf53.webp",
+            "./character-images/31caa32129469999a8c011eba7fc1bac.webp"
+          ]
+        },
+        {
+          "bossType": "IIIマザーホエール",
+          "bossCode": "Z.E.U.S.",
+          "difficulty": "HARD",
+          "level": 1,
+          "damage": 24013705014,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/1335f36c55dbb22eb0975d407e8ca1a6.webp",
+            "./character-images/82830231c70562b5e080bb3d04c6d67c.webp",
+            "./character-images/9a54283cdd0c15a9b554810488563775.webp",
+            "./character-images/2020306990ac4f6696c4674b536dca49.webp",
+            "./character-images/ce3b833cd35960c9bf06fce4351e8812.webp"
+          ]
+        }
+      ]
+    },
+    {
+      "player": "ほりっぴー",
+      "totalDamage": 37612000000,
+      "attackCount": 3,
+      "syncLevel": 473,
+      "attacks": [
+        {
+          "bossType": "Vモダニア",
+          "bossCode": "A.N.M.I.",
+          "difficulty": "HARD",
+          "level": 2,
+          "damage": 11991205350,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/f8c6e8785196351c009e61dbba27645d.webp",
+            "./character-images/830d9d8541fce0c485950e38050b1c6d.webp",
+            "./character-images/f5ce0f0aa4328238613af76c6de49a84.webp",
+            "./character-images/866dd4f535bab41a136438dc0aae9b33.webp",
+            "./character-images/ec51dcc7846a88299df91a31ac5c41c2.webp"
+          ]
+        },
+        {
+          "bossType": "IVリビルドスプーキー",
+          "bossCode": "D.M.T.R.",
+          "difficulty": "HARD",
+          "level": 2,
+          "damage": 12169779193,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/e3532447b3ca028770c2a5ee149e746e.webp",
+            "./character-images/6045c557bca29bcd35a65c8c99745ff0.webp",
+            "./character-images/2b99cf6d141638788d640b64cb84bf66.webp",
+            "./character-images/6e3b8dbfd367f6b1c0977866c27cd40b.webp",
+            "./character-images/03d1fd97b534b7adbcc378694be6e25e.webp"
+          ]
+        },
+        {
+          "bossType": "IIヘビーメタル",
+          "bossCode": "H.S.T.A.",
+          "difficulty": "HARD",
+          "level": 2,
+          "damage": 13450750853,
+          "isKill": false,
+          "damageColor": "rgb(88, 88, 89)",
+          "characters": [
+            "./character-images/cfc1f77baa6c70c165d42601357899cd.webp",
+            "./character-images/04a73cd1bfa43f3a1078564107ad8336.webp",
+            "./character-images/627884de8e4628efd7dbcb7a9e4ecf53.webp",
+            "./character-images/8eb1e9dd804ca8ac6788859d45a21432.webp",
+            "./character-images/ce3b833cd35960c9bf06fce4351e8812.webp"
+          ]
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "extractedAt": "2026-12-05T16:26:24.430Z",
+    "playerCount": 22,
+    "totalDamage": 2952498000000,
+    "source": "BlaBlaLINK Chrome Extension",
+    "version": "2.5",
+    "hasDetailedAttacks": true,
+    "hasKillFlags": true,
+    "imagesDownloaded": true
+  }
+}
