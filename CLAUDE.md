@@ -576,7 +576,7 @@ rm -f .claude/hooks/.codex-on      # OFF
   ① `prepareImageForAi` でその限度まで縮めて JPEG 0.9 にする (**料金は同じ・送る量が 1/3〜1/10・速い**。小さくならなければ元のまま) ② **同じ画像・同じ task・同じ options は読み直さない** (`aiVisionDomain.cacheKey` = FNV-1a ×2・結果を sessionStorage `shirisuko_ai_memo_v1` に 40 件・読めた結果だけ)
   ③ 回数・トークン・金額の目安を localStorage `shirisuko_ai_usage_v1` に月ごとに記録し、解析中のオーバーレイに「この端末の今月の AI 利用: N 回・約 M トークン (≈ $X)」。
   Edge Function の `cache_control` は効いていない (測定で cache_creation 0 — プロンプトが短すぎる)。触るなら再デプロイ。1 回 ≈ $0.003〜0.005 なので、1 レイド (模擬 150 + 結果 90 + HP 20 ≈ 260 回) ≈ $1
-- **js/domain/** (fururi/ocr/finish/format/mockCompare) — ふるり値計算・OCR後処理・締め凸候補選別・
+- **js/domain/** (fururi/ocr/finish/format/mockCompare) — ふるり値計算 (基準はユニオン中央値・締め凸は数えない)・OCR後処理・締め凸候補選別・
   ダメージ整形・ユニオン事前比較 (模擬タブ) の純ロジック。全て引数渡し・テストあり。
   該当領域の計算式を index.html に書き足さないこと。mockCompare のふるり値は
   fururiDomain.calcPerAttackFururi を属性キー=bossCode で再利用 (式の二重実装禁止)
@@ -1177,7 +1177,15 @@ codex exec --sandbox read-only --skip-git-repo-check "$(cat prompt.txt)" < /dev/
   **赤字**で出しているのを、Chrome拡張 (`~/Desktop/NIKKE/nikke-analytics-extension` v4.8.1〜) が
   文字色から判定して JSON に載せる (`metadata.hasKillFlags: true`)。
   ゲームは残HPを超えたダメージを記録しないので、**締め凸の数値は実力より小さい** —
-  実績・ふるり値の行に「締」バッジと注記を出すのはこのため (数値自体は動かさない)。
+  実績 (総ダメージ・ランキング・削り) の行に「締」バッジと注記を出すのはこのため (実績の数値は動かさない)。
+  ★ **ふるり値の基準はユニオンの属性別中央値 (既定・2026-12-06 ふるり「私が基準になるよりもユニオンの各属性の中央値が基準になるというのはどうでしょうか」)**:
+  各人の「締め凸を除くベスト 1 凸」を SLv 換算した中央値 (SLv 600 換算で表示・5 人以上・GB の union-base と同じ定義 → 本家 JSON から出した値は GB の base.json と一致する)。
+  1.0 = ユニオンの真ん中。基準者 (ふるり) が居なくても作れる。全体 = 締め凸を除いた凸ごとに「属性の基準 × 本人の SLv 換算」を足した合計で割る (基準の無い属性の凸は数えない)。
+  「対ふるり」(classic) と「均整」(mean) はボタンで残した参考用 (上位10名 median は撤去)。対ふるり ではふるりの締め凸を 登録値 (`fururi_simulation_scores`) → 同じボスの非締め → ユニオン中央値 の順で置き換え、
+  全体の基準は枠ごとに足す (`classicTotals`)。ふるり値試算・編成カードの既定も union。
+  ★ **ふるり値は締め凸を数えない** (ふるり「締凸の数値はのぞいてほしい」): 分子にも分母 (中央値の票) にも入れない。3 凸とも締め凸なら「—」/ 属性別は締め凸の行を「—」にして下にまとめる /
+  試算の比べる相手・編成カードも締め凸を出さない。締め凸の印が無い回 (2026-08 以前) は見分けられないので注記を出す (`unionRef.hasKillFlags`)。
+  計算は `js/domain/fururi.js`・テストあり (配線テストが既定モード・ボタン・試算の基準を固定)
   ★ **推定してはいけない**: 「合計==HPのとき最小の凸が締め」は実データで外れた
   (P.S.I.D. Lv2 の実際の締めは STREKOZA 34.24B・最小は銀狐リン 32.82B)。
   締め凸は最小の凸とは限らず、凸の時系列順が無いと特定できない。

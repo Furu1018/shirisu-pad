@@ -4201,12 +4201,12 @@
 
             <!-- ① モード + 属性別フィルタ -->
             <div class="dc-card" data-slv-view="fururi">
-                <div style="font-size:12px;color:var(--t-muted);line-height:1.6;margin-bottom:13px;">SLv.補正を考慮した公平な相対評価指標</div>
+                <div style="font-size:12px;color:var(--t-muted);line-height:1.6;margin-bottom:13px;">SLv.補正を考慮した相対評価指標。1.0 = ユニオンの真ん中 (属性ごとの中央値・締め凸は除く)</div>
                 <!-- モード切替 -->
                 <div style="display:flex;gap:8px;">
-                    <button id="fururiModeBtnClassic" onclick="switchFururiMode('classic')" class="sim-mode-btn active">対ふるり</button>
+                    <button id="fururiModeBtnUnion" onclick="switchFururiMode('union')" class="sim-mode-btn active">ユニオン中央値</button>
+                    <button id="fururiModeBtnClassic" onclick="switchFururiMode('classic')" class="sim-mode-btn">対ふるり</button>
                     <button id="fururiModeBtnMean" onclick="switchFururiMode('mean')" class="sim-mode-btn">均整</button>
-                    <button id="fururiModeBtnMedian" onclick="switchFururiMode('median')" class="sim-mode-btn">上位10名</button>
                 </div>
                 <p id="fururiModeHint" style="font-size:11px;color:var(--t-muted);margin:6px 0 0 0;min-height:14px;"></p>
                 <div style="height:1px;background:var(--s2);margin:14px 0 12px;"></div>
@@ -4809,9 +4809,9 @@
                         <p>直近に終わった本戦の凸3つ + 本戦で凸しなかった2属性の模擬戦。次のレイドが終わるまで<strong>基準は固定</strong>なので、月の途中で誰かが模擬を更新しても比較は公平なままです。</p>
                         <h3>3つの基準モード (分析 › ふるり値)</h3>
                         <ul>
-                            <li><strong>対ふるり (既定)</strong>: 基準者本人の各属性と直接比較</li>
+                            <li><strong>ユニオン中央値 (既定)</strong>: 各属性で、メンバーの締め凸を除くベスト 1 凸を SLv 換算した中央値を基準に。1.0 = ユニオンの真ん中 (第47回から)</li>
+                            <li><strong>対ふるり</strong>: 基準者 (ふるり) 本人の各属性と直接比較する従来の見方</li>
                             <li><strong>均整 (ふるり平均)</strong>: 基準者の5属性平均を共通の基準に。育成バランスの指針に</li>
-                            <li><strong>上位10名平均 (ユニオン)</strong>: 各属性で SLv 正規化済みダメージの上位10名平均を基準に。現実的な到達点が分かります</li>
                         </ul>
                         <div class="help-callout tip">
                             <span class="ico">📏</span>
@@ -5849,13 +5849,13 @@
             <div class="fururi-help-body">
                 <h3>❓ ふるり値とは？</h3>
                 <p>自分のSLv.に対してどれくらいダメージを出せているかを見るための指標です。</p>
-                <p>基準となるプレイヤーのダメージを「1.0ふるり値」とし、そこから相対的にどれだけダメージを出せているかを表しています。</p>
+                <p>ユニオンの中央値 (属性ごとに、各メンバーの締め凸を除くベスト 1 凸を SLv 換算した真ん中の値) を「1.0 ふるり値」とし、そこから相対的にどれだけダメージを出せているかを表しています。基準が特定の 1 人の凸に左右されないよう、第47回 (2026-12) からこの定義になりました (それまでは基準者 = ふるり の凸が 1.0 でした)。</p>
 
                 <h3>💡 なぜこの指標を作ったのか</h3>
                 <p>これまで「総ダメージ ÷ SLv.」という形で効率を見ていました。しかしこのゲームはSLv.が高くなるほど基礎攻撃力の伸びが大きくなる仕様があります。単純な割り算では公平な比較ができませんでした。</p>
 
                 <h3>🔢 どうやって計算しているの？</h3>
-                <p>「もし基準プレイヤーがあなたと同じSLv.だったら、どれくらいダメージが出るか」を計算し、それと実際のダメージを比較してふるり値を算出しています。</p>
+                <p>属性ごとの中央値を「あなたと同じ SLv. ならどれくらいか」に直し、それと実際のダメージを比べます。全体 (3凸合計) は、締め凸を除いた凸ごとにその属性の基準を足した合計で割ります。</p>
 
                 <div style="padding: 16px; background: var(--s1); border-radius: 8px; border-left: 4px solid var(--warn-solid); margin: 12px 0;">
                     <p style="margin: 0; font-size: 14px; font-weight: 700; color: var(--t-ink);">⚠️ ふるり値は育成効率を見る参考指標であって、ユニオン貢献度をすべて表すものではありません。得意属性・担当・締め凸などの条件差は考慮されません。</p>
@@ -5863,7 +5863,8 @@
 
                 <h3>🎨 属性別ふるり値</h3>
                 <p>「全体（3凸合計）」のほか、属性ごとの切り替えで1凸単位のふるり値も確認できます。属性によって有利不利があるため、属性別に見ることでより精密な比較ができます。</p>
-                <p>基準者が本番で戦った属性は実凸ダメージをそのまま基準に使います。凸していない属性は模擬戦闘のスコアで補完し、締め凸で実ダメージが頭打ちになった場合のみ例外的に模擬値へ差し替えます。</p>
+                <p>基準は属性ごとのユニオン中央値です (SLv 600 換算で表示・締め凸を除いて 5 人以上そろった属性だけ)。切り替えの「対ふるり」は従来どおり基準者 (ふるり) の実凸と登録値を基準にした見方、「均整」はふるりの 5 属性平均を基準にした見方で、どちらも参考用です。</p>
+<p><strong>締め凸 (ボスを倒した凸) はふるり値に入れません。</strong>残りHP分しか記録されず、実際の火力より小さく出るためです。中央値の票にも入れず、全体 (3凸合計) は締め凸を除いた凸だけで計算し、属性別では「—」になります。「対ふるり」で基準者が締め凸だった属性は、登録値かユニオンの中央値で置き換えます。締め凸の印が無い古い回 (2026-08 以前) は見分けられないので、注記を出します。</p>
 
                 <h3>📝 属性表記について</h3>
                 <p>本サイトでは属性を「<strong>PT属性</strong>」基準で表記しています。例えば「灼熱PT 対 風圧」は、灼熱属性のPTで風圧属性のボス（A.N.M.I.）に挑むことを意味します。</p>
@@ -20579,13 +20580,14 @@
                 return;
             }
             if (!slvRatioTable) { reset('SLv補正テーブルの読み込みに失敗しました。'); return; }
-            if (!fururiBaseMap) { reset('属性別ふるり値の基準データが構築されていません。'); return; }
+            const fsimBaseMap = getFururiBaseMapByMode('union');   // 既定の基準 = ユニオンの属性別中央値 (2026-12-06 ふるり)
+            if (!fsimBaseMap) { reset('ふるり値の基準 (ユニオン中央値) が構築されていません。'); return; }
 
             // PT属性 → bossCode（弱点を持つボス）
             const bossCode = Object.keys(BOSS_ATTRIBUTES).find(c => BOSS_ATTRIBUTES[c].attribute === fsimSelectedAttr);
-            const baseEntry = bossCode && fururiBaseMap[bossCode];
+            const baseEntry = bossCode && fsimBaseMap[bossCode];
             if (!baseEntry) {
-                reset('この属性の基準スコア（基準者の本戦凸または模擬戦闘スコア）が未登録のため計算できません。');
+                reset('この属性はユニオン中央値を作れない (締め凸を除いて 5 人そろっていない) ため計算できません。');
                 return;
             }
             const baseRatio = slvRatioTable[String(baseEntry.slv)];
@@ -20603,7 +20605,8 @@
                 if (!p.syncLevel || p.syncLevel <= 0) return;
                 (p.attacks || []).forEach((a, idx) => {
                     if (a.bossCode !== bossCode) return;
-                    const s = calculatePerAttackFururi(a.damage, p.syncLevel, bossCode);
+                    if (_attackIsKill(a)) return;   // 締め凸は比べる相手にしない (残りHPぶんしか記録されない)
+                    const s = calculatePerAttackFururi(a.damage, p.syncLevel, bossCode, 'union');
                     if (s === null) return;
                     const sameCount = (p.attacks || []).filter(x => x.bossCode === bossCode).length;
                     const sameIndex = (p.attacks || []).filter((x, i) => x.bossCode === bossCode && i <= idx).length;
@@ -20622,7 +20625,7 @@
             document.getElementById('fsimRankLabel').textContent = `${simRank}位 / ${allRows.length}人中`;
             const attrJP = BOSS_ATTRIBUTES[bossCode].attributeJP;
             const bossAttrJP = BOSS_ATTRIBUTES[bossCode].bossAttributeJP;
-            document.getElementById('fsimDetail').textContent = `${attrJP}PT で ${bossAttrJP} に ${formatDamage(damage)} の場合（基準: ${formatDamage(baseEntry.damage)} @ SLv ${baseEntry.slv}）`;
+            document.getElementById('fsimDetail').textContent = `${attrJP}PT で ${bossAttrJP} に ${formatDamage(damage)} の場合（基準: ユニオン中央値 ${formatDamage(baseEntry.damage)} @ SLv ${baseEntry.slv} 換算・${baseEntry.sampleSize}人）`;
 
             // テーブル描画
             const tbody = document.getElementById('fsimTableBody');
@@ -20665,7 +20668,8 @@
                         damage: attack.damage || 0,
                         characters: attack.characters || [],
                         difficulty: attack.difficulty || '',
-                        level: attack.level || 0
+                        level: attack.level || 0,
+                        isKill: _attackIsKill(attack)
                     };
 
                     teamCompositionsByAttribute.ALL.push(comp);
@@ -20698,10 +20702,13 @@
             }
 
             container.innerHTML = comps.map(comp => {
-                const fururi = calculatePerAttackFururi(comp.damage, comp.syncLevel, comp.bossCode);
-                const fururiHtml = fururi !== null
-                    ? `<div style="font-size: 11px; color: var(--t-body); white-space: nowrap;">ふるり値: <strong style="color: var(--t-ink);">${fururi.toFixed(2)}</strong></div>`
-                    : '';
+                // 締め凸はふるり値を出さない (残りHPぶんしか記録されない)
+                const fururi = comp.isKill ? null : calculatePerAttackFururi(comp.damage, comp.syncLevel, comp.bossCode);
+                const fururiHtml = comp.isKill
+                    ? `<div title="${escapeHtml(KILL_NOTE)}" style="font-size: 11px; color: var(--warn-deep); white-space: nowrap;">締め凸 (ふるり値は出しません)</div>`
+                    : fururi !== null
+                        ? `<div style="font-size: 11px; color: var(--t-body); white-space: nowrap;">ふるり値: <strong style="color: var(--t-ink);">${fururi.toFixed(2)}</strong></div>`
+                        : '';
                 const bossInfo = comp.bossCode ? BOSS_ATTRIBUTES[comp.bossCode] : null;
                 const bossIconHtml = bossInfo ? `<img loading="lazy" decoding="async" src="${bossInfo.bossAttributeIcon}" alt="${bossInfo.bossAttributeJP}" style="width: 16px; height: 16px; flex-shrink: 0; opacity:0.85;">` : '';
                 return `
@@ -20758,16 +20765,17 @@
         // ==== ふるり値の計算本体は js/domain/fururi.js に抽出済み (リアーキ ステップ2) ====
         // 以下はグローバル状態 (currentData / slvRatioTable / fururiBaseMap 等) を集めて
         // ドメイン関数へ渡す薄いアダプタ。計算式をここに書き足さないこと。
-        // fururiBaseMap / window.fururiBaseMapMean / window.fururiBaseMapMedian という
-        // 既存のグローバル契約は読者が多いため維持している。
+        // fururiBaseMap / window.fururiBaseMapMean / window.fururiBaseMapUnion という
+        // グローバル契約は読者が多いため維持している (上位10名の fururiBaseMapMedian は 2026-12-06 に撤去)。
         function _fururiMaps() {
-            return { classic: fururiBaseMap, mean: window.fururiBaseMapMean, median: window.fururiBaseMapMedian };
+            return { classic: fururiBaseMap, mean: window.fururiBaseMapMean, union: window.fururiBaseMapUnion || null, classicTotals: window.fururiClassicTotals || null, unionRef: window.fururiUnionRef || null };
         }
 
         // ===== 締め凸 (そのボスを倒した凸) の表記 =====
         // ゲームは残HPを超えたダメージを記録しないので、締め凸の数値は**実力より小さい**。
-        // 実績・ふるり値はその記録値をそのまま使うため、締めを引き受けた人ほど低く出る
-        // (2026-09 は イオ が3凸とも締め凸だった)。数値は動かさず、印と注記で分かるようにする。
+        // 実績 (総ダメージ・ランキング・削り) は記録値のまま、印と注記で分かるようにする (2026-09 は イオ が3凸とも締め凸だった)。
+        // ★ ふるり値は締め凸を数えない (2026-12-06 ふるり「締凸の数値はのぞいてほしい」): 全体は残りの凸だけ・属性別は「—」・
+        //   基準者の締め凸は登録値かユニオンの中央値で置き換える (計算は js/domain/fururi.js)
         //
         // ★ 判定は BlaBlaLINK が赤字で出している事実 (月次JSON の attacks[].isKill) だけを使う。
         //   「合計==HPのとき最小の凸が締め」という推定は実データで外れたので採用しない
@@ -20776,10 +20784,17 @@
         //   混ぜると「締め凸ゼロのシーズン」に見えてしまう
         const KILL_NOTE = 'このボスを倒した凸 (締め凸)。残りHP分しか記録されないため、実際の火力より小さい数字になっています';
         // 表の下の注記。締め凸が1件も無いシーズン・フラグを持たない過去シーズンでは出さない
-        function _renderKillNote(elId) {
+        function _renderKillNote(elId, opts = {}) {
             const el = document.getElementById(elId);
             if (!el) return;
-            if (!_seasonHasKillFlags()) { el.style.display = 'none'; return; }
+            if (!_seasonHasKillFlags()) {
+                // 印の無い回 (2026-08 以前の取り込み) は締め凸を見分けられない。ふるり値タブでは「除いたつもりの数字」に見えないよう必ず言う
+                if (opts.unknownNote) {
+                    el.innerHTML = 'この回は締め凸の印が無い取り込みなので、<strong>締め凸が混ざっています</strong> (締め凸をした人は低めに出ます)';
+                    el.style.display = 'block';
+                } else { el.style.display = 'none'; }
+                return;
+            }
             const people = (currentData || []).filter(p => _killCountOf(p) > 0);
             const total = people.reduce((s, p) => s + _killCountOf(p), 0);
             if (total === 0) { el.style.display = 'none'; return; }
@@ -20787,8 +20802,11 @@
                 .sort((a, b) => _killCountOf(b) - _killCountOf(a))
                 .map(p => `${escapeHtml(p.player)}${_killCountOf(p) > 1 ? ` (${_killCountOf(p)}凸)` : ''}`)
                 .join('、');
-            el.innerHTML = `<strong>締</strong> = ボスを倒した凸 (${total}件)。`
-                + `<strong>残りHP分しか記録されない</strong>ため、この人たちの数字は実際の火力より小さく出ています — ${names}`;
+            el.innerHTML = opts.excluded
+                ? `<strong>締</strong> = ボスを倒した凸 (${total}件)。<strong>残りHP分しか記録されない</strong>ため、ふるり値には入れていません `
+                    + `(全体は残りの凸だけで計算・3凸とも締め凸なら「—」) — ${names}`
+                : `<strong>締</strong> = ボスを倒した凸 (${total}件)。`
+                    + `<strong>残りHP分しか記録されない</strong>ため、この人たちの数字は実際の火力より小さく出ています — ${names}`;
             el.style.display = 'block';
         }
         function _attackIsKill(a) { return !!(a && a.isKill === true); }
@@ -20808,17 +20826,18 @@
             return `<span title="${escapeHtml(title)}" style="display:inline-block;margin-left:5px;padding:1px 6px;border-radius:999px;font-size:9px;font-weight:900;color:var(--warn-deep);background:rgba(245,158,11,0.16);vertical-align:middle;white-space:nowrap;">${label}</span>`;
         }
 
-        function calculateFururiScore(playerDamage, playerSLv, basePlayer, mode = 'classic') {
+        // playerAttacks を渡すと締め凸を数えない (全体のふるり値はこちら)。既定の基準は union (ユニオンの属性別中央値)
+        function calculateFururiScore(playerDamage, playerSLv, basePlayer, mode = 'union', playerAttacks = undefined) {
             return fururiDomain.calcFururiScore({
-                playerDamage, playerSLv, basePlayer, mode,
+                playerDamage, playerSLv, playerAttacks, basePlayer, mode,
                 maps: _fururiMaps(), slvRatioTable,
             });
         }
 
         // 属性(bossCode)別ふるり値の基準マップ群を構築 (計算はドメイン、書き戻しだけここ)
-        // - fururiBaseMap (classic)    : ふるり本人の bossCode別 ダメージ (模擬スコアで補完/差し替え)
+        // - fururiBaseMapUnion (既定)  : ユニオンの bossCode別 中央値 (締め凸を除く各人のベスト・SLv 600 換算・5 人以上)
+        // - fururiBaseMap (classic)    : ふるり本人の bossCode別 ダメージ (登録値で補完/差し替え・締め凸は置き換え)
         // - fururiBaseMapMean (均整)   : ふるり本人の 5属性平均を全bossCodeに展開
-        // - fururiBaseMapMedian        : ユニオン全体の bossCode別 上位10名平均 (基準SLv換算)
         function buildFururiBaseMap() {
             const r = fururiDomain.buildFururiBaseMaps({
                 players: currentData || [],
@@ -20828,15 +20847,17 @@
             });
             fururiBaseMap = r.classic;
             window.fururiBaseMapMean = r.mean;
-            window.fururiBaseMapMedian = r.median;
+            window.fururiBaseMapUnion = r.union;            // 既定の基準 (ユニオンの属性別中央値)
+            window.fururiUnionRef = r.unionRef;             // { slv (換算先), minMembers, hasKillFlags }
+            window.fururiClassicTotals = r.classicTotals;   // 対ふるり の全体の基準 (枠ごと・締め凸の枠は置き換え)
         }
 
-        // mode: 'classic' (vs ふるり / 既定) | 'mean' (均整 vs ふるり平均) | 'median' (vs ユニオン上位10名平均)
+        // mode: 'union' (ユニオンの属性別中央値 / 既定) | 'classic' (vs ふるり) | 'mean' (均整 vs ふるり平均)
         function getFururiBaseMapByMode(mode) {
             return fururiDomain.fururiBaseMapByMode(_fururiMaps(), mode);
         }
 
-        function calculatePerAttackFururi(damage, playerSLv, bossCode, mode = 'classic') {
+        function calculatePerAttackFururi(damage, playerSLv, bossCode, mode = 'union') {
             return fururiDomain.calcPerAttackFururi({
                 damage, playerSLv, bossCode, mode,
                 maps: _fururiMaps(), slvRatioTable,
@@ -20861,16 +20882,18 @@
             renderFururiRanking();
         }
 
-        // ふるり値の基準モード ('classic' | 'mean' | 'median')
-        let currentFururiMode = 'classic';
+        // ふるり値の基準モード ('union' | 'classic' | 'mean')
+        // 既定は union (2026-12-06 ふるり「私が基準になるよりもユニオンの各属性の中央値が基準になるというのはどうでしょうか」)。
+        // classic (対ふるり) / mean (均整) は参考用に残す。上位10名 (median) は締め凸を避けるための代用だったので撤去
+        let currentFururiMode = 'union';
         const FURURI_MODE_HINTS = {
-            classic: '基準者(ふるり)本人の各属性ダメージと直接比較。「ふるりとの相対力」を見る。',
+            union: 'ユニオン全員の「締め凸を除くベスト 1 凸」を SLv 換算した属性別の中央値が基準 (SLv 600 換算・5 人以上・GB と同じ定義)。1.0 = ユニオンの真ん中。',
+            classic: '基準者(ふるり)本人の各属性ダメージと直接比較する従来の見方。「ふるりとの相対力」を見る (ふるりの締め凸は登録値かユニオン中央値で置き換え)。',
             mean: 'ふるりの5属性平均ダメージを全属性の共通基準に。属性ごとの偏りを補正し「育成バランス指針」として読む。',
-            median: 'ユニオン上位10名の平均（SLv正規化済み）を基準に。未熟者/締め凸ダメを排除した「現実的に目指せる上限」。月をまたぐ比較には不向き。',
         };
         function switchFururiMode(mode) {
             currentFururiMode = mode;
-            ['classic', 'mean', 'median'].forEach(k => {
+            ['union', 'classic', 'mean'].forEach(k => {
                 const b = document.getElementById('fururiModeBtn' + k[0].toUpperCase() + k.slice(1));
                 if (b) b.classList.toggle('active', k === mode);
             });
@@ -20881,7 +20904,7 @@
 
         function renderFururiRanking() {
             const tbody = document.getElementById('fururiRankingBody');
-            _renderKillNote('fururiKillNote');
+            _renderKillNote('fururiKillNote', { excluded: true, unknownNote: true });   // ふるり値は締め凸を数えない (印の無い回はそう言う)
             // モードヒントを毎回更新 (ページ初回も反映)
             const hintEl = document.getElementById('fururiModeHint');
             if (hintEl) hintEl.textContent = FURURI_MODE_HINTS[currentFururiMode] || '';
@@ -20904,19 +20927,40 @@
 
             const baseInfoEl = document.getElementById('fururiBaseInfo');
             if (baseInfoEl) {
-                baseInfoEl.textContent = `${basePlayer.player} (SLv ${basePlayer.syncLevel}, ${(basePlayer.damage / 1e9).toFixed(3)} B)`;
+                const maps = _fururiMaps();
+                if (currentFururiMode === 'union') {
+                    // 既定: ユニオンの属性別中央値 (SLv 600 換算・締め凸を除く・5 人以上)。GB の base.json と同じ数字になる
+                    const u = maps.union || {};
+                    const parts = Object.keys(FURURI_BOSS_TO_LABEL).filter(c => c !== 'ALL' && u[c])
+                        .map(c => `${FURURI_BOSS_TO_LABEL[c].replace(/PT$/, '')} ${(u[c].damage / 1e9).toFixed(2)}B (${u[c].sampleSize}人)`);
+                    baseInfoEl.textContent = parts.length
+                        ? `ユニオン中央値 (SLv ${maps.unionRef?.slv ?? '?'} 換算・締め凸を除く) · ${parts.join(' / ')}`
+                        : `ユニオン中央値を作れません (${maps.unionRef?.minMembers ?? 5} 人以上そろった属性が無い)`;
+                } else {
+                    // 対ふるり / 均整: 基準の合計 = 全体のふるり値の分母 (3枠ぶん)。締め凸の枠を置き換えた出どころも添える
+                    const total = fururiDomain.fururiBaseTotalsByMode({ basePlayer, mode: currentFururiMode, maps });
+                    const ct = currentFururiMode === 'classic' ? maps.classicTotals : null;
+                    const src = ct ? [
+                        ct.sources.sim ? `登録値 ${ct.sources.sim}枠` : '',
+                        ct.sources.union ? `ユニオン中央値 ${ct.sources.union}枠` : '',
+                        ct.sources.skipped ? `締め凸 ${ct.sources.skipped}枠は数えない` : '',
+                    ].filter(Boolean).join('・') : '';
+                    baseInfoEl.textContent = `${basePlayer.player} (SLv ${basePlayer.syncLevel}, 基準 ${(total / 1e9).toFixed(3)} B${src ? ` · ${src}` : ''})`;
+                }
             }
 
-            // 全体表示: 3凸合計ベース
+            // 全体表示: 3凸合計ベース (締め凸は数えない: 残りの凸を残りの枠ぶんの基準と比べる。3凸とも締め凸なら「—」で下に置く)
             if (currentFururiBossCode === 'ALL') {
-                const ranked = currentData
-                    .filter(p => p.syncLevel > 0)
-                    .map(p => ({ ...p, fururiScore: calculateFururiScore(p.damage, p.syncLevel, basePlayer, currentFururiMode) }))
-                    .filter(p => p.fururiScore !== null)
-                    .sort((a, b) => b.fururiScore - a.fururiScore);
-
-                tbody.innerHTML = ranked.map(player => {
-                    const isBase = player.player === basePlayer.player;
+                const ranked = [], unscored = [];
+                currentData.filter(p => p.syncLevel > 0).forEach(p => {
+                    const s = calculateFururiScore(p.damage, p.syncLevel, basePlayer, currentFururiMode, p.attacks || []);
+                    if (s !== null) ranked.push({ ...p, fururiScore: s });
+                    else if (_killCountOf(p) > 0 && _killCountOf(p) >= (p.attacks || []).length) unscored.push(p);
+                });
+                ranked.sort((a, b) => b.fururiScore - a.fururiScore);
+                const NO_SCORE = '<span title="3凸とも締め凸なので測れません" style="color:var(--t-muted);font-weight:400;">—</span>';
+                const row = (player, scoreHtml) => {
+                    const isBase = currentFururiMode !== 'union' && player.player === basePlayer.player;   // ユニオン中央値では基準は人ではない
                     const rowStyle = isBase ? 'background: var(--s2);' : '';
                     return `
                         <tr style="${rowStyle}">
@@ -20929,9 +20973,10 @@
                                     <span style="font-size: 11px; color: var(--t-body);">SLv: ${player.syncLevel}</span>
                                 </div>
                             </td>
-                            <td style="text-align: center; font-weight: 700;">${player.fururiScore.toFixed(2)}</td>
+                            <td style="text-align: center; font-weight: 700;">${scoreHtml}</td>
                         </tr>`;
-                }).join('');
+                };
+                tbody.innerHTML = ranked.map(p => row(p, p.fururiScore.toFixed(2))).concat(unscored.map(p => row(p, NO_SCORE))).join('');
                 return;
             }
 
@@ -20943,22 +20988,36 @@
                 tbody.innerHTML = '<tr><td colspan="3" style="text-align: center; padding: 24px;">この属性の基準が未構築です</td></tr>';
                 return;
             }
+            if (baseInfoEl) {
+                // この属性の基準と出どころ (対ふるり で基準者が締め凸だった属性は登録値やユニオンの中央値で置き換えている)
+                const srcOf = (e) => e.source === 'union' ? `${basePlayer.player}が締め凸だったのでユニオンの中央値 (${e.sampleSize}人)`
+                    : e.source === 'sim' ? '登録値 (模擬 / ユニオンの中央値)'
+                    : e.source === 'own' ? `${basePlayer.player}の実凸` : '';
+                const srcLabel = currentFururiMode === 'union' ? `ユニオン中央値 (${baseEntry.sampleSize}人・SLv ${baseEntry.slv} 換算・締め凸を除く)`
+                    : currentFururiMode === 'mean' ? `${basePlayer.player}の5属性平均`
+                    : srcOf(baseEntry);
+                const who = currentFururiMode === 'union' ? '' : `${basePlayer.player} (SLv ${basePlayer.syncLevel}) · `;
+                baseInfoEl.textContent = `${who}${FURURI_BOSS_TO_LABEL[code] || code} の基準 ${(baseEntry.damage / 1e9).toFixed(3)} B${srcLabel ? ` · ${srcLabel}` : ''}`;
+            }
 
             const rows = [];
             currentData.forEach(p => {
                 if (!p.syncLevel || p.syncLevel <= 0) return;
                 (p.attacks || []).forEach((a, idx) => {
                     if (a.bossCode !== code) return;
-                    const score = calculatePerAttackFururi(a.damage, p.syncLevel, code, currentFururiMode);
-                    if (score === null) return;
+                    // 締め凸はふるり値を出さない (残りHPぶんしか記録されない)。行は残して「—」
+                    const isKill = _attackIsKill(a);
+                    const score = isKill ? null : calculatePerAttackFururi(a.damage, p.syncLevel, code, currentFururiMode);
+                    if (score === null && !isKill) return;
                     // 同プレイヤーが同属性を複数凸している場合は番号付与
                     const sameCount = (p.attacks || []).filter(x => x.bossCode === code).length;
                     const sameIndex = (p.attacks || []).filter((x, i) => x.bossCode === code && i <= idx).length;
                     const label = sameCount > 1 ? `${p.player} (${sameIndex}凸目)` : p.player;
-                    rows.push({ player: p.player, label, syncLevel: p.syncLevel, damage: a.damage, score, isKill: _attackIsKill(a) });
+                    rows.push({ player: p.player, label, syncLevel: p.syncLevel, damage: a.damage, score, isKill });
                 });
             });
-            rows.sort((a, b) => b.score - a.score);
+            // ふるり値の高い順。締め凸 (score null) は下にまとめる
+            rows.sort((a, b) => Number(a.score === null) - Number(b.score === null) || (b.score ?? 0) - (a.score ?? 0));
 
             if (rows.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="3" style="text-align: center; padding: 24px;">この属性を凸したプレイヤーがいません</td></tr>';
@@ -20966,7 +21025,7 @@
             }
 
             tbody.innerHTML = rows.map(r => {
-                const isBase = r.player === basePlayer.player;
+                const isBase = currentFururiMode !== 'union' && r.player === basePlayer.player;   // ユニオン中央値では基準は人ではない
                 const rowStyle = isBase ? 'background: var(--s2);' : '';
                 return `
                     <tr style="${rowStyle}">
@@ -20979,7 +21038,7 @@
                                 <span style="font-size: 11px; color: var(--t-body);">SLv: ${r.syncLevel}</span>
                             </div>
                         </td>
-                        <td style="text-align: center; font-weight: 700;">${r.score.toFixed(2)}</td>
+                        <td style="text-align: center; font-weight: 700;">${r.score === null ? '<span title="締め凸なので測れません" style="color:var(--t-muted);font-weight:400;">—</span>' : r.score.toFixed(2)}</td>
                     </tr>`;
             }).join('');
         }

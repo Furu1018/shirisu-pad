@@ -1802,39 +1802,60 @@ test('buildFururiBaseMaps: classic は基準者の bossCode別max、模擬スコ
     for (const code of ['A', 'B', 'C']) assert.ok(Math.abs(maps.mean[code].damage - meanVal) < 1e-9);
 });
 
-test('buildFururiBaseMaps: 基準者が居ない/SLv無しなら全マップ null', () => {
+test('buildFururiBaseMaps: 基準者が居ない/SLv無しなら classic/mean は null (ユニオン中央値は基準者が居なくても作る)', () => {
     const noBase = fururiDomain.buildFururiBaseMaps({
         players: [fpl('別人', 600, 10, [])], basePlayerName: 'ふるり', slvRatioTable: RATIO,
     });
     assert.equal(noBase.classic, null);
     assert.equal(noBase.mean, null);
-    assert.equal(noBase.median, null);
+    assert.equal(noBase.basePlayer, null);
+    assert.deepEqual(noBase.union, {}, '凸が無いので中央値も無い (null ではなく空: 基準者が居ないせいではない)');
     const slvZero = fururiDomain.buildFururiBaseMaps({
         players: [fpl('ふるり', 0, 10, [{ bossCode: 'A', damage: 5 }])], basePlayerName: 'ふるり', slvRatioTable: RATIO,
     });
     assert.equal(slvZero.classic, null, 'SLv 0 の基準者は不採用');
 });
 
-test('buildFururiBaseMaps: 上位N平均は SLv正規化し、同一人物は最大1件、データ無し属性は classic へフォールバック', () => {
-    const maps = fururiDomain.buildFururiBaseMaps({
-        players: [
-            fpl('ふるり', 500, 30, [{ bossCode: 'A', damage: 10 }, { bossCode: 'X', damage: 5 }]),
-            // SLv700 (1.4倍) の 14 は 基準SLv換算で 14*1.0/1.4 = 10
-            fpl('強い人', 700, 30, [{ bossCode: 'A', damage: 14 }, { bossCode: 'A', damage: 7 }]),   // 同人物は max のみ
-            fpl('弱い人', 600, 30, [{ bossCode: 'A', damage: 6 }]),                                   // 6/1.2 = 5
-        ],
-        basePlayerName: 'ふるり', slvRatioTable: RATIO, topN: 2,
-    });
-    // A の上位2名 (正規化後): ふるり10, 強い人10 → 平均10 (弱い人5 は topN=2 で切られる)
-    assert.ok(Math.abs(maps.median.A.damage - 10) < 1e-9, `上位2名平均=10 のはず: ${maps.median.A.damage}`);
-    assert.equal(maps.median.A.sampleSize, 2);
-    // X は基準者しか凸していない → その1名で平均
-    assert.ok(Math.abs(maps.median.X.damage - 5) < 1e-9);
+test('buildFururiBaseMaps: ユニオン中央値 = 属性ごとに「1 人 1 票のベスト (締め凸を除く・SLv 換算)」の中央値・SLv 600 換算・人数が足りない属性は作らない・基準者が居なくても作る', () => {
+    const players = [
+        fpl('ふるり', 500, 30, [{ bossCode: 'A', damage: 10 }, { bossCode: 'X', damage: 5 }]),
+        // SLv700 (1.4倍) の 14 は SLv500 換算で 10 (同人物は max のみ・7 は捨てる)
+        fpl('強い人', 700, 30, [{ bossCode: 'A', damage: 14 }, { bossCode: 'A', damage: 7 }]),
+        fpl('弱い人', 600, 30, [{ bossCode: 'A', damage: 6 }]),                                   // 6/1.2 = 5
+        fpl('締めの人', 600, 30, [{ bossCode: 'A', damage: 1, isKill: true }]),                 // 締め凸は票にならない
+    ];
+    const maps = fururiDomain.buildFururiBaseMaps({ players, basePlayerName: 'ふるり', slvRatioTable: RATIO, unionMinMembers: 3 });
+    // A の票 (SLv500 換算): 10, 10, 5 → 中央値 10 → SLv 600 換算 12
+    assert.ok(Math.abs(maps.union.A.damage - 12) < 1e-9, `A=${maps.union.A.damage}`);
+    assert.equal(maps.union.A.slv, 600);
+    assert.equal(maps.union.A.source, 'union');
+    assert.equal(maps.union.A.sampleSize, 3, '締め凸の人は人数に入れない');
+    assert.equal(maps.union.X, undefined, '1 人しか凸していない属性は作らない (3 人未満)');
+    assert.deepEqual(maps.unionRef, { slv: 600, minMembers: 3, hasKillFlags: true });
+    assert.equal(fururiDomain.fururiBaseMapByMode(maps, 'union'), maps.union);
+    // 基準者が居なくても作る (基準はもうふるり本人ではない)
+    const noBase = fururiDomain.buildFururiBaseMaps({ players: players.filter(p => p.player !== 'ふるり'), basePlayerName: 'ふるり', slvRatioTable: RATIO, unionMinMembers: 2 });
+    assert.equal(noBase.classic, null);
+    assert.ok(Math.abs(noBase.union.A.damage - 9) < 1e-9, `票 10, 5 → 中央値 7.5 → ×1.2 = 9: ${noBase.union.A.damage}`);
+    // 600 が補正表に無ければ基準者の SLv で換算 (それも無ければ作れない = null・ふるり本人には落とさない)
+    const R2 = { '500': 1.0, '700': 1.4 };
+    const alt = fururiDomain.buildFururiBaseMaps({ players: players.slice(0, 2), basePlayerName: 'ふるり', slvRatioTable: R2, unionMinMembers: 2 });
+    assert.equal(alt.unionRef.slv, 500);
+    assert.ok(Math.abs(alt.union.A.damage - 10) < 1e-9);
+    const none = fururiDomain.buildFururiBaseMaps({ players: players.slice(1, 2), basePlayerName: 'ふるり', slvRatioTable: R2, unionMinMembers: 1 });
+    assert.equal(none.union, null, '基準者も 600 も無いと換算先が無い');
+    assert.equal(none.unionRef.slv, null);
+    assert.equal(fururiDomain.fururiBaseMapByMode(none, 'union'), null, 'union が無いときに classic へ落とさない');
+    // 締め凸の印が無い回 (isKill 無し) は hasKillFlags=false (画面で「混ざっています」と言う)
+    const old = fururiDomain.buildFururiBaseMaps({ players: players.slice(0, 3), basePlayerName: 'ふるり', slvRatioTable: RATIO, unionMinMembers: 3 });
+    assert.equal(old.unionRef.hasKillFlags, false);
+    assert.equal(fururiDomain.hasKillFlags(players), true);
+    assert.equal(fururiDomain.hasKillFlags([{ attacks: [{ isKill: false }] }]), true, 'false も印 (印のある回)');
+    assert.equal(fururiDomain.hasKillFlags([{ attacks: [{ isKill: null }] }]), false);
 });
-
 test('calcFururiScore: SLv換算込みの全体ふるり値 (基準者と同等火力なら1.0)', () => {
     const basePlayer = fpl('ふるり', 500, 30, []);
-    const args = { basePlayer, maps: { classic: {}, mean: null, median: null }, slvRatioTable: RATIO };
+    const args = { basePlayer, maps: { classic: {}, mean: null, union: null }, slvRatioTable: RATIO };
     // SLv600 の人が基準合計30の1.2倍=36 を出せば 1.0
     assert.ok(Math.abs(fururiDomain.calcFururiScore({ ...args, playerDamage: 36, playerSLv: 600, mode: 'classic' }) - 1.0) < 1e-9);
     // 半分しか出なければ 0.5
@@ -1849,31 +1870,206 @@ test('calcPerAttackFururi: 凸単位のふるり値と mode 別基準の切替',
     const maps = {
         classic: { A: { damage: 10, slv: 500 } },
         mean: { A: { damage: 20, slv: 500 } },
-        median: null,   // median 未構築時は classic に落ちる
+        union: null,   // union 未構築時は null (ふるり本人には落とさない)
     };
     const args = { playerSLv: 600, bossCode: 'A', maps, slvRatioTable: RATIO };
     // classic: 基準10×1.2=12 に対し 12 → 1.0
     assert.ok(Math.abs(fururiDomain.calcPerAttackFururi({ ...args, damage: 12, mode: 'classic' }) - 1.0) < 1e-9);
     // mean: 基準20×1.2=24 に対し 12 → 0.5
     assert.ok(Math.abs(fururiDomain.calcPerAttackFururi({ ...args, damage: 12, mode: 'mean' }) - 0.5) < 1e-9);
-    // median 未構築 → classic フォールバックで 1.0
+    // union 未構築 → null (基準なし)
+    assert.equal(fururiDomain.calcPerAttackFururi({ ...args, damage: 12, mode: 'union' }), null);
+    // union あり: 基準 15 @SLv600 に対し 12 → 0.8 (プレイヤーも 600 なので換算なし)
+    assert.ok(Math.abs(fururiDomain.calcPerAttackFururi({ ...args, damage: 12, mode: 'union', maps: { ...maps, union: { A: { damage: 15, slv: 600 } } } }) - 0.8) < 1e-9);
+    // 廃止した上位10名モード (median) は classic 扱い
     assert.ok(Math.abs(fururiDomain.calcPerAttackFururi({ ...args, damage: 12, mode: 'median' }) - 1.0) < 1e-9);
     // 基準マップに無い bossCode は null
     assert.equal(fururiDomain.calcPerAttackFururi({ ...args, damage: 12, bossCode: 'Z' }), null);
 });
 
-test('fururiBaseTotalsByMode: mean=平均×3 / median=5属性平均×3 / classic=基準者の合計', () => {
+test('fururiBaseTotalsByMode: mean=平均×3 / classic=基準者の合計 (classicTotals が無ければ damage) / 知らないモードは classic', () => {
     const basePlayer = fpl('ふるり', 500, 33, []);
-    const maps = {
-        classic: {},
-        mean: { A: { damage: 10 }, B: { damage: 10 } },
-        median: { A: { damage: 8 }, B: { damage: 12 } },
-    };
+    const maps = { classic: {}, mean: { A: { damage: 10 }, B: { damage: 10 } }, union: null };
     assert.equal(fururiDomain.fururiBaseTotalsByMode({ basePlayer, mode: 'mean', maps }), 30);
-    assert.equal(fururiDomain.fururiBaseTotalsByMode({ basePlayer, mode: 'median', maps }), 30);   // (8+12)*3/2
     assert.equal(fururiDomain.fururiBaseTotalsByMode({ basePlayer, mode: 'classic', maps }), 33);
+    assert.equal(fururiDomain.fururiBaseTotalsByMode({ basePlayer, mode: 'median', maps }), 33, '廃止した上位10名モードは classic 扱い');
     // マップ未構築のモードは classic (基準者合計) に落ちる
-    assert.equal(fururiDomain.fururiBaseTotalsByMode({ basePlayer, mode: 'mean', maps: { classic: {}, mean: null, median: null } }), 33);
+    assert.equal(fururiDomain.fururiBaseTotalsByMode({ basePlayer, mode: 'mean', maps: { classic: {}, mean: null } }), 33);
+});
+
+test('buildFururiBaseMaps: 締め凸は基準から外す (自分の max に入れない / 上位N平均にも入れない)', () => {
+    const maps = fururiDomain.buildFururiBaseMaps({
+        players: [
+            fpl('ふるり', 500, 30, [
+                { bossCode: 'A', damage: 20, isKill: true },    // 締め凸 (残りHPぶんしか記録されない。本当はもっと出る)
+                { bossCode: 'A', damage: 12, isKill: false },
+                { bossCode: 'B', damage: 8, isKill: false },
+            ]),
+            fpl('強い人', 700, 30, [{ bossCode: 'A', damage: 28, isKill: true }, { bossCode: 'A', damage: 14, isKill: false }]),   // 28 は締め → 14/1.4 = 10
+            fpl('弱い人', 600, 30, [{ bossCode: 'A', damage: 6, isKill: false }]),                                                // 6/1.2 = 5
+        ],
+        basePlayerName: 'ふるり', slvRatioTable: RATIO, unionMinMembers: 3,
+    });
+    assert.equal(maps.classic.A.damage, 12, '締め凸 20 ではなく非締めの 12');
+    assert.equal(maps.classic.A.source, 'own');
+    assert.ok(Math.abs(maps.union.A.damage - 12) < 1e-9, `ユニオン中央値: 票 12・10・5 (締め凸 20・28 は票にしない) → 10 → SLv600 換算 12: ${maps.union.A.damage}`);
+    assert.equal(maps.union.A.sampleSize, 3);
+    assert.equal(typeof fururiDomain.isKillAttack, 'function');
+    assert.equal(fururiDomain.isKillAttack({ isKill: true }), true);
+    assert.equal(fururiDomain.isKillAttack({ isKill: null }), false, 'isKill 無し = 不明 → 締めではない扱い');
+    assert.equal(fururiDomain.isKillAttack(null), false);
+});
+
+test('buildFururiBaseMaps: 締め凸しかないボスは登録値 → 無ければユニオン中央値 (5人未満なら作らない・締め凸の人は数えない)', () => {
+    const union = (n, dmg) => Array.from({ length: n }, (_, i) => fpl(`m${i}`, 600, 0, [{ bossCode: 'B', damage: dmg[i], isKill: false }]));
+    const base = fpl('ふるり', 500, 15, [{ bossCode: 'A', damage: 10, isKill: false }, { bossCode: 'B', damage: 3, isKill: true }, { bossCode: 'C', damage: 2, isKill: true }]);
+    // B: 5 人 (SLv600 = 1.2倍) のベスト 12,24,36,48,60 → 基準 SLv 換算 10,20,30,40,50 → 中央値 30
+    const maps = fururiDomain.buildFururiBaseMaps({ players: [base, ...union(5, [12, 24, 36, 48, 60])], basePlayerName: 'ふるり', slvRatioTable: RATIO });
+    assert.equal(maps.classic.B.damage, 30);
+    assert.equal(maps.classic.B.source, 'union');
+    assert.equal(maps.classic.B.sampleSize, 5);
+    assert.equal(maps.classic.C, undefined, '誰も凸していないボスは作らない');
+    assert.equal(maps.classic.A.source, 'own');
+    // 登録値があれば登録値 (ユニオン中央値より優先)
+    const withSim = fururiDomain.buildFururiBaseMaps({ players: [base, ...union(5, [12, 24, 36, 48, 60])], basePlayerName: 'ふるり', simulationScores: { B: 25 }, slvRatioTable: RATIO });
+    assert.equal(withSim.classic.B.damage, 25);
+    assert.equal(withSim.classic.B.source, 'sim');
+    // 4 人では作らない
+    const few = fururiDomain.buildFururiBaseMaps({ players: [base, ...union(4, [12, 24, 36, 48])], basePlayerName: 'ふるり', slvRatioTable: RATIO });
+    assert.equal(few.classic.B, undefined);
+    // 締め凸の人は人数にも中央値にも入れない (5 人目が締め凸でも 4 人のまま)
+    const killMember = fpl('k', 600, 0, [{ bossCode: 'B', damage: 1, isKill: true }]);
+    const few2 = fururiDomain.buildFururiBaseMaps({ players: [base, ...union(4, [12, 24, 36, 48]), killMember], basePlayerName: 'ふるり', slvRatioTable: RATIO });
+    assert.equal(few2.classic.B, undefined);
+    // 補正表が無いとユニオン中央値は作れない (SLv を揃えられない)
+    const noTable = fururiDomain.buildFururiBaseMaps({ players: [base, ...union(5, [12, 24, 36, 48, 60])], basePlayerName: 'ふるり', slvRatioTable: null });
+    assert.equal(noTable.classic.B, undefined);
+});
+
+test('classicTotals: 全体の基準は枠ごと (実凸はそのまま / 登録値はその値 / 代わりが無い締め凸は数えない / 締め凸が無い回は実凸合計のまま)', () => {
+    const base = fpl('ふるり', 23, 23, []);
+    base.syncLevel = 500;
+    base.attacks = [{ bossCode: 'A', damage: 10, isKill: false }, { bossCode: 'B', damage: 3, isKill: true }, { bossCode: 'C', damage: 10, isKill: false }];
+    // B に登録値 12 → 10 + 12 + 10 = 32 (実凸合計 23 ではない)
+    const m1 = fururiDomain.buildFururiBaseMaps({ players: [base], basePlayerName: 'ふるり', simulationScores: { B: 12 }, slvRatioTable: RATIO });
+    assert.equal(m1.classicTotals.total, 32);
+    assert.equal(m1.classicTotals.slots, 3);
+    assert.equal(m1.classicTotals.expected, 3);
+    assert.deepEqual(m1.classicTotals.sources, { own: 2, sim: 1, union: 0, skipped: 0 });
+    assert.equal(fururiDomain.fururiBaseTotalsByMode({ basePlayer: base, mode: 'classic', maps: m1 }), 32);
+    // 登録値が A にもあれば A の枠も登録値 (属性別と同じ基準に揃える): 11 + 12 + 10 = 33
+    const m2 = fururiDomain.buildFururiBaseMaps({ players: [base], basePlayerName: 'ふるり', simulationScores: { A: 11, B: 12 }, slvRatioTable: RATIO });
+    assert.equal(m2.classicTotals.total, 33);
+    // 代わりが無い締め凸は数えない: 2 枠 (10+10) を 3 枠ぶんに直す → 30
+    const m3 = fururiDomain.buildFururiBaseMaps({ players: [base], basePlayerName: 'ふるり', slvRatioTable: RATIO });
+    assert.equal(m3.classicTotals.slots, 2);
+    assert.equal(m3.classicTotals.sources.skipped, 1);
+    assert.ok(Math.abs(m3.classicTotals.total - 30) < 1e-9, `total=${m3.classicTotals.total}`);
+    assert.ok(Math.abs(fururiDomain.fururiBaseTotalsByMode({ basePlayer: base, mode: 'classic', maps: m3 }) - 30) < 1e-9);
+    // 同じボスに非締めの凸があれば締め凸の枠はその max: A 10 / A 3(締) / C 10 → 10 + 10 + 10 = 30
+    const twice = fpl('ふるり', 500, 23, [{ bossCode: 'A', damage: 10, isKill: false }, { bossCode: 'A', damage: 3, isKill: true }, { bossCode: 'C', damage: 10, isKill: false }]);
+    const m5 = fururiDomain.buildFururiBaseMaps({ players: [twice], basePlayerName: 'ふるり', slvRatioTable: RATIO });
+    assert.equal(m5.classicTotals.total, 30);
+    assert.equal(m5.classicTotals.sources.skipped, 0);
+    // 締め凸が無い回 (isKill 無し) は実凸合計のまま = 以前と同じ数字
+    const plain = fpl('ふるり', 500, 25, [{ bossCode: 'A', damage: 10 }, { bossCode: 'B', damage: 5 }, { bossCode: 'C', damage: 10 }]);
+    const m4 = fururiDomain.buildFururiBaseMaps({ players: [plain], basePlayerName: 'ふるり', slvRatioTable: RATIO });
+    assert.equal(m4.classicTotals.total, 25);
+    assert.equal(fururiDomain.fururiBaseTotalsByMode({ basePlayer: plain, mode: 'classic', maps: m4 }), 25);
+    // 基準者が 1 凸もしていなければ classicTotals は null → 実凸合計 (damage) に落ちる
+    const none = fururiDomain.buildFururiBaseMaps({ players: [fpl('ふるり', 500, 7, [])], basePlayerName: 'ふるり', slvRatioTable: RATIO });
+    assert.equal(none.classicTotals, null);
+    assert.equal(fururiDomain.fururiBaseTotalsByMode({ basePlayer: fpl('ふるり', 500, 7, []), mode: 'classic', maps: none }), 7);
+});
+
+test('calcFururiScore: 締め凸の凸は数えない (残りの凸を残りの枠ぶんの基準と比べる / 全部締め凸なら null / 締め凸が無ければ従来どおり)', () => {
+    const basePlayer = fpl('ふるり', 500, 30, [{ bossCode: 'A', damage: 10 }, { bossCode: 'B', damage: 10 }, { bossCode: 'C', damage: 10 }]);
+    const maps = fururiDomain.buildFururiBaseMaps({ players: [basePlayer], basePlayerName: 'ふるり', slvRatioTable: RATIO });
+    const args = { basePlayer, maps, slvRatioTable: RATIO, mode: 'classic', playerSLv: 600 };
+    // SLv600 (1.2倍): 基準 1 枠 = 12。締め凸 2 + 非締め 12 + 12 = 合計 26 → (26−2) / (12×2) = 1.0
+    const atk = [{ bossCode: 'A', damage: 2, isKill: true }, { bossCode: 'B', damage: 12, isKill: false }, { bossCode: 'C', damage: 12, isKill: false }];
+    assert.ok(Math.abs(fururiDomain.calcFururiScore({ ...args, playerDamage: 26, playerAttacks: atk }) - 1.0) < 1e-9);
+    // attacks を渡さなければ従来 (合計 26 / 36)
+    assert.ok(Math.abs(fururiDomain.calcFururiScore({ ...args, playerDamage: 26 }) - 26 / 36) < 1e-9);
+    // 締め凸が無ければ attacks を渡しても同じ
+    const noKill = [{ bossCode: 'A', damage: 12 }, { bossCode: 'B', damage: 12 }, { bossCode: 'C', damage: 12 }];
+    assert.ok(Math.abs(fururiDomain.calcFururiScore({ ...args, playerDamage: 36, playerAttacks: noKill }) - 1.0) < 1e-9);
+    // 3 凸とも締め凸 → null (測れない)
+    assert.equal(fururiDomain.calcFururiScore({ ...args, playerDamage: 26, playerAttacks: atk.map(a => ({ ...a, isKill: true })) }), null);
+    // 2 凸しかしていない人は従来どおり 3 枠と比べる (凸していない枠は締め凸ではない)
+    assert.ok(Math.abs(fururiDomain.calcFururiScore({ ...args, playerDamage: 24, playerAttacks: noKill.slice(0, 2) }) - 24 / 36) < 1e-9);
+    // 2 凸のうち 1 凸が締め: (24−2) / (12×2) → 残り 2 枠と比べる
+    const two = [{ bossCode: 'A', damage: 2, isKill: true }, { bossCode: 'B', damage: 22, isKill: false }];
+    assert.ok(Math.abs(fururiDomain.calcFururiScore({ ...args, playerDamage: 24, playerAttacks: two }) - 22 / 24) < 1e-9);
+    // mean / median モードでも締め凸は数えない (基準 1 枠 = 10×1.2 = 12 で同じ)
+    assert.ok(Math.abs(fururiDomain.calcFururiScore({ ...args, mode: 'mean', playerDamage: 26, playerAttacks: atk }) - 1.0) < 1e-9);
+});
+
+test('calcFururiScoreFromAttacks (ユニオン中央値の全体): 締め凸は分子にも分母にも入れない・基準の無い属性の凸は数えない・数えられる凸が無ければ score null', () => {
+    // 基準 (SLv 600 換算): A 12, B 24。プレイヤーは SLv 500 (×1.0/1.2): A の基準 10・B の基準 20
+    const maps = { classic: null, mean: null, union: { A: { damage: 12, slv: 600, source: 'union', sampleSize: 5 }, B: { damage: 24, slv: 600, source: 'union', sampleSize: 5 } } };
+    const args = { playerSLv: 500, mode: 'union', maps, slvRatioTable: RATIO };
+    // A 10 + B 30 → (10+30)/(10+20) = 4/3
+    let r = fururiDomain.calcFururiScoreFromAttacks({ ...args, playerAttacks: [{ bossCode: 'A', damage: 10 }, { bossCode: 'B', damage: 30 }] });
+    assert.ok(Math.abs(r.score - 4 / 3) < 1e-9, `score=${r.score}`);
+    assert.deepEqual([r.counted, r.kills, r.noBase], [2, 0, 0]);
+    // 締め凸 (A 1) は入れない → B だけ 30/20 = 1.5
+    r = fururiDomain.calcFururiScoreFromAttacks({ ...args, playerAttacks: [{ bossCode: 'A', damage: 1, isKill: true }, { bossCode: 'B', damage: 30 }] });
+    assert.ok(Math.abs(r.score - 1.5) < 1e-9);
+    assert.deepEqual([r.counted, r.kills, r.noBase], [1, 1, 0]);
+    // 基準の無い属性 (Z) の凸は数えない
+    r = fururiDomain.calcFururiScoreFromAttacks({ ...args, playerAttacks: [{ bossCode: 'Z', damage: 99 }, { bossCode: 'A', damage: 5 }] });
+    assert.ok(Math.abs(r.score - 0.5) < 1e-9);
+    assert.deepEqual([r.counted, r.kills, r.noBase], [1, 0, 1]);
+    // 全部締め凸 → score null (kills は数える: 画面で「—」の理由にする)
+    r = fururiDomain.calcFururiScoreFromAttacks({ ...args, playerAttacks: [{ bossCode: 'A', damage: 1, isKill: true }, { bossCode: 'B', damage: 2, isKill: true }] });
+    assert.equal(r.score, null);
+    assert.equal(r.kills, 2);
+    assert.equal(r.counted, 0);
+    // 計算の前提が無いときは null そのもの (補正表なし / SLv 不明 / 表に無い SLv / union 未構築)
+    assert.equal(fururiDomain.calcFururiScoreFromAttacks({ ...args, playerAttacks: [{ bossCode: 'A', damage: 10 }], slvRatioTable: null }), null);
+    assert.equal(fururiDomain.calcFururiScoreFromAttacks({ ...args, playerAttacks: [{ bossCode: 'A', damage: 10 }], playerSLv: 0 }), null);
+    assert.equal(fururiDomain.calcFururiScoreFromAttacks({ ...args, playerAttacks: [{ bossCode: 'A', damage: 10 }], playerSLv: 999 }), null);
+    assert.equal(fururiDomain.calcFururiScoreFromAttacks({ ...args, playerAttacks: [{ bossCode: 'A', damage: 10 }], maps: { classic: { A: { damage: 1, slv: 500 } }, union: null } }), null);
+    // calcFururiScore の mode 'union' は同じ計算に委ねる (基準者が居なくてもよい)
+    const s = fururiDomain.calcFururiScore({ playerDamage: 40, playerSLv: 500, playerAttacks: [{ bossCode: 'A', damage: 10 }, { bossCode: 'B', damage: 30 }], basePlayer: null, mode: 'union', maps, slvRatioTable: RATIO });
+    assert.ok(Math.abs(s - 4 / 3) < 1e-9);
+    assert.equal(fururiDomain.calcFururiScore({ playerDamage: 40, playerSLv: 500, basePlayer: null, mode: 'union', maps, slvRatioTable: RATIO }), null, 'attacks が無ければ計算できない');
+});
+
+const _fururiHtml = (await import('node:fs')).readFileSync(new URL('../index.html', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+test('★ 配線: ふるり値の基準はユニオン中央値が既定 (ボタン・既定モード・試算・編成カード) / 締め凸は数えない (全体は attacks を渡す / 属性別は「—」で下へ / 注記)', () => {
+    const html = _fururiHtml;
+    // ボタン: ユニオン中央値が先頭で active・上位10名は無い
+    assert.ok(/<button id="fururiModeBtnUnion" onclick="switchFururiMode\('union'\)" class="sim-mode-btn active">ユニオン中央値<\/button>\s*<button id="fururiModeBtnClassic" onclick="switchFururiMode\('classic'\)" class="sim-mode-btn">対ふるり<\/button>\s*<button id="fururiModeBtnMean"/.test(html), 'モードボタンの並びが ユニオン中央値 (active) → 対ふるり → 均整 でない');
+    assert.ok(!/fururiModeBtnMedian|switchFururiMode\('median'\)/.test(html), '上位10名 のボタンが残っている');
+    assert.ok(/let currentFururiMode = 'union';/.test(html), '既定のモードが union でない');
+    assert.ok(/\['union', 'classic', 'mean'\]\.forEach/.test(html), 'モード切替のボタン一覧に union が無い');
+    assert.ok(/function calculatePerAttackFururi\(damage, playerSLv, bossCode, mode = 'union'\)/.test(html), '凸単位の既定が union でない (編成カード・試算が従来の基準のまま)');
+    assert.ok(/function calculateFururiScore\(playerDamage, playerSLv, basePlayer, mode = 'union', playerAttacks = undefined\)/.test(html), '全体の既定が union でない');
+    const fn = html.match(/function renderFururiRanking\(\)[\s\S]*?\n        \}\n/)?.[0] || '';
+    assert.ok(fn.length > 0, 'renderFururiRanking が見つからない');
+    assert.ok(/_renderKillNote\('fururiKillNote', \{ excluded: true, unknownNote: true \}\)/.test(fn), '注記が「入れていません」+「印が無い回は混ざっています」の形になっていない');
+    assert.ok(/calculateFururiScore\(p\.damage, p\.syncLevel, basePlayer, currentFururiMode, p\.attacks \|\| \[\]\)/.test(fn), '全体のふるり値に attacks (締め凸の印) を渡していない');
+    assert.ok(/const score = isKill \? null : calculatePerAttackFururi\(a\.damage, p\.syncLevel, code, currentFururiMode\);/.test(fn), '属性別で締め凸のふるり値を出している');
+    assert.ok(/Number\(a\.score === null\) - Number\(b\.score === null\)/.test(fn), '締め凸の行を下にまとめていない');
+    assert.ok(/3凸とも締め凸なので測れません/.test(fn) && /締め凸なので測れません/.test(fn), '「—」の説明が無い');
+    assert.ok(/ユニオン中央値 \(SLv \$\{maps\.unionRef\?\.slv \?\? '\?'\} 換算・締め凸を除く\)/.test(fn), '「基準:」の行が属性別の中央値を出していない');
+    assert.ok(/currentFururiMode !== 'union' && player\.player === basePlayer\.player/.test(fn) && /currentFururiMode !== 'union' && r\.player === basePlayer\.player/.test(fn), 'ユニオン中央値のときに「(基準)」の行を強調している');
+    const note = html.match(/function _renderKillNote\(elId, opts = \{\}\)[\s\S]*?\n        \}\n/)?.[0] || '';
+    assert.ok(/opts\.excluded[\s\S]*ふるり値には入れていません/.test(note), '注記の除外版が無い');
+    assert.ok(/opts\.unknownNote[\s\S]*締め凸が混ざっています/.test(note), '印が無い回の注記が無い');
+    // 試算: 基準はユニオン中央値・締め凸は比べる相手にしない
+    const sim = html.match(/function runFururiSimulator\(\)[\s\S]*?\n        \}\n/)?.[0] || '';
+    assert.ok(sim.length > 0, 'runFururiSimulator が見つからない');
+    assert.ok(/const fsimBaseMap = getFururiBaseMapByMode\('union'\);/.test(sim), '試算の基準がユニオン中央値でない');
+    assert.ok(!/fururiBaseMap\[bossCode\]/.test(sim), '試算が ふるり本人の基準 (fururiBaseMap) を直接読んでいる');
+    assert.ok(/if \(_attackIsKill\(a\)\) return;   \/\/ 締め凸は比べる相手にしない/.test(sim), 'ふるり値試算で締め凸を比べる相手にしている');
+    assert.ok(/const fururi = comp\.isKill \? null : calculatePerAttackFururi\(comp\.damage, comp\.syncLevel, comp\.bossCode\);/.test(html), '編成カードで締め凸のふるり値を出している');
+    assert.ok(/playerDamage, playerSLv, playerAttacks, basePlayer, mode,/.test(html), 'calculateFururiScore が playerAttacks をドメインに渡していない');
+    // ヘルプ
+    assert.ok(/ユニオンの中央値[^<]*を「1\.0 ふるり値」とし/.test(html), 'ヘルプの 1.0 の定義がユニオン中央値になっていない');
+    assert.ok(/締め凸 \(ボスを倒した凸\) はふるり値に入れません。/.test(html), 'ヘルプに締め凸を入れないことが書いていない');
 });
 
 // ---- ドメイン: OCR後処理 (js/domain/ocr.js — リアーキ ステップ2) --------------
