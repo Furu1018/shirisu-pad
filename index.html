@@ -9620,7 +9620,7 @@
                 <div style="text-align:right;">
                     <div style="font-size:11px;font-weight:800;letter-spacing:1px;color:var(--t-muted);">ダメージ${d.manual || dmgB == null ? ' (B)' : ''}</div>
                     ${d.manual || dmgB == null
-                        ? `<input id="myDmgPreviewDmgInput" type="number" inputmode="decimal" step="0.01" min="0" value="${dmgB || ''}" placeholder="例 28.4" oninput="_myDmgPreviewSetDamage(this.value)" style="width:120px;font-size:20px;font-weight:900;text-align:right;padding:6px 8px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);color:var(--t-ink);font-variant-numeric:tabular-nums;">`
+                        ? `<input id="myDmgPreviewDmgInput" type="number" inputmode="decimal" step="0.01" min="0" value="${dmgB || ''}" placeholder="例 28.4" oninput="_myDmgPreviewSetDamage(this.value)" style="width:120px;height:40px;box-sizing:border-box;font-size:20px;font-weight:900;text-align:right;padding:6px 8px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);color:var(--t-ink);font-variant-numeric:tabular-nums;">`
                         : `<div style="font-size:20px;font-weight:900;color:var(--t-ink);font-variant-numeric:tabular-nums;letter-spacing:-0.5px;line-height:1.1;">${dmgB}<span style="font-size:11px;color:var(--t-muted);margin-left:2px;">B</span></div>`}
                 </div>`;
 
