@@ -1111,15 +1111,21 @@ window.supabaseDeleteMockLevel = async function (playerId, attribute, slot, leve
     return { deletedRow: false, levels };
 };
 
-// 模擬 1 枠 (人・属性・編成) の行を消す。運営の 🗑 模擬を消す (index.html の _deleteMockFor・2026-12-05) と レベル別測定の最後の 1 件の削除 が使う
-window.supabaseDeletePlayerDamageSlot = async function (playerId, attribute, slot) {
-    const { error } = await supabase
+// 模擬 1 枠 (人・属性・編成) の行を消す。運営の 🗑 模擬を消す (index.html の _deleteMockFor・2026-12-05) と レベル別測定の最後の 1 件の削除 が使う。
+//   opts.updatedAt を渡すと「確認した行 (更新時刻も同じ) だけ」消して、消した行の数を返す (0 = 消していない = 確認のあとに変わった)。
+//   渡さなければ従来どおり (戻り値なし)。更新時刻の無い古い行は null で絞る
+window.supabaseDeletePlayerDamageSlot = async function (playerId, attribute, slot, opts = {}) {
+    const guarded = Object.prototype.hasOwnProperty.call(opts || {}, 'updatedAt');
+    let q = supabase
         .from('player_damages')
         .delete()
         .eq('player_id', playerId)
         .eq('attribute', attribute)
         .eq('slot', slot);
+    if (guarded) q = (opts.updatedAt == null ? q.is('updated_at', null) : q.eq('updated_at', opts.updatedAt)).select('player_id');
+    const { data, error } = await q;
     if (error) throw error;
+    return guarded ? (Array.isArray(data) ? data.length : 0) : undefined;
 };
 
 // 旧スロット (morning/noon/evening/night/latenight) → 新hXX に展開

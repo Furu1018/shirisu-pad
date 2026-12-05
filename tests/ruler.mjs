@@ -103,7 +103,9 @@ const DONE = {
         'ops-eve:390:click=[onclick="setOpsMv(\'status\')"]+click=[onclick^="openOpsAvailModal"]+sheet=#myAvailModal', 'ops-eve:320:click=[onclick="setOpsMv(\'status\')"]+click=[onclick^="openOpsAvailModal"]+sheet=#myAvailModal+fit=#mypageAvailGroup .avail-blocks',
         'ops-eve:390:click=[onclick^="openOpsMockBulk"]+sheet=#opsMockBulkModal', 'ops-eve:1366:click=[onclick^="openOpsMockBulk"]+sheet=#opsMockBulkModal',
         'ops-eve:320:click=[onclick^="openOpsMockBulk"]+sheet=#opsMockBulkModal+fit=#opsMockBulkBody .mkb-slots',
-        'ops-eve:390:click=[onclick^="_opsMockManual"]+sheet=#myDmgPreviewModal', 'ops-eve:320:click=[onclick^="_opsMockManual"]+sheet=#myDmgPreviewModal+fit=#myDmgPreviewChars'],
+        'ops-eve:390:click=[onclick^="_opsMockManual"]+sheet=#myDmgPreviewModal', 'ops-eve:320:click=[onclick^="_opsMockManual"]+sheet=#myDmgPreviewModal+fit=#myDmgPreviewChars',
+        // 🗑 登録済みの編成 (表のチップ) を押して開いたときだけ「この模擬を消す」が出る (2026-12-05)
+        'ops-eve:390:click=#opsMockIntakeBody button.mk-chip+sheet=#myDmgPreviewModal+need=#myDmgPreviewDeleteBtn'],
     //   3 回目 (2026-11-25) = 運営 › ⚔️・👑 のシート: 🎯 ボス HP・📋 凸履歴 (結果の取り込みのカードを開いて「登録された凸」の横から)・✏️ シーズン編集・新シーズン作成 (段階を準備にして)・📚 キャラ正規化 (メンテナンスのキャラマスタの行から)・🧪 テストの終了。
     //   320px = 凸履歴の行 (名前・何凸目・ボス・ダメージ・編集・削除 — 1 行に並べていたころは 70px はみ出した)・ボスの行 (ボスコード・級・ボス名) が詰まる幅 — fit= で行からはみ出していないことも見る
     //   :charreg = 練習のキャラ表を「別の運営が手で登録した・未確定」にしてから開く (🔍 要確認 と「確認済みにする」が出る) / :testend = テストの終了の中身を読む関数だけ差し替えて開く (練習ではテストのシーズンを作れない)

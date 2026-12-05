@@ -16,12 +16,15 @@
 
     /**
      * 使われた数を数える。1 提出 (1 凸) で同じキャラは 1 回 (表記ゆれは解決してから数える)。
-     * 直近 recent 回のレイド = 凸のあるシーズンを id の大きい順に recent 個 (動いているシーズンの凸も入る)
+     * 凸 = **今回 (currentSeasonId = いま動いているシーズン) の凸はいつも** + **終わったレイドの直近 recent 回** (今回を除いたシーズンを id の大きい順に recent 個)。
+     *   今回を 3 回のうちに数えない (Codex 監査 f6fe189: レイドの朝は今回の凸が少なく、その分だけ終わった回が 1 つ押し出されていた)。
+     *   凸の無い回はシーズンに数えない (テストのシーズンは読み込みで外れている・本番のレイドには必ず凸がある = 2026-12-05 に本番で確かめた)
+     * subs / attacks / currentAttacks = キャラが 1 人でも分かった提出・凸の数 (画面の説明の件数)
      * @param {{ subs?: Array<{attribute:string, characters:string[]}>, hist?: Array<{attribute:string, characters:string[], season_id:number}>,
-     *           recent?: number, resolveSub?: (c:string)=>string|null, resolveHist?: (c:string)=>string|null }} a
-     * @returns {{ byAttr: Map<string, Map<string, number>>, all: Map<string, number>, seasons: number[], subs: number, attacks: number }}
+     *           recent?: number, currentSeasonId?: number|null, resolveSub?: (c:string)=>string|null, resolveHist?: (c:string)=>string|null }} a
+     * @returns {{ byAttr: Map<string, Map<string, number>>, all: Map<string, number>, seasons: number[], current: number|null, subs: number, attacks: number, currentAttacks: number }}
      */
-    function count({ subs = [], hist = [], recent = RECENT, resolveSub = (c) => c, resolveHist = (c) => c } = {}) {
+    function count({ subs = [], hist = [], recent = RECENT, currentSeasonId = null, resolveSub = (c) => c, resolveHist = (c) => c } = {}) {
         const byAttr = new Map(), all = new Map();
         const add = (attr, raw, resolve) => {
             const names = [...new Set((Array.isArray(raw) ? raw : []).filter(Boolean).map(c => resolve(String(c))).filter(n => typeof n === 'string' && n))];
@@ -37,12 +40,16 @@
         }
         const histRows = (Array.isArray(hist) ? hist : []).filter(r => r && r.attribute && Number.isFinite(Number(r.season_id)));
         const n = Math.max(0, Math.floor(Number(recent)) || 0);
-        const seasons = [...new Set(histRows.map(r => Number(r.season_id)))].sort((a, b) => b - a).slice(0, n);
+        const cur = (currentSeasonId != null && Number.isFinite(Number(currentSeasonId))) ? Number(currentSeasonId) : null;
+        const seasons = [...new Set(histRows.map(r => Number(r.season_id)))].filter(id => id !== cur).sort((a, b) => b - a).slice(0, n);
         const keep = new Set(seasons);
+        let nCur = 0;
         for (const r of histRows) {
-            if (keep.has(Number(r.season_id)) && add(String(r.attribute), r.characters, resolveHist)) nAtk++;
+            const sid = Number(r.season_id);
+            if (sid === cur) { if (add(String(r.attribute), r.characters, resolveHist)) nCur++; }
+            else if (keep.has(sid) && add(String(r.attribute), r.characters, resolveHist)) nAtk++;
         }
-        return { byAttr, all, seasons, subs: nSubs, attacks: nAtk };
+        return { byAttr, all, seasons, current: cur, subs: nSubs, attacks: nAtk, currentAttacks: nCur };
     }
 
     /** 並びの数: 支援 (B1・B2・BΛ) = 全属性 (同じならその属性) / それ以外 = その属性 (同じなら全属性)。here / all は画面の説明 (title) 用 */

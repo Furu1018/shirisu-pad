@@ -106,8 +106,8 @@ function makeEnv(o = {}) {
         // 🗑 模擬を消す: DB の模擬の行 (人ごと) / 読めるか / 消した記録 / 活動ログ / アプリのお知らせ (padAlert)
         padAlert: async (msg) => { env.alerts.push(String(msg)); },
         mockDamageOf: (row) => Number(row && row.damage_b) || 0,
-        dbMocks: o.dbMocks || { 1: [{ attribute: 'fire', slot: 1, damage_b: 37.8, characters: T('ABCDE'), excluded_at: null }, { attribute: 'water', slot: 1, damage_b: 32.9, characters: T('FGHIJ'), excluded_at: null }] },
-        dbReadOk: true, deleted: [], logs: [], alerts: [], resv: [], pubs: [],
+        dbMocks: o.dbMocks || { 1: [{ attribute: 'fire', slot: 1, damage_b: 37.8, characters: T('ABCDE'), excluded_at: null, updated_at: '2026-12-05T01:00:00+00:00' }, { attribute: 'water', slot: 1, damage_b: 32.9, characters: T('FGHIJ'), excluded_at: null, updated_at: '2026-12-05T01:00:01+00:00' }] },
+        dbReadOk: true, deleted: [], logs: [], alerts: [], resv: [], pubs: [], delOpts: [], _beforeDelete: null,
         document: {
             getElementById: el,
             querySelector: (sel) => {
@@ -122,7 +122,17 @@ function makeEnv(o = {}) {
             mockIntakeDomain: globalThis.mockIntakeDomain, raidBlocksDomain: globalThis.raidBlocksDomain,
             reservationsDomain: globalThis.reservationsDomain, decidePlanDomain: globalThis.decidePlanDomain,
             supabaseLoadPlayerDamagesChecked: async (pid) => { env.reads++; if (env._readGate) await env._readGate(env.reads); return env.dbReadOk ? { ok: true, rows: (env.dbMocks[pid] || []).map(r => ({ ...r })) } : { ok: false, rows: [] }; },
-            supabaseDeletePlayerDamageSlot: async (pid, attr, slot) => { if (env._deleteFail) throw new Error('通信が切れました'); env.deleted.push([pid, attr, slot]); env.dbMocks[pid] = (env.dbMocks[pid] || []).filter(r => !(r.attribute === attr && Number(r.slot) === Number(slot))); },
+            // 本物と同じ形: opts.updatedAt を渡すと「更新時刻も同じ行だけ」消して、消した行の数を返す (0 = 消していない)
+            supabaseDeletePlayerDamageSlot: async (pid, attr, slot, opts = {}) => {
+                if (env._deleteFail) throw new Error('通信が切れました');
+                if (env._beforeDelete) env._beforeDelete();
+                const hit = (r) => r.attribute === attr && Number(r.slot) === Number(slot) && (!('updatedAt' in opts) || (r.updated_at ?? null) === opts.updatedAt);
+                const n = (env.dbMocks[pid] || []).filter(hit).length;
+                if (n) env.deleted.push([pid, attr, slot]);
+                env.dbMocks[pid] = (env.dbMocks[pid] || []).filter(r => !hit(r));
+                env.delOpts.push(opts);
+                return n;
+            },
             supabaseLoadReservations: async () => env.resv,
             supabaseGetPublishedPlans: async () => env.pubs,
             supabaseLogActivity: async (type, detail, opts) => { env.logs.push({ type, detail, opts }); },
@@ -691,9 +701,10 @@ await t('🗑③ 照合: 開いたあとに中身が変わった / 確認して�
     assert.ok(/消せませんでした: 通信が切れました/.test(f.env.alerts[0] || '')); assert.ok(f._mkb.rows.fire[0].existed); assert.equal(f.env.logs.length, 0, '消せなかったのにログを書いた');
 });
 
-await t('🗑④ 消している間 (確認・通信) は 保存・閉じる・二重に押す を受けない / 保存ボタンは「消しています…」', async () => {
+await t('🗑④ 消している間 (確認・通信) は 保存・閉じる・二重に押す・次の人・Ctrl+Enter・別の人へ を受けない / 保存ボタンは「消しています…」/ 次の人へ切り替えている最中は消さない', async () => {
     const h = makeEnv();
     await h.openOpsMockBulk(1);
+    h._mkbSetDmg('iron', 0, '30');   // 保存できる変更がある (Ctrl+Enter・保存が動く状態)
     let answer; h.env._confirmGate = () => new Promise(r => { answer = r; });
     const p = h._mkbDelete('fire', 0);
     await tick(); await tick();
@@ -702,9 +713,57 @@ await t('🗑④ 消している間 (確認・通信) は 保存・閉じる・�
     await h._mkbDelete('water', 0);   // 二重に押す
     await h.closeOpsMockBulk(true);
     assert.ok(h.env.isOpen(), '消している間に閉じた');
+    await h.handleOpsMockBulkSave(); await h._mkbSaveNext(); await h._mkbNext(); await h._mkbGoto(2);
+    assert.equal(h.env.saved.length, 0, '消している間に保存した'); assert.equal(h._mkb.playerId, 1, '消している間に別の人へ進んだ');
     answer(true); await p;
     assert.deepEqual(h.env.deleted, [[1, 'fire', 1]], '二重に押した分まで消した');
     assert.equal(h._mkb.busy, false);
+    // Ctrl+Enter で次の人へ切り替えている最中 (moving) は消さない (消している人が入れ替わる)
+    const m = makeEnv();
+    await m.openOpsMockBulk(1);
+    m._mkb.moving = true;
+    await m._mkbDelete('fire', 0);
+    assert.equal(m.env.reads, 0, '切り替えの最中に消し始めた'); assert.equal(m._mkb.busy, false);
+});
+
+await t('🗑⑥ 確認のあいだに「同じ中身で消して入れ直された」行は消さない (更新時刻も照合) / 読み直しのあと消すまでの間に変わったら消さない (消すときも更新時刻で絞る)', async () => {
+    // 確認のあいだに別の運営が消して、同じダメージ・同じ編成で入れ直した → 更新時刻が違う → 消さない
+    const a = makeEnv();
+    await a.openOpsMockBulk(1);
+    a.env._confirmGate = async () => { a.env.dbMocks[1][0] = { ...a.env.dbMocks[1][0], updated_at: '2026-12-05T02:00:00+00:00' }; return true; };
+    await a._mkbDelete('fire', 0);
+    assert.deepEqual(a.env.deleted, [], '同じ中身で入れ直された新しい行を消した');
+    assert.ok(/確認しているあいだに変わりました/.test(a.env.alerts[0] || ''));
+    // 読み直しのあと、消す通信が届くまでの間に変わった → 消すときの絞り込み (更新時刻) で 0 行 → 消していないと言う・ログを書かない
+    const b = makeEnv();
+    await b.openOpsMockBulk(1);
+    b.env._beforeDelete = () => { b.env.dbMocks[1][0] = { ...b.env.dbMocks[1][0], updated_at: '2026-12-05T03:00:00+00:00' }; };
+    await b._mkbDelete('fire', 0);
+    assert.deepEqual(b.env.delOpts, [{ updatedAt: '2026-12-05T01:00:00+00:00' }], '消すときに確認した行の更新時刻で絞っていない');
+    assert.deepEqual(b.env.deleted, [], '変わった行を消した');
+    assert.equal(b.env.logs.length, 0, '消していないのにログを書いた');
+    assert.ok(/消す直前に変わりました/.test(b.env.alerts[0] || ''), '消していないことを言っていない');
+    assert.ok(b._mkb.rows.fire[0].existed, '消していないのに行を外した');
+    // 更新時刻の無い古い行 (null) も絞れる
+    const c = makeEnv({ dbMocks: { 1: [{ attribute: 'fire', slot: 1, damage_b: 37.8, characters: T('ABCDE'), excluded_at: null, updated_at: null }] } });
+    await c.openOpsMockBulk(1);
+    await c._mkbDelete('fire', 0);
+    assert.deepEqual(c.env.delOpts, [{ updatedAt: null }]); assert.deepEqual(c.env.deleted, [[1, 'fire', 1]], '更新時刻の無い行を消せない');
+});
+
+await t('🗑⑦ 途中の行を消す: 水冷の編成①②③ のうち ② を消すと ① と ③ が残り、添字が振り直される (次の 🗑 は ③ を指す)', async () => {
+    const players = [{ id: 1, name: 'ミリン', availableSlots: ['h17'], loadoutsByAttr: { water: [{ slot: 1, dmgB: 30, team: T('ABCDE') }, { slot: 2, dmgB: 31, team: T('FGHIJ') }, { slot: 3, dmgB: 32, team: T('KLMNO') }] } }];
+    const dbMocks = { 1: [1, 2, 3].map((s, k) => ({ attribute: 'water', slot: s, damage_b: 30 + k, characters: T(['ABCDE', 'FGHIJ', 'KLMNO'][k]), excluded_at: null, updated_at: `t${s}` })) };
+    const h = makeEnv({ players, dbMocks });
+    await h.openOpsMockBulk(1);
+    await h._mkbDelete('water', 1);
+    assert.deepEqual(h.env.deleted, [[1, 'water', 2]], '② を消していない');
+    assert.deepEqual(h._mkb.rows.water.map(r => r.slot), [1, 3], '① と ③ が残っていない');
+    const b = h.env.body();
+    assert.ok(/onclick="_mkbDelete\('water', 1\)"/.test(b) && !/_mkbDelete\('water', 2\)/.test(b), '添字が振り直されていない');
+    await h._mkbDelete('water', 1);
+    assert.deepEqual(h.env.deleted, [[1, 'water', 2], [1, 'water', 3]], '振り直した添字の 🗑 が ③ を消さない');
+    assert.deepEqual(h._mkb.rows.water.map(r => r.slot), [1]);
 });
 
 await t('🗑⑤ 手で入力のシート: 消すのは開いた編成 (d.orig)・消したらシートを閉じる・待つ間に別の模擬を開き直していたら閉じない・開いた編成が無ければ何もしない', async () => {
