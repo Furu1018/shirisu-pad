@@ -824,7 +824,7 @@ await t('✏️ 手で入力: 編成① / ② を押すとその編成の中身�
     assert.deepEqual([d.slot, d.totalDamage, d.characters.join(''), d.orig], [1, 32.9e9, 'FGHIJ', { attr: 'water', slot: 1, damageB: 32.9, team: T('FGHIJ') }], '水冷の ① を開いていない');
     h.handleMyDmgPreviewPickAttr('fire');
     d = h.__getPreview();
-    assert.deepEqual([d.selectedAttr, d.slot, d.totalDamage, d.characters.join('')], ['fire', 1, 37.8e9, 'ABCDE'], '灼熱に戻ったのに ① の登録でない');
+    assert.deepEqual([d.selectedAttr, d.slot, d.totalDamage, d.characters.join(''), d.orig], ['fire', 1, 37.8e9, 'ABCDE', { attr: 'fire', slot: 1, damageB: 37.8, team: T('ABCDE') }], '灼熱に戻ったのに ① の登録でない / 消す対象が水冷のまま (下書きの orig — Codex 監査 fbaa11d)');
     h.handleMyDmgPreviewPickSlot(2);
     d = h.__getPreview();
     assert.deepEqual([d.slot, d.totalDamage, d.characters.join('')], [2, 20e9, 'Z'], '属性をまたいでも灼熱 ② の下書きが残っていない');
@@ -832,6 +832,7 @@ await t('✏️ 手で入力: 編成① / ② を押すとその編成の中身�
     // 🗑 は開いている編成 (水冷 ①) を消す
     await h.handleMyDmgPreviewDelete();
     assert.deepEqual(h.env.deleted, [[1, 'water', 1]], '開いている編成でなく最初に開いた編成を消した');
+    assert.equal(h.__getPreview(), null, '消したのにシートが閉じていない (下書きごと捨てる — Codex 監査 fbaa11d)');
     // スクショの読み取り (manual でない): 枠は保存先だけ (中身は変えない)・属性は中身を持って行く (従来どおり)
     const g = makeEnv();
     g.__setPreview({ manual: false, files: [{}], forPlayer: { id: 1, name: 'ミリン' }, selectedAttr: 'fire', slot: 1, totalDamage: 5e9, characters: T('QQQQQ') });
