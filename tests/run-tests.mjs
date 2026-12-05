@@ -11890,9 +11890,12 @@ console.log('\ngrowthDomain:');
         assert.ok(/_myDmgPreviewData\.selectedAttr = key;\s*\n\s*_myDmgPreviewData\.slotTouched = false;/.test(html), '属性を選び直しても保存先の既定を出し直さない');
         // ✏️ 手で入力の枠のボタンは「その編成を開く」(2026-12-05): 中身を切り替え、消す対象も切り替える。読み取りは保存先だけ。属性を変えたら控えは捨てる
         const ps = html.slice(html.indexOf('function handleMyDmgPreviewPickSlot(n)'), html.indexOf('function handleMyDmgPreviewPickAttr(key)'));
-        assert.ok(/if \(d\.manual && d\.forPlayer\) \{/.test(ps) && /if \(to !== Number\(d\.slot\)\) \{ _myDmgPreviewStashSlot\(d\); _myDmgPreviewLoadSlot\(d, to\); \}/.test(ps) && /\} else \{\s*\n\s*d\.slot = to;/.test(ps), '手で入力で枠を押しても中身が変わらない / 読み取りで中身が変わる');
-        assert.ok(/d\.orig = cur \? \{ attr: d\.selectedAttr, slot: n, damageB: Number\(cur\.dmgB\) \|\| 0, team \} : null;/.test(ps), '開いた枠の登録を消す対象にしていない');
-        assert.ok(/_myDmgPreviewData\.bySlot = null;/.test(html), '属性を変えたときに枠の控えを捨てていない');
+        assert.ok(/if \(d\.manual && d\.forPlayer\) \{/.test(ps) && /if \(to !== Number\(d\.slot\)\) \{ _myDmgPreviewStash\(d\); _myDmgPreviewLoad\(d, d\.selectedAttr, to\); \}/.test(ps) && /\} else \{\s*\n\s*d\.slot = to;/.test(ps), '手で入力で枠を押しても中身が変わらない / 読み取りで中身が変わる');
+        assert.ok(/d\.orig = cur \? \{ attr, slot: n, damageB: Number\(cur\.dmgB\) \|\| 0, team \} : null;/.test(ps), '開いた枠の登録を消す対象にしていない');
+        // 属性のチップも手で入力では「その属性の同じ番号の枠を開く」・同じ属性なら何もしない (Codex 監査 771eae9)。読み取りは従来どおり (中身を持って行く・保存先の既定を出し直す)
+        const pa = html.slice(html.indexOf('function handleMyDmgPreviewPickAttr(key)'), html.indexOf('function toggleMyDmgPreviewAttrPicker()'));
+        assert.ok(/if \(key !== d\.selectedAttr && PT_ATTRS\.some\(x => x\.key === key\)\) \{ _myDmgPreviewStash\(d\); _myDmgPreviewLoad\(d, key, /.test(pa) && /return;\s*\n\s*\}\s*\n\s*_myDmgPreviewData\.selectedAttr = key;/.test(pa), '手で入力の属性の切り替えがその属性の枠を開かない / 読み取りの経路が変わった');
+        assert.ok(/slot: cur \? Number\(cur\.slot\) : \(window\.mockIntakeDomain \? window\.mockIntakeDomain\.defaultSlot\(\{ existing, characters: \[\] \}\) : 1\), slotTouched: true,/.test(html), '＋ から開いたときに枠を決めていない');
         assert.ok(/const editing = !!\(d\.manual && d\.orig && d\.orig\.attr === d\.selectedAttr && Number\(d\.orig\.slot\) === Number\(d\.slot\)\);/.test(html) && /押すとその編成を開きます/.test(html), '手で入力の枠の説明が「保存先」のまま / 開いている編成に上書きの注意が出る');
     });
     test('★ 📸 mockIntake.missingRows: 5 属性そろった人・書庫・今回は難しい は出ない / 期限 = 最初に出られるブロック / ⏳隙間・未登録は「いつでも」で最後 / 並びは 期限 → 足りない数 → 名前', () => {
@@ -13292,7 +13295,7 @@ console.log('\n▶︎ 模擬ダメージ表 (シンプル化 S1):');
         // 手で入力の入口は表のマスの ＋ / 編成のチップ (カードの「✏️ 手で入力」は同じ操作の 2 つ目だった — 2026-10-29 ボタンの監査)
         assert.ok(!/onclick="_opsMockManual\(\)"/.test(html) && /_opsMockManual\(\$\{Number\(r\.id\)\}/.test(html), '✏️ 手で入力 が 2 つある / 表から手入力できない');
         const m = html.slice(html.indexOf('function _opsMockManual(playerId, attr, slot)'), html.indexOf('async function handleOpsMockIntakeUpload'));
-        assert.ok(/files: \[\], manual: true,/.test(m) && /forPlayer: \{ id: Number\(target\.id\), name: target\.name \},/.test(m) && /\.\.\.\(cur \? \{ slot: Number\(cur\.slot\), slotTouched: true \} : \{\}\),/.test(m) && /openMyDmgPreviewModal\(\);/.test(m), '手入力がプレビュー (読み取りと同じ保存の経路) を使っていない');
+        assert.ok(/files: \[\], manual: true,/.test(m) && /forPlayer: \{ id: Number\(target\.id\), name: target\.name \},/.test(m) && /slot: cur \? Number\(cur\.slot\) : \(window\.mockIntakeDomain \? window\.mockIntakeDomain\.defaultSlot\(\{ existing, characters: \[\] \}\) : 1\), slotTouched: true,/.test(m) && /openMyDmgPreviewModal\(\);/.test(m), '手入力がプレビュー (読み取りと同じ保存の経路) を使っていない');
         assert.ok(/if \(!target\) \{ fail\('先に「誰の模擬か」を選んでください'\); return; \}/.test(m), '誰のか決まらずに開ける');
         const pv = html.slice(html.indexOf('function openMyDmgPreviewModal()'), html.indexOf('async function handleMyDmgPreviewSave()'));
         assert.ok(/id="myDmgPreviewDmgInput" type="number" inputmode="decimal" step="0\.01" min="0"[^>]*oninput="_myDmgPreviewSetDamage\(this\.value\)"/.test(pv), '手入力のダメージの欄が無い');

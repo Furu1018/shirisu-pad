@@ -50,8 +50,8 @@ const SRC = html.slice(a0, a1) + '\n' + cut('        async function _saveMockFor
     + 'function __setPreview(d) { _myDmgPreviewData = d; } function __getPreview() { return _myDmgPreviewData; }\n'
     // ✏️ 手で入力の枠の切り替え (2026-12-05): シートを開く _opsMockManual と 枠・属性の切り替えも本物を切り出す。描画 (openMyDmgPreviewModal) は数えるだけ
     + 'let __previewRenders = 0; function openMyDmgPreviewModal() { __previewRenders++; } function __getRenders() { return __previewRenders; }\n'
-    + cut('        function _opsMockManual(') + '\n' + cut('        function handleMyDmgPreviewPickSlot(') + '\n' + cut('        function _myDmgPreviewStashSlot(') + '\n'
-    + cut('        function _myDmgPreviewLoadSlot(') + '\n' + cut('        function handleMyDmgPreviewPickAttr(') + '\n'
+    + cut('        function _opsMockManual(') + '\n' + cut('        function handleMyDmgPreviewPickSlot(') + '\n' + (html.match(/^\s*const _myDmgPreviewKey = .*$/m) || [''])[0] + '\n'
+    + cut('        function _myDmgPreviewStash(') + '\n' + cut('        function _myDmgPreviewLoad(') + '\n' + cut('        function _myDmgPreviewRegistered(') + '\n' + cut('        function handleMyDmgPreviewPickAttr(') + '\n'
     + cut('        async function handleMyDmgPreviewDelete(');
 
 const PT_ATTRS = [{ key: 'fire', name: '灼熱' }, { key: 'water', name: '水冷' }, { key: 'electric', name: '電撃' }, { key: 'iron', name: '鉄甲' }, { key: 'wind', name: '風圧' }];
@@ -793,11 +793,11 @@ await t('🗑⑤ 手で入力のシート: 消すのは開いた編成 (d.orig)�
     assert.equal(n.env.reads, 0); assert.deepEqual(n.env.deleted, []);
 });
 
-await t('✏️ 手で入力: 編成① / ② を押すとその編成の中身を開く (2026-12-05 ふるり「タブは切り替わるが中身が変わらない」) / 入力中の中身は枠ごとに控えて戻ったら続きから / 消す対象も開いた編成 / 属性を変えたら中身は持って行く / スクショの読み取りは保存先だけ', async () => {
+await t('✏️ 手で入力: 編成① / ② を押すとその編成の中身を開く (2026-12-05 ふるり「タブは切り替わるが中身が変わらない」) / 下書きは 属性 × 枠 (戻ったら続きから) / 消す対象も開いている編成 / 属性も同じ番号の枠を開く・同じ属性を押しても何もしない / スクショの読み取りは保存先だけ', async () => {
     const h = makeEnv();   // ミリン: 灼熱 ① 37.8 ABCDE / 水冷 ① 32.9 FGHIJ
     h._opsMockManual(1, 'fire', 1);
     let d = h.__getPreview();
-    assert.deepEqual([d.slot, d.totalDamage, d.characters.join(''), d.orig], [1, 37.8e9, 'ABCDE', { attr: 'fire', slot: 1, damageB: 37.8, team: T('ABCDE') }], '開いた編成の中身');
+    assert.deepEqual([d.slot, d.slotTouched, d.totalDamage, d.characters.join(''), d.orig], [1, true, 37.8e9, 'ABCDE', { attr: 'fire', slot: 1, damageB: 37.8, team: T('ABCDE') }], '開いた編成の中身');
     const r0 = h.__getRenders();
     h.handleMyDmgPreviewPickSlot(2);
     d = h.__getPreview();
@@ -812,29 +812,49 @@ await t('✏️ 手で入力: 編成① / ② を押すとその編成の中身�
     assert.deepEqual([d.slot, d.totalDamage, d.characters.join('')], [2, 20e9, 'Z'], '② の入力中の中身を控えていない');
     h.handleMyDmgPreviewPickSlot(2);
     assert.equal(h.__getRenders(), r0 + 4, '同じ枠を押しても描き直すだけ');
-    // 属性を変える: 中身はそのまま持って行く (控えは属性ごと) → その属性の ① を押すと ① の登録
+    // 属性のチップ: その属性の同じ番号の枠を開く (中身は持って行かない・灼熱 ② の下書きは残る)。同じ属性をもう一度押しても何もしない (Codex 監査 771eae9)
+    h.handleMyDmgPreviewPickAttr('fire');
+    d = h.__getPreview();
+    assert.deepEqual([d.selectedAttr, d.slot, d.totalDamage, d.characters.join('')], ['fire', 2, 20e9, 'Z'], '同じ属性を押しただけで下書きが消えた');
     h.handleMyDmgPreviewPickAttr('water');
     d = h.__getPreview();
-    assert.deepEqual([d.selectedAttr, d.totalDamage, d.characters.join(''), d.bySlot, d.slotTouched], ['water', 20e9, 'Z', null, false], '属性を変えたら中身が消えた / 控えが残った');
+    assert.deepEqual([d.selectedAttr, d.slot, d.totalDamage, d.characters.join(''), d.orig, d.slotTouched], ['water', 2, null, '', null, true], '水冷 ② (空き) を開いていない / 灼熱の中身を持って行った');
     h.handleMyDmgPreviewPickSlot(1);
     d = h.__getPreview();
     assert.deepEqual([d.slot, d.totalDamage, d.characters.join(''), d.orig], [1, 32.9e9, 'FGHIJ', { attr: 'water', slot: 1, damageB: 32.9, team: T('FGHIJ') }], '水冷の ① を開いていない');
+    h.handleMyDmgPreviewPickAttr('fire');
+    d = h.__getPreview();
+    assert.deepEqual([d.selectedAttr, d.slot, d.totalDamage, d.characters.join('')], ['fire', 1, 37.8e9, 'ABCDE'], '灼熱に戻ったのに ① の登録でない');
+    h.handleMyDmgPreviewPickSlot(2);
+    d = h.__getPreview();
+    assert.deepEqual([d.slot, d.totalDamage, d.characters.join('')], [2, 20e9, 'Z'], '属性をまたいでも灼熱 ② の下書きが残っていない');
+    h.handleMyDmgPreviewPickAttr('water'); h.handleMyDmgPreviewPickSlot(1);
     // 🗑 は開いている編成 (水冷 ①) を消す
     await h.handleMyDmgPreviewDelete();
     assert.deepEqual(h.env.deleted, [[1, 'water', 1]], '開いている編成でなく最初に開いた編成を消した');
-    // スクショの読み取り (manual でない): 枠は保存先だけ (中身は変えない)
+    // スクショの読み取り (manual でない): 枠は保存先だけ (中身は変えない)・属性は中身を持って行く (従来どおり)
     const g = makeEnv();
     g.__setPreview({ manual: false, files: [{}], forPlayer: { id: 1, name: 'ミリン' }, selectedAttr: 'fire', slot: 1, totalDamage: 5e9, characters: T('QQQQQ') });
     g.handleMyDmgPreviewPickSlot(2);
-    const e = g.__getPreview();
+    let e = g.__getPreview();
     assert.deepEqual([e.slot, e.totalDamage, e.characters.join(''), e.orig, e.slotTouched], [2, 5e9, 'QQQQQ', undefined, true], '読み取りの中身が変わった');
-    // 空のマスの ＋ (開いた編成なし) から ② を押す → ② の登録があればそれを開く
+    g.handleMyDmgPreviewPickAttr('water');
+    e = g.__getPreview();
+    assert.deepEqual([e.selectedAttr, e.totalDamage, e.characters.join(''), e.slotTouched], ['water', 5e9, 'QQQQQ', false], '読み取りの属性の切り替えが変わった (中身を持って行く・保存先は既定を出し直す)');
+    // 空のマスの ＋ (開いた編成なし): 既定の枠 (空いている若いもの = ①) が最初から決まっている → ② を押すと ② の登録を開く → ① に戻ると空 (新しい編成)
     const k = makeEnv({ players: [{ id: 1, name: 'ミリン', availableSlots: ['h17'], loadoutsByAttr: { fire: [{ slot: 2, dmgB: 11, team: T('KLMNO') }] } }] });
     k._opsMockManual(1, 'fire');
-    k.__getPreview().slot = 1;   // 描画で決まる既定の枠の代わり
+    let f = k.__getPreview();
+    assert.deepEqual([f.slot, f.slotTouched, f.totalDamage, f.orig], [1, true, null, null], '＋ で枠が決まっていない');
+    k.handleMyDmgPreviewPickSlot(1);
+    f = k.__getPreview();
+    assert.deepEqual([k.__getRenders(), f.slot, f.totalDamage, f.orig], [2, 1, null, null], '選択中の枠を押して描き直す以外のことが起きた');
     k.handleMyDmgPreviewPickSlot(2);
-    const f = k.__getPreview();
+    f = k.__getPreview();
     assert.deepEqual([f.slot, f.totalDamage, f.characters.join(''), f.orig && f.orig.slot], [2, 11e9, 'KLMNO', 2]);
+    k.handleMyDmgPreviewPickSlot(1);
+    f = k.__getPreview();
+    assert.deepEqual([f.slot, f.totalDamage, f.characters.join(''), f.orig], [1, null, '', null]);
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);
