@@ -1122,7 +1122,12 @@ window.supabaseDeletePlayerDamageSlot = async function (playerId, attribute, slo
         .eq('player_id', playerId)
         .eq('attribute', attribute)
         .eq('slot', slot);
-    if (guarded) q = (opts.updatedAt == null ? q.is('updated_at', null) : q.eq('updated_at', opts.updatedAt)).select('player_id');
+    if (guarded) {
+        // 確認した行 (更新時刻) だけに絞る。null は受けない — null で絞ると「更新時刻の無い行」を全部消すことになり、確認した行に絞れない
+        // (Codex 監査 fccd56d。列は NOT NULL DEFAULT NOW() なので本番では来ない = 呼ぶ側も先に止める)
+        if (opts.updatedAt == null) throw new Error('更新時刻の無い模擬は消せません (登録し直してから)');
+        q = q.eq('updated_at', opts.updatedAt).select('player_id');
+    }
     const { data, error } = await q;
     if (error) throw error;
     return guarded ? (Array.isArray(data) ? data.length : 0) : undefined;

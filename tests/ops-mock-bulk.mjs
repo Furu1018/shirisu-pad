@@ -744,11 +744,13 @@ await t('🗑⑥ 確認のあいだに「同じ中身で消して入れ直され
     assert.equal(b.env.logs.length, 0, '消していないのにログを書いた');
     assert.ok(/消す直前に変わりました/.test(b.env.alerts[0] || ''), '消していないことを言っていない');
     assert.ok(b._mkb.rows.fire[0].existed, '消していないのに行を外した');
-    // 更新時刻の無い古い行 (null) も絞れる
+    // 更新時刻の無い行 (null) は消さない — 同じ中身で入れ直された行と見分けられない (Codex 監査 fccd56d。本番の列は NOT NULL なので来ない = 安全側の守り)
     const c = makeEnv({ dbMocks: { 1: [{ attribute: 'fire', slot: 1, damage_b: 37.8, characters: T('ABCDE'), excluded_at: null, updated_at: null }] } });
     await c.openOpsMockBulk(1);
     await c._mkbDelete('fire', 0);
-    assert.deepEqual(c.env.delOpts, [{ updatedAt: null }]); assert.deepEqual(c.env.deleted, [[1, 'fire', 1]], '更新時刻の無い行を消せない');
+    assert.deepEqual(c.env.delOpts, []); assert.deepEqual(c.env.deleted, [], '更新時刻の無い行を消した');
+    assert.ok(/更新時刻を読めないので消していません/.test(c.env.alerts[0] || ''), '消していないことを言っていない');
+    assert.ok(c._mkb.rows.fire[0].existed && c.env.logs.length === 0, '消していないのに行を外した / ログを書いた');
 });
 
 await t('🗑⑦ 途中の行を消す: 水冷の編成①②③ のうち ② を消すと ① と ③ が残り、添字が振り直される (次の 🗑 は ③ を指す)', async () => {

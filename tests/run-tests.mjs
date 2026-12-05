@@ -4994,8 +4994,10 @@ console.log('\nmemberStatusDomain:');
         const client = _fs2b.readFileSync(new URL('../js/supabase-client.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
         assert.ok(/window\.supabaseLoadPlayerDamagesChecked = async function \(playerId\) \{\n    return await _loadPlayerDamagesRaw\(playerId\);\n\};/.test(client), '読めたかどうかも返す読み出しが無い (読めないのを「もう無い」と取り違える)');
         const dc = client.match(/window\.supabaseDeletePlayerDamageSlot = async function \(playerId, attribute, slot, opts = \{\}\) \{[\s\S]*?\n\};/)?.[0] || '';
-        assert.ok(/if \(guarded\) q = \(opts\.updatedAt == null \? q\.is\('updated_at', null\) : q\.eq\('updated_at', opts\.updatedAt\)\)\.select\('player_id'\);/.test(dc)
-            && /return guarded \? \(Array\.isArray\(data\) \? data\.length : 0\) : undefined;/.test(dc), '消すときの更新時刻の絞り込み・消した行の数が無い');
+        assert.ok(/if \(opts\.updatedAt == null\) throw new Error\('更新時刻の無い模擬は消せません/.test(dc) && /q = q\.eq\('updated_at', opts\.updatedAt\)\.select\('player_id'\);/.test(dc)
+            && !/\.is\('updated_at', null\)/.test(dc)
+            && /return guarded \? \(Array\.isArray\(data\) \? data\.length : 0\) : undefined;/.test(dc), '消すときの更新時刻の絞り込み (null は受けない)・消した行の数が無い');
+        assert.ok(/if \(now\.updatedAt == null\) \{\n\s*await padAlert\(`\$\{label\} の更新時刻を読めないので消していません/.test(del), '更新時刻の無い行を消せる (Codex 監査 fccd56d)');
     });
     test('summarize / sortRows / nudgeMessage', () => {
         const players = [

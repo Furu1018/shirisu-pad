@@ -9787,6 +9787,12 @@
                 await padAlert(`${label} は、開いたあとに中身が変わっています (別の運営が直した・同じ編成が寄せられた など)。\n\n表を取り直したので、確かめてからもう一度押してください。`, { title: '🗑 模擬を消す' });
                 refresh(); return { deleted: false, changed: true };
             }
+            // 更新時刻の無い行は消さない — 確認のあいだに同じ中身で入れ直された行と見分けられない (Codex 監査 fccd56d)。
+            // player_damages.updated_at は NOT NULL DEFAULT NOW() (01_schema.sql) なので本番では来ない = 安全側の守りだけ
+            if (now.updatedAt == null) {
+                await padAlert(`${label} の更新時刻を読めないので消していません。登録し直すと更新時刻が付きます`, { title: '🗑 模擬を消す' });
+                return { deleted: false };
+            }
             // 🧱 組む の駒・✅ 決定で使っているか (止めない・確認に書く)。読めなければ「確かめられなかった」と書く
             const uses = []; let usesUnknown = false;
             const snap = opsStore.get(), season = snap?.season || null;

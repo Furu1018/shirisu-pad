@@ -1485,7 +1485,7 @@ codex exec --sandbox read-only --skip-git-repo-check "$(cat prompt.txt)" < /dev/
   ★ **🗑 模擬を消す (2026-12-05 ふるり「模擬を一度登録すると消せない。間違って他の人のところに入れたときに直せない」・11/16 の撤去で本人のシートと一緒に消す入口も無くなっていた)**: 決めたこと = 置き場所は 手で入力のシート (登録済みの編成を押して開いたときだけ `#myDmgPreviewDeleteBtn`) と ✏️ まとめて入力の登録済みの編成 (`_mkbDelete`) /
   直し方は消すだけ (正しい人には登録し直す) / 🧱 組む の駒・✅ 決定で使っていても**注意を出して消せる**。消すのは **`_deleteMockFor(playerId, attr, slot, shown)` だけ** (`supabaseDeletePlayerDamageSlot` の呼び出しは 1 か所・テストが数える):
   ① 押した時点の DB (`supabaseLoadPlayerDamagesChecked` = 読めたかどうかも返す) のその枠を、開いたときの中身 (代表ダメージ・編成の鍵) と照合し、違えば消さない (別の運営が直した・寄せた枠) ② 駒 (plan_reservations の生きている行) と効いている決定で使っていれば確認に「⚠ 使われています (D 夕方)」
-  ③ 確認 (赤) → ★ アプリの確認はページを止めないので**答えのあとにもう一度読み直して**同じとき (更新時刻も同じ = 同じ中身で入れ直された新しい行を消さない) だけ消す → **消すときも更新時刻で絞る** (`supabaseDeletePlayerDamageSlot(…, { updatedAt })` が消した行の数を返す・0 なら「消す直前に変わりました」)
+  ③ 確認 (赤) → ★ アプリの確認はページを止めないので**答えのあとにもう一度読み直して**同じとき (更新時刻も同じ = 同じ中身で入れ直された新しい行を消さない) だけ消す → **消すときも更新時刻で絞る** (`supabaseDeletePlayerDamageSlot(…, { updatedAt })` が消した行の数を返す・0 なら「消す直前に変わりました」) **更新時刻の無い行 (null) は消さない** (同じ中身で入れ直された行と見分けられない — Codex 監査 fccd56d。列は NOT NULL DEFAULT NOW() なので本番では来ない・`supabaseDeletePlayerDamageSlot` も null を受けずに例外)
   → 活動ログ `mock_delete` (消した中身 = 登録し直すときの控え) → 盤面を取り直す (Codex 監査 f6fe189)。手で入力のシートで消すのは**開いた編成 (`d.orig`)** — 画面で属性・枠を選び直していても。まとめて入力は保存中・消している間・Ctrl+Enter で次の人へ切り替えている最中 (`_mkb.moving`) は消さない。
   実行テスト `tests/ops-mock-bulk.mjs` の 🗑①〜⑤ (本物の `_deleteMockFor` / `_mkbDelete` / `handleMyDmgPreviewDelete`)
   手で入力の入口は表のマスの ＋ / 編成のチップだけ (カードの「✏️ 手で入力」は 2026-10-29 に外した)。次は S2 (配分表の手動) → S3 (自動) → S4 (決定・時間割) → S5 (予約などを隠す)
