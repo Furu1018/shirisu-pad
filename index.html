@@ -20954,11 +20954,22 @@
                 const ranked = [], unscored = [];
                 currentData.filter(p => p.syncLevel > 0).forEach(p => {
                     const s = calculateFururiScore(p.damage, p.syncLevel, basePlayer, currentFururiMode, p.attacks || []);
-                    if (s !== null) ranked.push({ ...p, fururiScore: s });
-                    else if (_killCountOf(p) > 0 && _killCountOf(p) >= (p.attacks || []).length) unscored.push(p);
+                    if (s !== null) { ranked.push({ ...p, fururiScore: s }); return; }
+                    // 測れない人は理由つきで「—」の行に残す (無言で消さない — Codex 監査 f1346e2)。理由が分からない null (SLv が補正表に無い等) は従来どおり出さない
+                    const atks = p.attacks || [];
+                    const kills = _killCountOf(p);
+                    const r = currentFururiMode === 'union' ? fururiDomain.calcFururiScoreFromAttacks({ playerAttacks: atks, playerSLv: p.syncLevel, mode: 'union', maps: _fururiMaps(), slvRatioTable }) : null;
+                    const why = (atks.length > 0 && kills >= atks.length) ? '3凸とも締め凸なので測れません'
+                        : (r && r.counted === 0 && r.noBase > 0) ? `基準 (ユニオン中央値) の無い属性の凸${r.kills ? 'と締め凸' : ''}だけなので測れません`
+                        : '';
+                    if (why) unscored.push({ ...p, why });
                 });
                 ranked.sort((a, b) => b.fururiScore - a.fururiScore);
-                const NO_SCORE = '<span title="3凸とも締め凸なので測れません" style="color:var(--t-muted);font-weight:400;">—</span>';
+                if (ranked.length === 0 && unscored.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="3" style="text-align: center; padding: 24px;">ふるり値を出せる人がいません${currentFururiMode === 'union' ? ' (締め凸を除いて 5 人そろった属性が無く、ユニオン中央値を作れません)' : ''}</td></tr>`;
+                    return;
+                }
+                const noScore = (why) => `<span title="${escapeHtml(why)}" style="color:var(--t-muted);font-weight:400;">—</span>`;
                 const row = (player, scoreHtml) => {
                     const isBase = currentFururiMode !== 'union' && player.player === basePlayer.player;   // ユニオン中央値では基準は人ではない
                     const rowStyle = isBase ? 'background: var(--s2);' : '';
@@ -20976,7 +20987,7 @@
                             <td style="text-align: center; font-weight: 700;">${scoreHtml}</td>
                         </tr>`;
                 };
-                tbody.innerHTML = ranked.map(p => row(p, p.fururiScore.toFixed(2))).concat(unscored.map(p => row(p, NO_SCORE))).join('');
+                tbody.innerHTML = ranked.map(p => row(p, p.fururiScore.toFixed(2))).concat(unscored.map(p => row(p, noScore(p.why)))).join('');
                 return;
             }
 

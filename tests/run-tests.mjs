@@ -1842,10 +1842,19 @@ test('buildFururiBaseMaps: ユニオン中央値 = 属性ごとに「1 人 1 票
     const alt = fururiDomain.buildFururiBaseMaps({ players: players.slice(0, 2), basePlayerName: 'ふるり', slvRatioTable: R2, unionMinMembers: 2 });
     assert.equal(alt.unionRef.slv, 500);
     assert.ok(Math.abs(alt.union.A.damage - 10) < 1e-9);
-    const none = fururiDomain.buildFururiBaseMaps({ players: players.slice(1, 2), basePlayerName: 'ふるり', slvRatioTable: R2, unionMinMembers: 1 });
-    assert.equal(none.union, null, '基準者も 600 も無いと換算先が無い');
+    // 600 も基準者も無ければ、補正表にある SLv を持つメンバーの SLv の中央値で換算 (union は基準者が居なくても作る — Codex 監査 f1346e2)
+    const members = fururiDomain.buildFururiBaseMaps({ players: players.slice(1, 3), basePlayerName: 'ふるり', slvRatioTable: R2, unionMinMembers: 1 });
+    assert.equal(members.basePlayer, null);
+    assert.equal(members.unionRef.slv, 700, '強い人 700 / 弱い人 600 (R2 に無い) → 補正表にあるのは 700 だけ');
+    assert.ok(Math.abs(members.union.A.damage - 14) < 1e-9, `票 10 (強い人) → ×1.4 = 14: ${members.union.A.damage}`);
+    assert.equal(members.union.A.sampleSize, 1, '弱い人は SLv が補正表に無いので票にならない');
+    // 誰の SLv も補正表に無ければ換算先が無い → null (classic へ落とさない)
+    const none = fururiDomain.buildFururiBaseMaps({ players: players.slice(1, 2), basePlayerName: 'ふるり', slvRatioTable: { '999': 1.0 }, unionMinMembers: 1 });
+    assert.equal(none.union, null, '換算先が無い');
     assert.equal(none.unionRef.slv, null);
     assert.equal(fururiDomain.fururiBaseMapByMode(none, 'union'), null, 'union が無いときに classic へ落とさない');
+    // 補正表そのものが無いときも null
+    assert.equal(fururiDomain.buildFururiBaseMaps({ players, basePlayerName: 'ふるり', slvRatioTable: null }).union, null);
     // 締め凸の印が無い回 (isKill 無し) は hasKillFlags=false (画面で「混ざっています」と言う)
     const old = fururiDomain.buildFururiBaseMaps({ players: players.slice(0, 3), basePlayerName: 'ふるり', slvRatioTable: RATIO, unionMinMembers: 3 });
     assert.equal(old.unionRef.hasKillFlags, false);
@@ -2054,6 +2063,11 @@ test('★ 配線: ふるり値の基準はユニオン中央値が既定 (ボタ
     assert.ok(/const score = isKill \? null : calculatePerAttackFururi\(a\.damage, p\.syncLevel, code, currentFururiMode\);/.test(fn), '属性別で締め凸のふるり値を出している');
     assert.ok(/Number\(a\.score === null\) - Number\(b\.score === null\)/.test(fn), '締め凸の行を下にまとめていない');
     assert.ok(/3凸とも締め凸なので測れません/.test(fn) && /締め凸なので測れません/.test(fn), '「—」の説明が無い');
+    // 測れない人を無言で消さない (Codex 監査 f1346e2): 基準の無い属性だけの人も理由つきで「—」・全員測れなければ空の説明
+    assert.ok(/基準 \(ユニオン中央値\) の無い属性の凸\$\{r\.kills \? 'と締め凸' : ''\}だけなので測れません/.test(fn), '基準の無い属性だけの人の理由が無い');
+    assert.ok(/calcFururiScoreFromAttacks\(\{ playerAttacks: atks, playerSLv: p\.syncLevel, mode: 'union', maps: _fururiMaps\(\), slvRatioTable \}\)/.test(fn), '測れない理由をドメインの counted / noBase から取っていない');
+    assert.ok(/ふるり値を出せる人がいません\$\{currentFururiMode === 'union' \? ' \(締め凸を除いて 5 人そろった属性が無く、ユニオン中央値を作れません\)' : ''\}/.test(fn), '全員測れないときの説明が無い');
+    assert.ok(/const noScore = \(why\) => `<span title="\$\{escapeHtml\(why\)\}"/.test(fn), '「—」の理由を escapeHtml していない');
     assert.ok(/ユニオン中央値 \(SLv \$\{maps\.unionRef\?\.slv \?\? '\?'\} 換算・締め凸を除く\)/.test(fn), '「基準:」の行が属性別の中央値を出していない');
     assert.ok(/currentFururiMode !== 'union' && player\.player === basePlayer\.player/.test(fn) && /currentFururiMode !== 'union' && r\.player === basePlayer\.player/.test(fn), 'ユニオン中央値のときに「(基準)」の行を強調している');
     const note = html.match(/function _renderKillNote\(elId, opts = \{\}\)[\s\S]*?\n        \}\n/)?.[0] || '';

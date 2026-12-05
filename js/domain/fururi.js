@@ -32,7 +32,7 @@
      * @typedef {{total:number, perAttack:number, slots:number, expected:number, sources:{own:number, sim:number, union:number, skipped:number}}} FururiClassicTotals
      *   対ふるり の全体 (3凸合計) 用の基準。基準者の凸した枠ごとに値を足す (締め凸の枠は置き換え・代わりが無い締め凸は数えない)。total = perAttack × expected
      * @typedef {{slv:number|null, minMembers:number, hasKillFlags:boolean}} FururiUnionRef
-     *   union の表示用 SLv (600 = GB と同じ・補正表に無ければ基準者の SLv・それも無ければ null = union 無し) / 最少人数 / 締め凸の印がある回か
+     *   union の表示用 SLv (600 = GB と同じ → 補正表に無ければ基準者の SLv → メンバーの SLv の中央値。どれも無ければ null = union 無し) / 最少人数 / 締め凸の印がある回か
      * @typedef {{classic:FururiBaseMap|null, mean:FururiBaseMap|null, union:FururiBaseMap|null, classicTotals?:FururiClassicTotals|null, unionRef?:FururiUnionRef}} FururiBaseMaps
      */
 
@@ -96,7 +96,7 @@
      * @param {Object<string, number>=} args.simulationScores  bossCode→登録値。対ふるり で登録がある bossCode は実凸より優先
      * @param {SlvRatioTable|null} args.slvRatioTable
      * @param {number=} args.unionMinMembers      ユニオン中央値を作る最少人数 (既定5・GB の union-base と同じ)
-     * @param {number=} args.unionRefSlv          ユニオン中央値の表示用 SLv (既定600・GB と同じ。補正表に無ければ基準者の SLv)
+     * @param {number=} args.unionRefSlv          ユニオン中央値の表示用 SLv (既定600・GB と同じ。補正表に無ければ基準者の SLv → メンバーの SLv の中央値)
      * @returns {FururiBaseMaps & {basePlayer: object|null}}
      */
     function buildFururiBaseMaps({ players, basePlayerName, simulationScores, slvRatioTable, unionMinMembers = 5, unionRefSlv = 600 }) {
@@ -105,10 +105,16 @@
         const neutral = bestNeutralByCode(list, slvRatioTable);
 
         // --- union (既定): ユニオンの属性別中央値 ---
+        //     換算先の SLv: 600 (GB と同じ) → 補正表に無ければ基準者の SLv → それも無ければ補正表にある SLv を持つメンバーの SLv の中央値
+        //     (union は基準者が居なくても作る — Codex 監査 f1346e2)。換算先はただの表示用で、ふるり値そのものは変わらない
         let refSlv = null, refRatio = null;
         if (slvRatioTable) {
-            if (slvRatioTable[String(unionRefSlv)]) { refSlv = unionRefSlv; refRatio = slvRatioTable[String(unionRefSlv)]; }
-            else if (basePlayer && slvRatioTable[String(basePlayer.syncLevel)]) { refSlv = basePlayer.syncLevel; refRatio = slvRatioTable[String(basePlayer.syncLevel)]; }
+            const candidates = [unionRefSlv, basePlayer ? basePlayer.syncLevel : null];
+            const memberSlvs = list.filter(p => p && p.syncLevel > 0 && slvRatioTable[String(p.syncLevel)]).map(p => Number(p.syncLevel)).sort((a, b) => a - b);
+            if (memberSlvs.length > 0) candidates.push(memberSlvs[Math.floor(memberSlvs.length / 2)]);
+            for (const slv of candidates) {
+                if (slv > 0 && slvRatioTable[String(slv)]) { refSlv = Number(slv); refRatio = slvRatioTable[String(slv)]; break; }
+            }
         }
         let union = null;
         if (refRatio) {
