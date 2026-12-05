@@ -384,6 +384,26 @@
      *   left:number }}  left = このブロックであと置ける凸 (canDrop と同じ: remaining − このブロックにもう置いた凸)
      *   total = その人の残り n 凸 (このブロックで置ける数) で出せる合計 (模擬どおり・同じキャラは 1 日 1 回)。その人だけの数字 — ボスの残り HP・ほかの人は見ない
      */
+    /**
+     * 🧭 ピースが「きょう使ったキャラ」で使えないとき、どの凸のどのキャラと被っているか (2026-12-05 ふるり「めいでんさんの灼熱PT がキャラ被りで使えない。後から使用キャラを変更すると触れなくなるのか」)。
+     *   凸の行の characters は、📥 の読み取りなら実際の編成・✓ (source 'ops_tap' / 'tap') なら決定したときの模擬の編成の写し。
+     *   あとで模擬を直しても ✓ の写しはそのまま → 直した編成のキャラが「使った」と数えられ続ける (= ガイドに出して直せるようにする)
+     * @param {{ piece:{ team:string[] }, attacks:Array<{ id, boss_number, level, reported_at, source, plan_key, characters }> }} a  attacks = その人のきょうの凸 (盤面の players[].attacks)
+     * @returns {Array<{ id:number, bossNumber:number, level:number|null, reportedAt:string|null, source:string|null, planKey:string|null, slot:number|null, characters:string[], hit:string[] }>}
+     *   slot = plan_key の末尾 S<n> (✓ の凸がどの枠の模擬を写したか)。無ければ null
+     */
+    function usedConflicts({ piece, attacks } = {}) {
+        const team = Array.isArray(piece && piece.team) ? piece.team.filter(Boolean).map(String) : [];
+        if (!team.length) return [];
+        return (Array.isArray(attacks) ? attacks : []).map(a => {
+            const chars = Array.isArray(a && a.characters) ? a.characters.filter(Boolean).map(String) : [];
+            const hit = team.filter(c => chars.includes(c));
+            if (!hit.length) return null;
+            const m = /\|S(\d+)$/.exec(String((a && a.plan_key) || ''));
+            return { id: Number(a.id), bossNumber: Number(a.boss_number) || 0, level: a.level != null ? Number(a.level) : null, reportedAt: a.reported_at || null,
+                source: a.source || null, planKey: a.plan_key || null, slot: m ? Number(m[1]) : null, characters: chars, hit };
+        }).filter(Boolean);
+    }
     function pieceGuide({ piece, tray, ov, idx, first = 0 } = {}) {
         if (!piece) return null;
         const mine = (Array.isArray(tray) ? tray : []).filter(p => p && String(p.memberId) === String(piece.memberId));
@@ -472,5 +492,5 @@
         }) };
     }
 
-    root.blockBuildDomain = { pinBlockIdx, blockPins, pinsPlan, pinsFingerprint, attacksAt, overview, availableBlocks, inBlockOf, trayPieces, canDrop, hourIdxOfIso, dropPiece, withoutPieces, lockKind, bossState, lockOutlook, pieceGuide, pinChanges, EPS };
+    root.blockBuildDomain = { usedConflicts, pinBlockIdx, blockPins, pinsPlan, pinsFingerprint, attacksAt, overview, availableBlocks, inBlockOf, trayPieces, canDrop, hourIdxOfIso, dropPiece, withoutPieces, lockKind, bossState, lockOutlook, pieceGuide, pinChanges, EPS };
 })(typeof window !== 'undefined' ? window : globalThis);

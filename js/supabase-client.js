@@ -1581,6 +1581,19 @@ window.supabaseDeleteAttack = async function (attackId) {
     }
 };
 
+// 凸の使用キャラを更新 (2026-12-05): ✓ の凸 (決定したときの模擬の写し) を、直した模擬の編成に合わせるため (🧱 組む の 🧭 ガイド _obSyncTapChars)。
+//   ダメージ・ボス HP は触らない。活動ログに前後の編成を残す
+window.supabaseUpdateAttackCharacters = async function (attackId, characters, { actorName = null, playerId = null, note = '' } = {}) {
+    const cleaned = (Array.isArray(characters) ? characters : []).filter(c => typeof c === 'string' && c.trim().length > 0);
+    if (cleaned.length === 0) throw new Error('使用キャラが空です');
+    const { data: old, error: oErr } = await supabase.from('attacks').select('characters').eq('id', attackId).single();
+    if (oErr) throw oErr;
+    const { error } = await supabase.from('attacks').update({ characters: cleaned }).eq('id', attackId);
+    if (error) throw error;
+    const before = Array.isArray(old?.characters) ? old.characters.join('・') : '(なし)';
+    window.supabaseLogActivity?.('attack_tap', `${note || '✓ の使用キャラを更新'}: ${before} → ${cleaned.join('・')}` + (actorName ? ' (運営が更新)' : ''), { playerId, actorName });
+};
+
 // 凸のダメージを更新 (差分をボス残HPに反映)
 window.supabaseUpdateAttackDamage = async function (attackId, damageRaw) {
     const { data: old, error: oErr } = await supabase

@@ -15813,6 +15813,33 @@ console.log('\n⏱ 再編成時間 (第46回の反省 ⑥・2026-11-02 ふるり
         // 新しい本番シーズンは 20 分から・テストシーズンは 0 分
         assert.ok(/let metadata = isTest \? \{\} : \{ rebuild_minutes: rbDefault \};/.test(rd('js/supabase-client.js')), '新しい本番シーズンに既定の分数を入れていない');
     });
+    test('★ usedConflicts / 配線: 🧭 ガイドに「どの凸のどのキャラと被るか」と直し方 (✓ の使用キャラをいまの模擬に合わせる / この模擬のキャラを直す) — 2026-12-05 ふるり「めいでんさんの灼熱PT がキャラ被りで使えない」', () => {
+        const bb = globalThis.blockBuildDomain;
+        const fire = { team: ['マリアン：クイーン', 'アニス:スター', '紅蓮：神殺', 'ブリッド：サイレントトラック', 'ミハラ：ボンディングチェーン'] };
+        const attacks = [
+            { id: 1341, boss_number: 2, level: 1, reported_at: '2026-12-04T22:02:37Z', source: 'ops_tap', plan_key: '5-8|L1|B2|31|S1', characters: ['リトルマーメイド', 'プリカ', 'スノーホワイト：ヘビーアームズ', 'ドロシー：セレンディピティ', 'ミント'] },
+            { id: 1343, boss_number: 3, level: 1, reported_at: '2026-12-04T22:40:02Z', source: 'ops_tap', plan_key: '5-8|L1|B3|31|S1', characters: ['クラウン', 'シンデレラ:クリスタルウェーブ', 'アニス:スター', 'ラピ:レッドフード', 'マスト：ロマンチックメイド'] },
+            { id: 1350, boss_number: 1, level: 2, reported_at: null, source: 'proxy', plan_key: null, characters: ['マリアン：クイーン', 'x', 'y', 'z', 'w'] },
+            { id: 1351, boss_number: 1, level: 2, source: null, characters: null },
+        ];
+        const r = bb.usedConflicts({ piece: fire, attacks });
+        assert.deepEqual(r.map(c => [c.id, c.bossNumber, c.source, c.slot, c.hit]), [[1343, 3, 'ops_tap', 1, ['アニス:スター']], [1350, 1, 'proxy', null, ['マリアン：クイーン']]], '被る凸と被るキャラ');
+        assert.deepEqual(bb.usedConflicts({ piece: { team: [] }, attacks }), []); assert.deepEqual(bb.usedConflicts({ piece: fire, attacks: null }), []);
+        assert.deepEqual(bb.usedConflicts({ piece: { team: ['誰か'] }, attacks }), []);
+        // 配線: ガイドの区画・✓ の凸だけ合わせるボタン (いまの模擬と違うときだけ)・この模擬を直す近道・使えない知らせにガイドへの案内
+        const g = html.slice(html.indexOf('        function _obGuideHtml(ctx, key) {'), html.indexOf('        function _obDecideRange('));
+        assert.ok(/if \(p\.blocked === 'used' && bb\.usedConflicts\) \{/.test(g) && /const confl = bb\.usedConflicts\(\{ piece: p, attacks: me \? \(me\.attacks \|\| \[\]\) : \[\] \}\);/.test(g), 'ガイドが被る凸をドメインで出していない');
+        assert.ok(/const isTap = c\.source === 'ops_tap' \|\| c\.source === 'tap';/.test(g) && /const fix = differs \? `<button type="button" class="obg-fix" onclick="_obSyncTapChars\(\$\{c\.id\}\)"/.test(g), '✓ の凸だけ・いまの模擬と違うときだけ「合わせる」が出る形でない');
+        assert.ok(/onclick="_opsMockManual\(\$\{Number\(p\.memberId\)\}, '\$\{escapeHtml\(p\.attr\)\}', \$\{Number\(p\.slot\) \|\| 1\}\)"/.test(g), 'この模擬のキャラを直す近道が無い');
+        assert.ok(/return `\$\{head\}<div class="obg-sec obg-s-drop">\$\{dropTxt\}<\/div>\$\{usedHtml\}`/.test(g), '区画がガイドに入っていない');
+        const sy = html.slice(html.indexOf('        async function _obSyncTapChars(attackId) {'), html.indexOf('        function _obGuideHtml(ctx, key) {'));
+        assert.ok(/if \(!a \|\| !\(a\.source === 'ops_tap' \|\| a\.source === 'tap'\)\) \{ showNotification\(/.test(sy) && /if \(team\.length !== 5\) \{ showNotification\(/.test(sy), '✓ でない凸・5 人そろわない模擬でも合わせる');
+        assert.ok(/const ok = await padConfirm\(/.test(sy) && /if \(!ok\) return;/.test(sy) && /await window\.supabaseUpdateAttackCharacters\(Number\(a\.id\), team, \{ actorName:/.test(sy) && /finally \{ _ob\.busy = false; await _opsReloadBoardCards\(\); \}/.test(sy), '確認なしで更新 / 盤面を取り直さない');
+        const client = _fs2b.readFileSync(new URL('../js/supabase-client.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+        assert.ok(/window\.supabaseUpdateAttackCharacters = async function \(attackId, characters, \{ actorName = null, playerId = null, note = '' \} = \{\}\) \{/.test(client) && /\.update\(\{ characters: cleaned \}\)\.eq\('id', attackId\)/.test(client) && /supabaseLogActivity\?\.\('attack_tap', /.test(client), '使用キャラの更新 (活動ログつき) が無い');
+        assert.ok(/この編成のキャラは、きょうもう使っています \(同じキャラは 1 日 1 回\) — 🧭 下のガイドに、どの凸と被るかと直し方/.test(html), '使えない知らせがガイドを案内していない');
+        assert.ok(/\.ob-guide > \.obg-s-used \{ grid-column: 1 \/ -1; \}/.test(html), 'PC の 3 列で被る凸の区画の置き場が無い');
+    });
     test('★ 実行: 🧱 組む — 過ぎたブロックに残った仮置きの一覧 (2026-12-05 ふるり「上振れで凸る必要が無くなった人のピースを外す方法がない」) / きょうの凸の数', () => {
         const src = html.slice(html.indexOf('        function _obPastPinsHtml(ctx, snap) {'), html.indexOf('        function renderOpsBuild() {'));
         assert.ok(src.includes('function _obReleasePastAsk(') && src.includes('function _obTodayCountHtml('), '関数が切り出せない');

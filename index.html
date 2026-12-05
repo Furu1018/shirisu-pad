@@ -3073,7 +3073,12 @@
             .ob-guide > .obg-s-blk { grid-column: 1; grid-row: 3; overflow-y: auto; overflow-x: hidden; margin-inline: -4px; padding-inline: 4px; }
             .ob-guide > .obg-s-mates { grid-column: 2; grid-row: 2 / 4; overflow-y: auto; overflow-x: hidden; margin-inline: -4px; padding-inline: 4px; }
             .ob-guide > .obg-sum { grid-column: 3; grid-row: 2 / 4; overflow-y: auto; overflow-x: hidden; margin-inline: -4px; padding-inline: 4px; }
+            .ob-guide > .obg-s-used { grid-column: 1 / -1; }   /* 被っている凸 (2026-12-05) は全幅 */
         }
+        .obg-used { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 6px; font-size: 11.5px; font-weight: 800; color: var(--t-ink); }
+        .obg-used .why { color: var(--bad); font-weight: 900; }
+        .obg-fix { min-height: 40px; margin-top: 6px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--s2); color: var(--t-ink); font-family: inherit; font-size: 12px; font-weight: 900; cursor: pointer; }
+        .obg-fix:disabled { opacity: 0.5; cursor: default; }
         .obg-h { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 14px; font-weight: 900; color: var(--t-ink); }
         .obg-h .obg-dmg { font-size: 16px; font-variant-numeric: tabular-nums; } .obg-h .obg-left { font-size: 11px; font-weight: 800; color: var(--t-muted); }
         .obg-faces { display: inline-flex; gap: 3px; vertical-align: middle; } .obg-face { display: inline-flex; border-radius: 8px; } .obg-face.hit { outline: 2px solid var(--bad); outline-offset: 1px; }
@@ -16043,7 +16048,7 @@
             const tray = trayOf(idx);
             // 「このブロックのみ / このブロックで最後」の人の見込み (第46回の反省 ②): 全ブロックのピースを同じ判定 (trayOf) で
             const lock = bb.lockOutlook ? bb.lockOutlook({ ov, blocks, first, trayOf: (i) => (i === idx ? tray : trayOf(i)) }) : [];
-            return { blocks, first, ov, idx, tray, lock, pins, planOf, placed, pinMap, bossOrder };
+            return { blocks, first, ov, idx, tray, lock, pins, planOf, placed, pinMap, bossOrder, board: snap };   // board = 盤面 (🧭 ガイドが被る凸を引く・2026-12-05)
         }
         // 置けない理由の文 (blockBuildDomain.bossState / lockOutlook の reasons)。attr があれば「灼熱PT の相手 」を頭に付ける
         function _obDeadText(st, blocks, pt, attr) {
@@ -16588,6 +16593,29 @@
             const v = _ob.view;
             return (v && v.idx === ctx.idx && ctx.tray.some(p => p.key === v.key)) ? v.key : _ob.sel;
         }
+        // ✓ の凸の使用キャラを、いまの模擬の編成に合わせる (2026-12-05): ✓ はダメージ 0・編成は決定したときの模擬の写し。あとで模擬を直した (実際に使った編成に合わせた) ときは
+        //   ✓ の写しも直さないと「きょう使ったキャラ」が古いまま残り、そのキャラを入れた別の編成が使えなくなる。📥 の読み取りで登録した凸 (実際の編成) には使わない
+        async function _obSyncTapChars(attackId) {
+            if (_ob.busy) return;
+            const snap = opsStore.get();
+            const me = (snap?.players || []).find(x => x && (x.attacks || []).some(a => Number(a.id) === Number(attackId))) || null;
+            const a = me ? me.attacks.find(x => Number(x.id) === Number(attackId)) : null;
+            if (!a || !(a.source === 'ops_tap' || a.source === 'tap')) { showNotification('この凸は ✓ の凸ではありません (📥 の読み取りで登録した凸のキャラは、その凸のほうが正しい)'); return; }
+            const m = /\|S(\d+)$/.exec(String(a.plan_key || '')); const slot = m ? Number(m[1]) : null;
+            const b = (snap.bosses || []).find(x => Number(x.boss_number) === Number(a.boss_number)) || null; const w = String(b?.weakness || '').toLowerCase();
+            const cur = (slot != null && Array.isArray(me.loadoutsByAttr?.[w])) ? (me.loadoutsByAttr[w].find(l => l && Number(l.slot) === slot) || null) : null;
+            const team = cur && Array.isArray(cur.team) ? cur.team.filter(Boolean).map(String) : [];
+            if (team.length !== 5) { showNotification('いまの模擬の編成 (5 人) が読めません'); return; }
+            const pt = (k) => PT_ATTRS.find(x => x.key === k)?.name || k;
+            const ok = await padConfirm(`${me.name} の ✓ の凸 (B${Number(a.boss_number)} ${b?.name || ''}) の使用キャラを、いまの模擬 (${pt(w)}PT 編成${SLOT_JP[slot] || slot}) に合わせます。\n\n前: ${(a.characters || []).join('・')}\n後: ${team.join('・')}\n\n実際に使った編成がいまの模擬のとおりのときだけ合わせてください (違うなら、こちらでなく模擬のキャラのほうを直す)。`, { title: '✓ の使用キャラを合わせる', ok: '合わせる' });
+            if (!ok) return;
+            _ob.busy = true; renderOpsBuild();
+            try {
+                await window.supabaseUpdateAttackCharacters(Number(a.id), team, { actorName: (getCurrentIdentity() || {}).name || '運営', playerId: Number(me.id), note: `B${Number(a.boss_number)} の ✓ の使用キャラを ${pt(w)}PT 編成${SLOT_JP[slot] || slot} に合わせた` });
+                showNotification('✓ の使用キャラを合わせました (盤面を取り直します)');
+            } catch (e) { await padAlert(`合わせられませんでした: ${e?.message || e}`, { title: '✓ の使用キャラを合わせる' }); }
+            finally { _ob.busy = false; await _opsReloadBoardCards(); }
+        }
         function _obGuideHtml(ctx, key) {
             const bb = window.blockBuildDomain;
             const p = key ? ctx.tray.find(x => x.key === key) : null;
@@ -16613,6 +16641,28 @@
                 dropTxt = d.infinite ? `<span class="obg-drop ok">${b} (HP 無限) に置けます</span>`
                     : `<span class="obg-drop${d.kill ? ' ok' : ''}">${b}: あと ${d.remB.toFixed(1)}B → 置くと ${d.kill ? `撃破 ✓${d.overB > 0.05 ? ` 余り ${d.overB.toFixed(1)}B` : ''}` : `あと ${d.afterB.toFixed(1)}B`}</span>`;
             } else dropTxt = `<span class="obg-drop ng">⚠ 置けない: ${escapeHtml(g.drop ? _obDeadText(g.drop.st, blocks, pt, p.attr) : '相手のボスがいません')}</span>`;
+            // ⚠ きょう使ったキャラで使えないとき: どの凸のどのキャラと被るか・直し方 (2026-12-05 ふるり「めいでんさんの灼熱PT がキャラ被りで使えない」)。
+            //   ✓ の凸の使用キャラは決定したときの模擬の写し → あとで模擬を直したら「✓ の使用キャラをいまの模擬に合わせる」(_obSyncTapChars)。実際に使った編成が違うなら、この模擬のキャラを直す
+            let usedHtml = '';
+            if (p.blocked === 'used' && bb.usedConflicts) {
+                const snap = ctx.board || null;   // 盤面は ctx で受ける (opsStore を直に読まない — 実行テストは ctx だけを渡す)
+                const me = (snap?.players || []).find(x => x && String(x.id) === String(p.memberId)) || null;
+                const confl = bb.usedConflicts({ piece: p, attacks: me ? (me.attacks || []) : [] });
+                const bossOf = (n) => (snap?.bosses || []).find(b => b && Number(b.boss_number) === Number(n)) || null;
+                const rowsHtml = confl.map(c => {
+                    const b = bossOf(c.bossNumber), w = String(b?.weakness || '').toLowerCase();
+                    const isTap = c.source === 'ops_tap' || c.source === 'tap';
+                    const cur = (isTap && c.slot != null && me && Array.isArray(me.loadoutsByAttr?.[w])) ? (me.loadoutsByAttr[w].find(l => l && Number(l.slot) === c.slot) || null) : null;
+                    const curTeam = cur && Array.isArray(cur.team) ? cur.team.filter(Boolean).map(String) : [];
+                    const differs = curTeam.length === 5 && [...curTeam].sort().join('|') !== [...c.characters].sort().join('|');
+                    const when = c.reportedAt ? _obTimeOf(c.reportedAt) : '';
+                    const what = `${isTap ? '✓' : '📥'} B${c.bossNumber} ${escapeHtml(b?.name || '')}${c.level ? ` Lv${c.level}` : ''}${when ? ` ${escapeHtml(when)}` : ''}`;
+                    const fix = differs ? `<button type="button" class="obg-fix" onclick="_obSyncTapChars(${c.id})"${_ob.busy ? ' disabled' : ''}>✓ の使用キャラを いまの模擬 (${escapeHtml(pt(w))}PT${escapeHtml(slotTxt(c.slot))}) に合わせる</button>` : '';
+                    return `<div class="obg-used"><span class="obg-mk">${what}</span>${faces(c.characters, c.hit)}<span class="why">${escapeHtml(c.hit.join('・'))} が同じ</span>${fix}</div>`;
+                }).join('');
+                usedHtml = `<div class="obg-sec obg-s-used"><div class="obg-lb">被っている凸 (✓ の凸の使用キャラは、決定したときの模擬の写し — あとで模擬を直しても ✓ には残ります)</div>${rowsHtml || '<span class="obg-noteam">どの凸と被るか分かりません (盤面を取り直してください)</span>'}`
+                    + `<button type="button" class="obg-fix" onclick="_opsMockManual(${Number(p.memberId)}, '${escapeHtml(p.attr)}', ${Number(p.slot) || 1})"${_ob.busy ? ' disabled' : ''}>この模擬 (${escapeHtml(pt(p.attr))}PT${escapeHtml(slotTxt(p.slot))}) のキャラを直す</button></div>`;
+            }
             // 出られるブロック (A から順・紫 = 出られる・赤枠 = いま組んでいるブロック・薄い = 過ぎた)
             const kindTxt = p.kind === 'only' ? ' — このブロックのみ' : (p.kind === 'lastOnly' ? ' — このブロックで最後 (ほかは済)' : (p.kind === 'last' ? ' — このブロックで最後' : ''));
             const tiles = blocks.map((b, i) => `<span class="${[p.avail.includes(i) ? 'on' : '', i < ctx.first ? 'past' : '', i === ctx.idx ? 'now' : ''].filter(Boolean).join(' ')}" title="${escapeHtml(`${b.short} ${_obHours(b)}${p.avail.includes(i) ? ' — 出られる' : ''}`)}">${escapeHtml(b.letter || String(i + 1))}</span>`).join('');
@@ -16633,7 +16683,7 @@
                 + `いちばん高い組み合わせ: <b>${t.best.sumB.toFixed(1)}B</b> <small>(${escapeHtml(picksTxt(t.best.picks))})</small><br>`
                 + (t.diffB < -0.05 ? `<span class="d">差 ${t.diffB.toFixed(1)}B — この人だけで見ると、別の編成のほうが出ます</span>` : '<span class="z">差なし — この編成はいちばん高い組み合わせに入っています</span>') + '</div>';
             // ★ 区画に名前を付ける (PC では 3 列に並べる: CSS の .obg-s-drop / .obg-s-blk / .obg-s-mates / .obg-sum)
-            return `${head}<div class="obg-sec obg-s-drop">${dropTxt}</div>`
+            return `${head}<div class="obg-sec obg-s-drop">${dropTxt}</div>${usedHtml}`
                 + `<div class="obg-sec obg-s-blk"><div class="obg-lb">出られるブロック${kindTxt}</div><div class="obg-blks" style="--obg-n:${blocks.length};">${tiles}</div><div class="obg-noteam" style="margin-top:4px;">${availNote}</div></div>`
                 + `<div class="obg-sec obg-s-mates"><div class="obg-lb">${p.placedIdx != null ? 'この編成を置いたので、ほかの編成は' : 'この編成を使うと、ほかの編成は'}</div>${mates}</div>${sum}`;
         }
@@ -16983,7 +17033,7 @@
                 return;
             }
             if (p.blocked === 'dup') { showNotification('別の編成とキャラが被るので使えません (同じキャラは 1 日 1 回)'); return; }
-            if (p.blocked === 'used') { showNotification('この編成のキャラは、きょうもう使っています (同じキャラは 1 日 1 回)'); return; }
+            if (p.blocked === 'used') { showNotification('この編成のキャラは、きょうもう使っています (同じキャラは 1 日 1 回) — 🧭 下のガイドに、どの凸と被るかと直し方'); return; }
             if (p.remaining <= 0) { showNotification(`${p.name} はこのブロックで置ける凸がありません (3 凸 / 凸数の希望 / 後ろのブロックに置いた分)`); return; }
             // 選んでいるピースをもう一度押す = 選ぶのをやめる (選んだあとで赤になったピースも外せるように: 再レビュー)
             if (_ob.sel === key) { _ob.sel = null; renderOpsBuild(); return; }
