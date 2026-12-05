@@ -48,6 +48,10 @@ assert.ok(a0 > 0 && a1 > a0, 'まとめて入力の本体を切り出せない')
 const SRC = html.slice(a0, a1) + '\n' + cut('        async function _saveMockFor(') + '\n' + cut('        async function _deleteMockFor(') + '\n'
     + 'let _myDmgPreviewData = null; function closeMyDmgPreviewModal() { _myDmgPreviewData = null; document.__sheetClosed = (document.__sheetClosed || 0) + 1; }\n'
     + 'function __setPreview(d) { _myDmgPreviewData = d; } function __getPreview() { return _myDmgPreviewData; }\n'
+    // ✏️ 手で入力の枠の切り替え (2026-12-05): シートを開く _opsMockManual と 枠・属性の切り替えも本物を切り出す。描画 (openMyDmgPreviewModal) は数えるだけ
+    + 'let __previewRenders = 0; function openMyDmgPreviewModal() { __previewRenders++; } function __getRenders() { return __previewRenders; }\n'
+    + cut('        function _opsMockManual(') + '\n' + cut('        function handleMyDmgPreviewPickSlot(') + '\n' + cut('        function _myDmgPreviewStashSlot(') + '\n'
+    + cut('        function _myDmgPreviewLoadSlot(') + '\n' + cut('        function handleMyDmgPreviewPickAttr(') + '\n'
     + cut('        async function handleMyDmgPreviewDelete(');
 
 const PT_ATTRS = [{ key: 'fire', name: '灼熱' }, { key: 'water', name: '水冷' }, { key: 'electric', name: '電撃' }, { key: 'iron', name: '鉄甲' }, { key: 'wind', name: '風圧' }];
@@ -152,7 +156,7 @@ function makeEnv(o = {}) {
     const names = ['_opsMode', 'PT_ATTRS', 'SLOT_JP', 'MY_TEAM_SLOTS', '_MK_ATTR_CSS', 'escapeHtml', '_charIconHtml', 'resolveNikkeChar', 'fuzzyResolveCharacter', '_mockIntake', 'opsStore',
         'showNotification', 'padConfirm', 'getCurrentIdentity', '_loadTeamSubs', '_teamHistCache', '_teamGroupsFor', 'openIconPicker', '_opsReloadBoardCards', 'document', 'window', 'console',
         'padAlert', 'mockDamageOf'];
-    const fns = new Function(...names, SRC + '\nreturn { _mkb, openOpsMockBulk, closeOpsMockBulk, _mkbRender, _mkbPick, _mkbPickChar, _mkbSetDmg, _mkbAddRow, _mkbNext, _mkbNextId, handleOpsMockBulkSave, _mkbFlatRows, _mkbPresetsOf, _mkbEnter, _mkbChooseKey, _mkbFixDmg, _mkbSearch, _mkbGoto, _mkbSaveNext, _mkbSideRender, _mkbFocusFirst, _mkbDelete, _deleteMockFor, handleMyDmgPreviewDelete, __setPreview, __getPreview };')(...names.map(n => env[n]));
+    const fns = new Function(...names, SRC + '\nreturn { _mkb, openOpsMockBulk, closeOpsMockBulk, _mkbRender, _mkbPick, _mkbPickChar, _mkbSetDmg, _mkbAddRow, _mkbNext, _mkbNextId, handleOpsMockBulkSave, _mkbFlatRows, _mkbPresetsOf, _mkbEnter, _mkbChooseKey, _mkbFixDmg, _mkbSearch, _mkbGoto, _mkbSaveNext, _mkbSideRender, _mkbFocusFirst, _mkbDelete, _deleteMockFor, handleMyDmgPreviewDelete, _opsMockManual, handleMyDmgPreviewPickSlot, handleMyDmgPreviewPickAttr, __getRenders, __setPreview, __getPreview };')(...names.map(n => env[n]));
     return { env, ...fns };
 }
 const tick = () => new Promise(r => setTimeout(r, 0));
@@ -787,6 +791,50 @@ await t('🗑⑤ 手で入力のシート: 消すのは開いた編成 (d.orig)�
     n.__setPreview({ forPlayer: { id: 1, name: 'ミリン' }, orig: null });
     await n.handleMyDmgPreviewDelete();
     assert.equal(n.env.reads, 0); assert.deepEqual(n.env.deleted, []);
+});
+
+await t('✏️ 手で入力: 編成① / ② を押すとその編成の中身を開く (2026-12-05 ふるり「タブは切り替わるが中身が変わらない」) / 入力中の中身は枠ごとに控えて戻ったら続きから / 消す対象も開いた編成 / 属性を変えたら中身は持って行く / スクショの読み取りは保存先だけ', async () => {
+    const h = makeEnv();   // ミリン: 灼熱 ① 37.8 ABCDE / 水冷 ① 32.9 FGHIJ
+    h._opsMockManual(1, 'fire', 1);
+    let d = h.__getPreview();
+    assert.deepEqual([d.slot, d.totalDamage, d.characters.join(''), d.orig], [1, 37.8e9, 'ABCDE', { attr: 'fire', slot: 1, damageB: 37.8, team: T('ABCDE') }], '開いた編成の中身');
+    const r0 = h.__getRenders();
+    h.handleMyDmgPreviewPickSlot(2);
+    d = h.__getPreview();
+    assert.deepEqual([d.slot, d.totalDamage, d.characters.join(''), d.orig, d.slotTouched], [2, null, '', null, true], '② (空き) を押したのに ① の中身のまま / 消す対象が ① のまま');
+    assert.equal(h.__getRenders(), r0 + 1, '描き直していない');
+    d.totalDamage = 20e9; d.characters[0] = 'Z';   // ② に入力
+    h.handleMyDmgPreviewPickSlot(1);
+    d = h.__getPreview();
+    assert.deepEqual([d.slot, d.totalDamage, d.characters.join(''), d.orig && d.orig.slot], [1, 37.8e9, 'ABCDE', 1], '① に戻ったのに ① の中身でない');
+    h.handleMyDmgPreviewPickSlot(2);
+    d = h.__getPreview();
+    assert.deepEqual([d.slot, d.totalDamage, d.characters.join('')], [2, 20e9, 'Z'], '② の入力中の中身を控えていない');
+    h.handleMyDmgPreviewPickSlot(2);
+    assert.equal(h.__getRenders(), r0 + 4, '同じ枠を押しても描き直すだけ');
+    // 属性を変える: 中身はそのまま持って行く (控えは属性ごと) → その属性の ① を押すと ① の登録
+    h.handleMyDmgPreviewPickAttr('water');
+    d = h.__getPreview();
+    assert.deepEqual([d.selectedAttr, d.totalDamage, d.characters.join(''), d.bySlot, d.slotTouched], ['water', 20e9, 'Z', null, false], '属性を変えたら中身が消えた / 控えが残った');
+    h.handleMyDmgPreviewPickSlot(1);
+    d = h.__getPreview();
+    assert.deepEqual([d.slot, d.totalDamage, d.characters.join(''), d.orig], [1, 32.9e9, 'FGHIJ', { attr: 'water', slot: 1, damageB: 32.9, team: T('FGHIJ') }], '水冷の ① を開いていない');
+    // 🗑 は開いている編成 (水冷 ①) を消す
+    await h.handleMyDmgPreviewDelete();
+    assert.deepEqual(h.env.deleted, [[1, 'water', 1]], '開いている編成でなく最初に開いた編成を消した');
+    // スクショの読み取り (manual でない): 枠は保存先だけ (中身は変えない)
+    const g = makeEnv();
+    g.__setPreview({ manual: false, files: [{}], forPlayer: { id: 1, name: 'ミリン' }, selectedAttr: 'fire', slot: 1, totalDamage: 5e9, characters: T('QQQQQ') });
+    g.handleMyDmgPreviewPickSlot(2);
+    const e = g.__getPreview();
+    assert.deepEqual([e.slot, e.totalDamage, e.characters.join(''), e.orig, e.slotTouched], [2, 5e9, 'QQQQQ', undefined, true], '読み取りの中身が変わった');
+    // 空のマスの ＋ (開いた編成なし) から ② を押す → ② の登録があればそれを開く
+    const k = makeEnv({ players: [{ id: 1, name: 'ミリン', availableSlots: ['h17'], loadoutsByAttr: { fire: [{ slot: 2, dmgB: 11, team: T('KLMNO') }] } }] });
+    k._opsMockManual(1, 'fire');
+    k.__getPreview().slot = 1;   // 描画で決まる既定の枠の代わり
+    k.handleMyDmgPreviewPickSlot(2);
+    const f = k.__getPreview();
+    assert.deepEqual([f.slot, f.totalDamage, f.characters.join(''), f.orig && f.orig.slot], [2, 11e9, 'KLMNO', 2]);
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

@@ -9704,20 +9704,53 @@
                 return `<button type="button" onclick="handleMyDmgPreviewPickSlot(${n})" aria-pressed="${Number(d.slot) === n}" style="flex:1;min-height:40px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;${Number(d.slot) === n ? 'background:var(--t-ink);color:var(--card);border-color:var(--t-ink);' : 'background:var(--card);color:var(--t-body);'}">編成${SLOT_JP[n]}<small style="display:block;font-size:11px;font-weight:700;opacity:0.85;">${cur ? `登録あり ${(Number(cur.dmgB) || 0).toFixed(1)}B` : '空き'}</small></button>`;
             };
             const target = lo(Number(d.slot));
+            // ✏️ 手で入力で、開いている編成 (中身を読み込んだ登録) がいまの枠そのもの = 直している (上書きの注意は出さない)。属性を変えて持って行った先に登録があれば上書きの注意
+            const editing = !!(d.manual && d.orig && d.orig.attr === d.selectedAttr && Number(d.orig.slot) === Number(d.slot));
             el.style.display = '';
-            el.innerHTML = `<div style="font-size:11px;font-weight:800;color:var(--t-muted);margin-bottom:6px;">保存先 (編成① / ② / ③ — 同じ編成ならその枠・空いている枠・全部埋まっていればダメージの低い枠)</div><div style="display:flex;gap:6px;">${btn(1)}${btn(2)}${btn(3)}</div>`
-                + (target ? `<p style="margin:6px 0 0;font-size:11px;font-weight:700;color:var(--warn-deep);">編成${SLOT_JP[Number(d.slot)]}の登録を、この模擬で上書きします (同じ編成なら測定の更新)</p>` : '');
+            el.innerHTML = `<div style="font-size:11px;font-weight:800;color:var(--t-muted);margin-bottom:6px;">${d.manual ? '編成① / ② / ③ — 押すとその編成を開きます (空きは新しい編成として登録)' : '保存先 (編成① / ② / ③ — 同じ編成ならその枠・空いている枠・全部埋まっていればダメージの低い枠)'}</div><div style="display:flex;gap:6px;">${btn(1)}${btn(2)}${btn(3)}</div>`
+                + (target && !editing ? `<p style="margin:6px 0 0;font-size:11px;font-weight:700;color:var(--warn-deep);">編成${SLOT_JP[Number(d.slot)]}の登録を、この模擬で上書きします (同じ編成なら測定の更新)</p>` : '')
+                + (editing ? `<p style="margin:6px 0 0;font-size:11px;font-weight:700;color:var(--t-muted);">編成${SLOT_JP[Number(d.slot)]} を開いています — 直して保存するか、下の 🗑 で消せます</p>` : '');
         }
         function handleMyDmgPreviewPickSlot(n) {
-            if (!_myDmgPreviewData) return;
-            _myDmgPreviewData.slot = [2, 3].includes(Number(n)) ? Number(n) : 1;
-            _myDmgPreviewData.slotTouched = true;
+            const d = _myDmgPreviewData;
+            if (!d) return;
+            const to = [2, 3].includes(Number(n)) ? Number(n) : 1;
+            if (d.manual && d.forPlayer) {
+                // ✏️ 手で入力 (2026-12-05 ふるり「編成①と②を切り替えても中身が変わらない」): 枠のボタンは**その編成を開く**。
+                //   入力中の中身は枠ごとに控え (bySlot)、戻ったら続きから。消す対象 (orig) も開いた編成に切り替わる (= いま中身を読み込んでいる編成)。
+                //   スクショの読み取り (下の else) は読み取った中身をどの枠に入れるかを選ぶだけで中身は変えない (上書きの注意が出る)
+                if (to !== Number(d.slot)) { _myDmgPreviewStashSlot(d); _myDmgPreviewLoadSlot(d, to); }
+            } else {
+                d.slot = to;
+            }
+            d.slotTouched = true;
             openMyDmgPreviewModal();
+        }
+        // ✏️ 手で入力の枠ごとの控え (入力中の中身と開いた編成)。描く前 (枠が決まる前) は控えない
+        function _myDmgPreviewStashSlot(d) {
+            const s = Number(d.slot);
+            if (!MY_TEAM_SLOTS.includes(s)) return;
+            d.bySlot = d.bySlot || {};
+            d.bySlot[s] = { totalDamage: d.totalDamage, characters: (d.characters || []).slice(), orig: d.orig || null };
+        }
+        // 枠 n を開く: 控えがあればそれ (続きから)。無ければいまの登録 (盤面の loadoutsByAttr = 開いたときと同じ出どころ) から。登録が無ければ空 = 新しい編成
+        function _myDmgPreviewLoadSlot(d, n) {
+            const st = (d.bySlot || {})[n];
+            if (st) { d.totalDamage = st.totalDamage; d.characters = st.characters.slice(); d.orig = st.orig; d.slot = n; return; }
+            const players = (_mockIntake.players && _mockIntake.players.length) ? _mockIntake.players : (opsStore.get()?.players || []);
+            const p = players.find(x => x && Number(x.id) === Number(d.forPlayer.id)) || null;
+            const cur = (((p && p.loadoutsByAttr) || {})[d.selectedAttr] || []).find(l => l && Number(l.slot) === n) || null;
+            const team = cur && Array.isArray(cur.team) ? cur.team.filter(Boolean).map(String) : [];
+            d.totalDamage = cur && Number(cur.dmgB) > 0 ? Math.round(Number(cur.dmgB) * 1e9) : null;
+            d.characters = Array.from({ length: 5 }, (_, i) => team[i] || '');
+            d.orig = cur ? { attr: d.selectedAttr, slot: n, damageB: Number(cur.dmgB) || 0, team } : null;
+            d.slot = n;
         }
         function handleMyDmgPreviewPickAttr(key) {
             if (!_myDmgPreviewData) return;
             _myDmgPreviewData.selectedAttr = key;
             _myDmgPreviewData.slotTouched = false;   // 属性が変われば保存先の既定も変わる
+            _myDmgPreviewData.bySlot = null;         // ✏️ 手で入力の枠ごとの控えは属性ごと (別の属性の枠に入れ替えない)。いまの中身はそのまま持って行く (消す対象 orig も元のまま)
             _myDmgPreviewData.pickerOpen = false;   // 選んだら畳む (チップのタップで再度開ける)
             openMyDmgPreviewModal();  // 再描画
         }

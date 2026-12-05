@@ -11888,6 +11888,12 @@ console.log('\ngrowthDomain:');
         assert.ok(/damageB, slot: MY_TEAM_SLOTS\.includes\(Number\(d\.slot\)\) \? Number\(d\.slot\) : 1,/.test(save), '運営の取り込みが常に編成①に保存する (ボス 5 の 2 編成目・3 編成目を足せない)');
         assert.ok(/_renderMyDmgPreviewSlot\(d\);/.test(html) && /if \(!d\.slotTouched\) d\.slot = window\.mockIntakeDomain\.defaultSlot\(\{ existing, characters: d\.characters \}\);/.test(html), '保存先の既定を出していない');
         assert.ok(/_myDmgPreviewData\.selectedAttr = key;\s*\n\s*_myDmgPreviewData\.slotTouched = false;/.test(html), '属性を選び直しても保存先の既定を出し直さない');
+        // ✏️ 手で入力の枠のボタンは「その編成を開く」(2026-12-05): 中身を切り替え、消す対象も切り替える。読み取りは保存先だけ。属性を変えたら控えは捨てる
+        const ps = html.slice(html.indexOf('function handleMyDmgPreviewPickSlot(n)'), html.indexOf('function handleMyDmgPreviewPickAttr(key)'));
+        assert.ok(/if \(d\.manual && d\.forPlayer\) \{/.test(ps) && /if \(to !== Number\(d\.slot\)\) \{ _myDmgPreviewStashSlot\(d\); _myDmgPreviewLoadSlot\(d, to\); \}/.test(ps) && /\} else \{\s*\n\s*d\.slot = to;/.test(ps), '手で入力で枠を押しても中身が変わらない / 読み取りで中身が変わる');
+        assert.ok(/d\.orig = cur \? \{ attr: d\.selectedAttr, slot: n, damageB: Number\(cur\.dmgB\) \|\| 0, team \} : null;/.test(ps), '開いた枠の登録を消す対象にしていない');
+        assert.ok(/_myDmgPreviewData\.bySlot = null;/.test(html), '属性を変えたときに枠の控えを捨てていない');
+        assert.ok(/const editing = !!\(d\.manual && d\.orig && d\.orig\.attr === d\.selectedAttr && Number\(d\.orig\.slot\) === Number\(d\.slot\)\);/.test(html) && /押すとその編成を開きます/.test(html), '手で入力の枠の説明が「保存先」のまま / 開いている編成に上書きの注意が出る');
     });
     test('★ 📸 mockIntake.missingRows: 5 属性そろった人・書庫・今回は難しい は出ない / 期限 = 最初に出られるブロック / ⏳隙間・未登録は「いつでも」で最後 / 並びは 期限 → 足りない数 → 名前', () => {
         const dom = globalThis.mockIntakeDomain, rb = globalThis.raidBlocksDomain;
@@ -12637,7 +12643,7 @@ console.log('\n編成 3 つ (SQL 55):');
         assert.ok(/export const MOCK_SLOT_MAX = 3;/.test(client), 'MOCK_SLOT_MAX が 3 でない');
         assert.ok(/if \(\/chk_player_damages_slot\/\.test\(String\(res\.error\?\.message\)\) && withSlot\.some\(r => Number\(r\.slot\) >= 3\)\) \{\s*\n\s*throw new Error\('編成③を保存するには supabase\/55_player_damages_slots_3\.sql/.test(client), '55 未適用の DB に編成③を書いたときの案内が無い');
         assert.ok(/const MY_TEAM_SLOTS = \[1, 2, 3\];/.test(html) && /const SLOT_JP = \{ 1: '①', 2: '②', 3: '③' \};/.test(html), '本人の提出の枠が 3 つでない');
-        assert.ok(/\$\{btn\(1\)\}\$\{btn\(2\)\}\$\{btn\(3\)\}/.test(html) && /_myDmgPreviewData\.slot = \[2, 3\]\.includes\(Number\(n\)\) \? Number\(n\) : 1;/.test(html), '📸 取り込みの保存先に ③ が無い');
+        assert.ok(/\$\{btn\(1\)\}\$\{btn\(2\)\}\$\{btn\(3\)\}/.test(html) && /const to = \[2, 3\]\.includes\(Number\(n\)\) \? Number\(n\) : 1;/.test(html), '📸 取り込みの保存先に ③ が無い');
         assert.ok(!/slotMark/.test(resv), '予約の文 (describe・本人の 3 枠) は 2026-11-26 に撤去したのに印の関数が残っている');
         assert.equal(globalThis.mockIntakeDomain.defaultSlot({ existing: [{ slot: 1, team: ['a'], dmgB: 1 }, { slot: 2, team: ['b'], dmgB: 1 }], characters: [] }), 3);
         // Codex 監査 §10 C: ③を選んだのに①へ保存 / 予約の③が DB・ドメイン・ソルバーで捨てられる / 印が①に化ける
