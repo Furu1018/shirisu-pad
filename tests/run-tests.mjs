@@ -15813,11 +15813,41 @@ console.log('\n⏱ 再編成時間 (第46回の反省 ⑥・2026-11-02 ふるり
         // 新しい本番シーズンは 20 分から・テストシーズンは 0 分
         assert.ok(/let metadata = isTest \? \{\} : \{ rebuild_minutes: rbDefault \};/.test(rd('js/supabase-client.js')), '新しい本番シーズンに既定の分数を入れていない');
     });
+    test('★ 実行: 🧱 組む — 過ぎたブロックに残った仮置きの一覧 (2026-12-05 ふるり「上振れで凸る必要が無くなった人のピースを外す方法がない」) / きょうの凸の数', () => {
+        const src = html.slice(html.indexOf('        function _obPastPinsHtml(ctx, snap) {'), html.indexOf('        function renderOpsBuild() {'));
+        assert.ok(src.includes('function _obReleasePastAsk(') && src.includes('function _obTodayCountHtml('), '関数が切り出せない');
+        const PT = [{ key: 'fire', name: '灼熱' }, { key: 'iron', name: '鉄甲' }, { key: 'water', name: '水冷' }, { key: 'electric', name: '電撃' }];
+        const esc = (x) => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const blocks = globalThis.raidBlocksDomain.blocksOfSeason({ metadata: {} });
+        const pins = [
+            { id: 276, status: 'pinned', player_id: 12, boss_number: 3, loadout_slot: 1, time_mode: 'block', block_from: 13, block_to: 16 },   // C (過ぎた) に残った仮置き
+            { id: 277, status: 'approved', player_id: 12, boss_number: 3, loadout_slot: 1, time_mode: 'block', block_from: 13, block_to: 16 }, // 🔒 は出さない
+            { id: 278, status: 'pinned', player_id: 13, boss_number: 1, loadout_slot: 2, time_mode: 'block', block_from: 17, block_to: 20 },   // D (いま) は出さない
+            { id: 279, status: 'pinned', player_id: 13, boss_number: 1, loadout_slot: 1, time_mode: 'block', block_from: 5, block_to: 8 },     // A (過ぎた)
+            { id: 280, status: 'pinned', player_id: 14, boss_number: 1, loadout_slot: 1, time_mode: 'slot', time_slot: 'h06' },                // 時刻つき (ブロックでない) は出さない
+        ];
+        const snap = { players: [{ id: 12, name: 'あるる', attackCount: 0 }, { id: 13, name: '<b>', attackCount: 3 }, { id: 14, name: 'x', attackCount: 2 }, { id: 15, name: '書庫', archived: true, attackCount: 3 }, { id: 16, name: '難', unavailableThisSeason: true, attackCount: 0 }],
+            bosses: [{ boss_number: 1, name: 'シニスター', weakness: 'electric' }, { boss_number: 3, name: 'マザーホエール', weakness: 'iron' }] };
+        const run = (ob, first) => new Function('window', 'PT_ATTRS', 'SLOT_JP', 'escapeHtml', '_ob', 'showNotification', '_opsReloadBoardCards', 'opsStore', 'padConfirm', '_obReleasePast', 'BLOCKS', 'snap',
+            src + '\nreturn { past: _obPastPinsHtml({ blocks: BLOCKS, first: ' + Number(first) + ' }, snap), count: _obTodayCountHtml(snap) };')(
+            { blockBuildDomain: globalThis.blockBuildDomain }, PT, { 1: '①', 2: '②', 3: '③' }, esc, ob, () => {}, async () => {}, { get: () => snap }, async () => true, async () => {}, blocks, snap);
+        const r = run({ pins, busy: false }, 3);
+        assert.ok(/過ぎたブロックに残った仮置き 2 件/.test(r.past), '件数 (C の仮置きと A の仮置き): ' + r.past.slice(0, 120));
+        assert.ok(/あるる — B3 マザーホエール \(鉄甲PT 編成①\) · C 午後 に仮置き/.test(r.past) && /onclick="_obReleasePastAsk\(276\)"/.test(r.past), 'C の仮置きが出ない / 外すボタンが無い');
+        assert.ok(/&lt;b&gt; — B1 シニスター \(電撃PT 編成①\) · A 朝 に仮置き/.test(r.past) && /_obReleasePastAsk\(279\)/.test(r.past), 'A の仮置きが出ない / 名前をエスケープしていない');
+        assert.ok(!/_obReleasePastAsk\(277\)|_obReleasePastAsk\(278\)|_obReleasePastAsk\(280\)/.test(r.past), '🔒 / いまのブロック / 時刻つき を出した');
+        assert.ok(!/ disabled/.test(r.past) && / disabled/.test(run({ pins, busy: true }, 3).past), '処理中にも押せる');
+        assert.equal(run({ pins, busy: false }, 0).past, '', 'いまが A なのに「過ぎた」が出る');
+        assert.equal(run({ pins: [], busy: false }, 3).past, '');
+        // きょうの凸: 在籍で「今回は難しい」でない 3 人 × 3 = 9・使った 0+3+2 = 5・残り 4・3 凸済み 1 人 (書庫・難しい は数えない)
+        assert.ok(/きょうの凸: 使った <b>5<\/b> \/ 9 \(残り <b>4<\/b> · 3 人 × 3\) · 3 凸済み 1 人/.test(r.count), r.count);
+        assert.equal(run({ pins: [], busy: false }, 3).count, r.count);
+    });
     test('★ 配線: 🧱 組む — 凸の時間が終わったブロックは「⏱ 再編成中」の札・帯で手順・段が変わったら描き直す・確認の間に「いま」が進んだら止める・過ぎたブロックの 📌 を外せる', () => {
         const r = fnR('function renderOpsBuild()', 'function _obDecideRange(');
         assert.ok(/const rbNow = _raidRebuildNow\(snap\.season, blocks\);\s*\n\s*_ob\.phaseKey = _obPhaseKey\(snap\.season, blocks\);/.test(r), '再編成中を見ていない / 段の鍵を覚えていない');
         assert.ok(/if \(o\.past && rbNow && rbNow\.idx === i\) return `<div class="obb past rebuild" aria-disabled="true"/.test(r) && /⏱ 再編成中<\/span><\/div>`;/.test(r), '再編成中の札が無い (押せない札のまま)');
-        assert.ok(/host\.innerHTML = `\$\{rbHtml\}<div id="obSync">\$\{_obSyncHtml\(\)\}<\/div>\$\{pastHtml\}<div class="obb-grid"/.test(r), '再編成時間の帯が無い / 過ぎたブロックの 1 行がボタンの上に無い');
+        assert.ok(/host\.innerHTML = `\$\{rbHtml\}<div id="obSync">\$\{_obSyncHtml\(\)\}<\/div>\$\{pastHtml\}\$\{extraHtml\}<div class="obb-grid"/.test(r), '再編成時間の帯が無い / 過ぎたブロックの 1 行がボタンの上に無い');
         assert.ok(/return `\$\{_raidNowIdx\(season, blocks\)\}\|\$\{rb \? rb\.idx : -1\}`;/.test(fnOf('function _obPhaseKey(season, blocks)')), '段の鍵が無い');
         assert.ok(/if \(_opsMode && typeof _ob !== 'undefined' && _ob\.phaseKey != null && !_ob\.busy\n/.test(html) && /if \(s && _obPhaseKey\(s, window\.raidBlocksDomain\.blocksOfSeason\(s\)\) !== _ob\.phaseKey\) \{\s*\n[^\n]*\n\s*if \(_ob\.sel && Number\.isInteger\(_ob\.idx\) && _ob\.idx < _obFirstIdx\(s, window\.raidBlocksDomain\.blocksOfSeason\(s\)\)\) \{ _ob\.sel = null; showNotification\(/.test(html), '段が変わっても描き直さない / 組んでいる最中に描き直す / 選んだピースを残す (⑥ レビュー now-4) / 再編成が終わっただけで外す (再レビュー ui-3)');
         assert.ok(/if \(!\(await padConfirm\(msg, \{ ok: '決定して配信する' \}\)\)\) return;\s*\n\s*if \(!_obSame\(epoch, sid\)\) return;\s*\n\s*\/\/[^\n]*\n\s*if \(_obFirstIdx\(snap2\.season, blocks\) !== first\) \{ padAlert\(/.test(html), '確認の間に「いま」が進んでも決定している');

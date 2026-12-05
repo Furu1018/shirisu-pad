@@ -3104,6 +3104,15 @@
         .obb .lk { font-size: 11px; font-weight: 900; color: var(--ops-on); } .obb .lk.ng { color: var(--bad-deep); }
         .obb.lk-ng { border-color: var(--bad); }
         .ob-lock { margin: 10px 0 4px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+        /* ⏱ 過ぎたブロックに残った仮置き (2026-12-05) と きょうの凸の数 */
+        .ob-past-pins { border-color: var(--warn-solid); }
+        .ob-past-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+        .ob-past-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; font-weight: 800; color: var(--t-ink); }
+        .ob-past-list li > span { min-width: 0; }
+        .ob-past-rel { flex: none; min-height: 40px; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--s2); color: var(--bad); font-family: inherit; font-size: 12px; font-weight: 900; cursor: pointer; }
+        .ob-past-rel:disabled { opacity: 0.5; cursor: default; }
+        .ob-count { margin: 6px 0 0; font-size: 12px; font-weight: 800; color: var(--t-body); }
+        .ob-count b { color: var(--t-ink); font-size: 14px; }
         .ob-lock > summary { cursor: pointer; font-size: 14px; font-weight: 900; color: var(--t-ink); }
         .ob-lk-sum { margin-left: 4px; font-size: 11px; font-weight: 800; color: var(--t-muted); } .ob-lk-sum.ng { color: var(--bad-deep); }
         .ob-lk-list { display: grid; gap: 6px; margin-top: 6px; }
@@ -16089,6 +16098,43 @@
                 + '<p class="ob-note">ほかのブロックに出られない人です。相手のボスが前のブロックで倒れる見込みだと、その人のブロックには置けません (Lv が上がるのは 5 体とも倒したブロックの次から)。前のブロックを組むときに、5 体とも倒して次の Lv を出すか、相手のボスを残すかを決めてください (見せるだけで、🧮 はこの人を優先しません)</p>'
                 + `<div class="ob-lk-list">${body}</div></details>`;
         }
+        // ⏱ 過ぎたブロックに残った 📌 (仮置き) の一覧 (2026-12-05 ふるり「他の人の上振れで凸る必要が無くなった人のピースを外す方法がない」):
+        //   過ぎたブロックは開けず、その人が後ろのブロックに出られないとピース置き場にも出ない → どこからも触れなかった。ここに全部並べて外せるようにする。
+        //   外せるのは仮置き (status 'pinned') だけ (_obReleasePast = _resvTransition の expectFrom)。✓ が付いた仮置きは fulfilled で自動で外れている
+        function _obPastPinsHtml(ctx, snap) {
+            const bb = window.blockBuildDomain;
+            if (!bb || !ctx || !Array.isArray(ctx.blocks)) return '';
+            const list = (Array.isArray(_ob.pins) ? _ob.pins : []).filter(r => { if (!r || r.status !== 'pinned') return false; const i = bb.pinBlockIdx(r, ctx.blocks); return i >= 0 && i < ctx.first; });
+            if (!list.length) return '';
+            const nameOf = (id) => (snap?.players || []).find(p => p && Number(p.id) === Number(id))?.name || `#${Number(id)}`;
+            const bossOf = (n) => (snap?.bosses || []).find(b => b && Number(b.boss_number) === Number(n)) || null;
+            const pt = (a) => PT_ATTRS.find(x => x.key === String(a || '').toLowerCase())?.name || '';
+            const items = list.map(r => {
+                const b = bossOf(r.boss_number), blk = ctx.blocks[bb.pinBlockIdx(r, ctx.blocks)];
+                return `<li><span>${escapeHtml(nameOf(r.player_id))} — B${Number(r.boss_number)} ${escapeHtml(b?.name || '')} (${escapeHtml(pt(b?.weakness))}PT 編成${SLOT_JP[Number(r.loadout_slot)] || Number(r.loadout_slot) || 1}) · ${escapeHtml(blk?.short || '')} に仮置き</span>`
+                    + `<button type="button" class="ob-past-rel" onclick="_obReleasePastAsk(${Number(r.id)})"${_ob.busy ? ' disabled' : ''}>✕ 外す</button></li>`;
+            }).join('');
+            return `<details class="ob-lock ob-past-pins" open><summary>⚠ 過ぎたブロックに残った仮置き ${list.length} 件 — 凸していない人は外してください (残り凸が戻ります)</summary>`
+                + `<ul class="ob-past-list">${items}</ul><p class="ob-note">凸が済んでいる人は外さず、✓ 凸の記録で ✓ を付けてください (自動で外れます)。外しても決定の表 (📅) の割当は残るので、次の決定で組み直してください</p></details>`;
+        }
+        async function _obReleasePastAsk(resId) {
+            if (_ob.busy) return;
+            const r = (Array.isArray(_ob.pins) ? _ob.pins : []).find(x => x && Number(x.id) === Number(resId)) || null;
+            if (!r || r.status !== 'pinned') { showNotification('この仮置きはもうありません (取り直します)'); await _opsReloadBoardCards(); return; }
+            const snap = opsStore.get();
+            const name = (snap?.players || []).find(p => p && Number(p.id) === Number(r.player_id))?.name || '';
+            const ok = await padConfirm(`${name} の仮置きを外します。\n\n凸していなければ、外すと残り凸が戻ります (次の決定で組み直してください)。\n凸が済んでいるなら外さず、✓ 凸の記録で ✓ を付けてください。`, { title: '📌 過ぎたブロックの仮置きを外す', ok: '外す', danger: true });
+            if (ok) await _obReleasePast(Number(r.id));
+        }
+        // きょうの凸の数 (2026-12-05 ふるり「全体の凸数が残りいくつか・誰が何回凸したかを見る場所」): 全体はここ・人ごとは 👥 状況の札 (3凸 ✓ / 残り N)。
+        //   使った = 盤面の凸の行 (数字の報告 + ✓)・定員 = 在籍で「今回は難しい」でない人 × 3
+        function _obTodayCountHtml(snap) {
+            const ps = (snap?.players || []).filter(p => p && !p.archived && !p.unavailableThisSeason);
+            if (!ps.length) return '';
+            const used = ps.reduce((t, p) => t + Math.min(3, Number(p.attackCount) || 0), 0), cap = ps.length * 3;
+            const done3 = ps.filter(p => (Number(p.attackCount) || 0) >= 3).length;
+            return `<p class="ob-count">きょうの凸: 使った <b>${used}</b> / ${cap} (残り <b>${cap - used}</b> · ${ps.length} 人 × 3) · 3 凸済み ${done3} 人 — 人ごとの回数は 👥 状況の札</p>`;
+        }
         function renderOpsBuild() {
             const host = document.getElementById('opsBuild');
             if (!host || !_opsMode) return;
@@ -16136,6 +16182,7 @@
             }).join('');
             const pastHtml = pastNames.length ? `<p class="obb-past">過ぎた: ${pastNames.map(n => escapeHtml(n)).join(' · ')}</p>` : '';
             const lockHtml = _obLockHtml(lock, blocks, idx, pt);
+            const extraHtml = _obTodayCountHtml(snap) + _obPastPinsHtml(ctx, snap);   // きょうの凸の数 + 過ぎたブロックに残った仮置き (2026-12-05)
             // ② 選んだブロックの盤
             const o = ov[idx], blk = blocks[idx];
             const sel = tray.find(p => p.key === _ob.sel) || null;
@@ -16228,7 +16275,7 @@
                 ? `<p class="ob-rebuild">⏱ <b>再編成時間 ${escapeHtml(rbNow.label)}</b> — ${escapeHtml(blocks[rbNow.idx].short)} の凸の時間は終わりました。${escapeHtml(blocks[rbNow.next].short)} (${escapeHtml(rbNow.to)} から) を組んで ✅ 決定します: ⚔️ HP → ✓ 凸の記録 → 🧱 組む → ✅ 決定。${escapeHtml(blocks[rbNow.idx].short)} で済んでいない凸は、${escapeHtml(blocks[rbNow.next].short)} に出られる人なら ${escapeHtml(blocks[rbNow.next].short)} のピースに出ます</p>`
                 : '';
             const focIn = (() => { const a = document.activeElement; return a && (a.id === 'obTrayMin' || a.id === 'obTrayMax') ? { id: a.id, s: a.selectionStart, e: a.selectionEnd } : null; })();
-            host.innerHTML = `${rbHtml}<div id="obSync">${_obSyncHtml()}</div>${pastHtml}<div class="obb-grid" role="group" aria-label="組むブロック">${btns}</div>${lockHtml}${decideHtml}
+            host.innerHTML = `${rbHtml}<div id="obSync">${_obSyncHtml()}</div>${pastHtml}${extraHtml}<div class="obb-grid" role="group" aria-label="組むブロック">${btns}</div>${lockHtml}${decideHtml}
                 <div class="ob-panel">
                     <div class="ob-head"><b>${escapeHtml(blk.short)} ${escapeHtml(_obHours(blk))} を組む — Lv${o.level}</b>
                         <span class="ob-acts"><button type="button" class="ob-auto" onclick="_obAuto()"${_ob.busy ? ' disabled' : ''}>🧮 残りを自動で組む</button>${(_ob.plans.has(idx) || o.rows.some(r => r.pieces.some(a => a.pinned && a.reservationId != null))) ? `<button type="button" class="ob-reset" onclick="_obReset()"${_ob.busy ? ' disabled' : ''}>このブロックをやり直す</button>` : ''}</span></div>
