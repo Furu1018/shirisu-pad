@@ -1113,7 +1113,7 @@ window.supabaseDeleteMockLevel = async function (playerId, attribute, slot, leve
 
 // 模擬 1 枠 (人・属性・編成) の行を消す。運営の 🗑 模擬を消す (index.html の _deleteMockFor・2026-12-05) と レベル別測定の最後の 1 件の削除 が使う。
 //   opts.updatedAt を渡すと「確認した行 (更新時刻も同じ) だけ」消して、消した行の数を返す (0 = 消していない = 確認のあとに変わった)。
-//   渡さなければ従来どおり (戻り値なし)。更新時刻の無い古い行は null で絞る
+//   渡さなければ従来どおり (戻り値なし)。updatedAt が null なら例外 (null で絞ると「更新時刻の無い行」を全部消してしまう — Codex 監査 fccd56d)
 window.supabaseDeletePlayerDamageSlot = async function (playerId, attribute, slot, opts = {}) {
     const guarded = Object.prototype.hasOwnProperty.call(opts || {}, 'updatedAt');
     let q = supabase
