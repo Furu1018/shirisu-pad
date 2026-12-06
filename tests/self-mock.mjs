@@ -537,7 +537,7 @@ await t('★ ⑫ (Codex 監査) キャラが 1〜4 人だけ読めた → 「戦
     // 5 人そろっていれば読み直す (足さない)
     assert.equal(h._smkDropMode({ target: { files: [{ name: 'b' }] } }), 'new');
     // 別の模擬の画像を足した → 混ぜない (前の読み取りのまま・理由を言う)
-    for (const [img, word] of [[HISTORY(T('ABCDE')), '顔ぶれが合いません'], [{ bossName: 'ブラックスミス', totalDamage: 30e9, characters: null }, 'ボスが違います']]) {
+    for (const [img, word] of [[HISTORY(T('ABCDE')), '顔ぶれが合いません'], [{ bossName: 'ブラックスミス', totalDamage: 30e9, characters: null }, 'ボスが違います'], [{ bossName: null, totalDamage: 30e9, characters: T('KLMNO') }, 'TOTAL DAMAGE が前の画像と違います']]) {
         const g = makeEnv();
         await g.openMySelfMock();
         g.env.ocrOf = { a: { bossName: 'ストームブリンガー', totalDamage: 25e9, characters: T('KLM') }, x: img };
