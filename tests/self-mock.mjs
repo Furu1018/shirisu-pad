@@ -550,6 +550,16 @@ await t('★ ⑫ (Codex 監査) キャラが 1〜4 人だけ読めた → 「戦
         assert.equal(g._smk.phase, 'confirm');
         assert.ok(g.env.body().includes(word) && g.env.body().includes('前の読み取りのままです'), `理由を言っていない (${word})`);
     }
+    // 戦闘履歴だけ (ボス未読) → 結果画面を足すと、結果画面のボスで属性を決め直す (止めない)
+    const v = makeEnv();
+    await v.openMySelfMock();   // いまは風圧
+    v.env.ocrOf = { h: HISTORY(T('KLMNO')), r: RESULT('ブラックスミス', 22e9) };
+    await v.handleSmkFiles(files('h'));
+    assert.equal(v._smk.draft.attr, 'wind'); assert.equal(v._smk.draft.need, 'result');
+    v._smkPickFiles('add');
+    await v.handleSmkFiles(files('r'));
+    assert.equal(v._smk.draft.attr, 'water', '結果画面のボスで属性を決め直していない');
+    assert.equal(v._smk.draft.damageB, 22); assert.deepEqual(v._smk.draft.chars, T('KLMNO'));
 });
 
 await t('★ ⑬ (Codex 監査) 名前の確かめ (マスタ) に失敗したらキャラ無しで保存しない', async () => {

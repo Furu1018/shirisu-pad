@@ -92,17 +92,21 @@
 
     /**
      * 「1 枚足す」で足した画像が、いま読んでいる模擬と同じものか (別の属性の画像を混ぜない — Codex 監査 2026-12-06)。
-     *   足した画像のボス (読めたものだけ) がいまの属性と違えば 'boss'。
-     *   前に読めたキャラがあり、足した画像から 3 人以上読めたのに顔ぶれが合わなければ 'team'
-     *   (前に読めた人数が 2 人までなら 1 人・3 人以上なら 6 割 (切り上げ) は重なること — 支援キャラは別の属性の編成にも入るので 1 人の重なりでは同じと言えない)。
-     *   合っていれば null。足した画像からボスもキャラも読めなければ null (足しても何も変わらない)
-     * @returns {null|'boss'|'team'}
+     *   'boss'  : 前の読み取りでボスから属性が決まっていて (prevFromBoss)、足した画像のボスの属性がそれと違う
+     *             (前がボスを読めていない = 戦闘履歴だけ なら、足した結果画面のボスで属性を決め直してよい = 止めない)
+     *   'damage': 前と足した画像の両方に TOTAL DAMAGE があって 0.5% より違う (同じ戦闘なら同じ数字)
+     *   'team'  : 前に読めたキャラがあり、足した画像から 3 人以上読めたのに顔ぶれが合わない
+     *             (前が 2 人までなら全員・3 人以上なら読み違いの 1 人を除いて全員が入っていること)
+     *   合っていれば null。★ 前に 1 人しか読めていないと、支援キャラ 1 人の重なりは見分けられない (承知) — 保存の前の確かめる画面で、ボス・ダメージ・5 人を本人が見る
+     * @returns {null|'boss'|'damage'|'team'}
      */
-    function addMismatch({ prevAttr, prevChars, newPtAttrs, newChars } = {}) {
-        if (isAttr(prevAttr) && (Array.isArray(newPtAttrs) ? newPtAttrs : []).some(a => isAttr(a) && a !== prevAttr)) return 'boss';
+    function addMismatch({ prevAttr, prevFromBoss = false, prevChars, prevDamage = null, newPtAttrs, newChars, newDamage = null } = {}) {
+        if (prevFromBoss && isAttr(prevAttr) && (Array.isArray(newPtAttrs) ? newPtAttrs : []).some(a => isAttr(a) && a !== prevAttr)) return 'boss';
+        const pd = Number(prevDamage), nd = Number(newDamage);
+        if (pd > 0 && nd > 0 && Math.abs(pd - nd) > Math.max(pd, nd) * 0.005) return 'damage';
         const prev = [...new Set(names(prevChars))], next = [...new Set(names(newChars))];
         if (prev.length >= 1 && next.length >= 3) {
-            const need = prev.length <= 2 ? 1 : Math.ceil(prev.length * 0.6);
+            const need = prev.length <= 2 ? prev.length : prev.length - 1;
             if (prev.filter(c => next.includes(c)).length < need) return 'team';
         }
         return null;

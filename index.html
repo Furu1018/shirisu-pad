@@ -10448,8 +10448,11 @@
                     for (const r of got) if (r && r.bossName) bossAttrs.push(await detectPtAttrFromBossName(r.bossName));
                     if (gen !== _smk.gen || !_smkIsOpen()) return;
                     const rs = (list) => (Array.isArray(list) ? list : []).map(c => fuzzyResolveCharacter(c) || c);
-                    const why = sm.addMismatch({ prevAttr: prevDraft.attr, prevChars: rs(ocrDomain.mergeOcrAttackResults(prevResults).characters), newPtAttrs: bossAttrs, newChars: rs(ocrDomain.mergeOcrAttackResults(got).characters) });
+                    const pm = ocrDomain.mergeOcrAttackResults(prevResults), nm = ocrDomain.mergeOcrAttackResults(got);
+                    const why = sm.addMismatch({ prevAttr: prevDraft.attr, prevFromBoss: !!pm.bossName && prevDraft.bossNote == null, prevChars: rs(pm.characters), prevDamage: pm.totalDamage,
+                        newPtAttrs: bossAttrs, newChars: rs(nm.characters), newDamage: nm.totalDamage });
                     if (why === 'boss') throw new Error(`足した画像は ${_smkPt(prevDraft.attr)} の模擬ではないようです (ボスが違います)。同じ模擬の 1 枚か確かめてください — 前の読み取りのままです`);
+                    if (why === 'damage') throw new Error('足した画像は TOTAL DAMAGE が前の画像と違います (別の戦闘のようです)。同じ模擬の 1 枚か確かめてください — 前の読み取りのままです');
                     if (why === 'team') throw new Error('足した戦闘履歴は、いま読んでいる編成と顔ぶれが合いません。同じ模擬の 1 枚か確かめてください — 前の読み取りのままです');
                 }
                 const results = [...prevResults, ...got];

@@ -16358,15 +16358,19 @@ console.log('\n📸 自分の模擬を登録する (2026-12-06):');
         assert.equal(sm.readOutcome({ totalDamage: -5, characters: T('ABCDEFG') }).damageB, null, '負のダメージを読んだ');
         assert.equal(sm.readOutcome({ characters: T('ABCDEFG') }).chars.length, 5, '6 人目以降を入れた');
     });
-    test('selfMockDomain.addMismatch: 足した画像のボスが違えば boss / 顔ぶれが合わなければ team (前が 2 人まで = 1 人・3 人以上 = 6 割重なる) / 読めなければ null', () => {
-        assert.equal(sm.addMismatch({ prevAttr: 'wind', prevChars: T('KLM'), newPtAttrs: ['water'], newChars: [] }), 'boss');
-        assert.equal(sm.addMismatch({ prevAttr: 'wind', prevChars: T('KLM'), newPtAttrs: ['wind', null], newChars: T('KLMNO') }), null);
-        assert.equal(sm.addMismatch({ prevAttr: 'wind', prevChars: T('KLM'), newPtAttrs: [], newChars: T('KAXYZ') }), 'team', '1 人 (支援キャラ) の重なりで同じとみなした');
-        assert.equal(sm.addMismatch({ prevAttr: 'wind', prevChars: T('KLM'), newPtAttrs: [], newChars: T('KLXYZ') }), null, '2 / 3 重なるのに別とみなした (読み違いの 1 人を許す)');
-        assert.equal(sm.addMismatch({ prevAttr: 'wind', prevChars: T('KLMN'), newPtAttrs: [], newChars: T('KLXYZ') }), 'team', '4 人のうち 2 人しか重ならない');
-        assert.equal(sm.addMismatch({ prevAttr: 'wind', prevChars: T('KL'), newPtAttrs: [], newChars: T('KXYZW') }), null);
-        assert.equal(sm.addMismatch({ prevAttr: 'wind', prevChars: [], newPtAttrs: [], newChars: T('ABCDE') }), null, '前に読めたキャラが無いのに止めた');
-        assert.equal(sm.addMismatch({ prevAttr: 'wind', prevChars: T('KLM'), newPtAttrs: [], newChars: T('AB') }), null, '2 人しか読めない画像で止めた');
+    test('selfMockDomain.addMismatch: ボスで決まった属性と違えば boss (ボス未読なら止めない) / TOTAL DAMAGE が違えば damage / 顔ぶれが合わなければ team / 読めなければ null', () => {
+        assert.equal(sm.addMismatch({ prevAttr: 'wind', prevFromBoss: true, prevChars: T('KLM'), newPtAttrs: ['water'], newChars: [] }), 'boss');
+        assert.equal(sm.addMismatch({ prevAttr: 'wind', prevFromBoss: false, prevChars: T('KLMNO'), newPtAttrs: ['water'], newChars: [] }), null, '戦闘履歴だけ (ボス未読) に結果画面を足すと、属性の決め直しまで止めた');
+        assert.equal(sm.addMismatch({ prevAttr: 'wind', prevFromBoss: true, prevChars: T('KLM'), newPtAttrs: ['wind', null], newChars: T('KLMNO') }), null);
+        assert.equal(sm.addMismatch({ prevAttr: 'wind', prevDamage: 25e9, newDamage: 30e9 }), 'damage');
+        assert.equal(sm.addMismatch({ prevAttr: 'wind', prevDamage: 25e9, newDamage: 25.05e9 }), null, '読みの丸め (0.5% 以内) で止めた');
+        assert.equal(sm.addMismatch({ prevAttr: 'wind', prevChars: T('KLM'), newChars: T('KAXYZ') }), 'team', '1 人 (支援キャラ) の重なりで同じとみなした');
+        assert.equal(sm.addMismatch({ prevAttr: 'wind', prevChars: T('KLM'), newChars: T('KLXYZ') }), null, '3 人のうち 2 人重なるのに別とみなした (読み違いの 1 人を許す)');
+        assert.equal(sm.addMismatch({ prevAttr: 'wind', prevChars: T('KLMN'), newChars: T('KLXYZ') }), 'team', '4 人のうち 2 人しか重ならない');
+        assert.equal(sm.addMismatch({ prevAttr: 'wind', prevChars: T('KL'), newChars: T('KXYZW') }), 'team', '2 人のうち 1 人しか重ならない');
+        assert.equal(sm.addMismatch({ prevAttr: 'wind', prevChars: T('KL'), newChars: T('KLXYZ') }), null);
+        assert.equal(sm.addMismatch({ prevAttr: 'wind', prevChars: [], newChars: T('ABCDE') }), null, '前に読めたキャラが無いのに止めた');
+        assert.equal(sm.addMismatch({ prevAttr: 'wind', prevChars: T('KLM'), newChars: T('AB') }), null, '2 人しか読めない画像で止めた');
         assert.equal(sm.addMismatch({}), null);
     });
     test('selfMockDomain.saveCheck: 属性 → ダメージ → 5 人 (欠けなし) → 同じキャラ 2 回でない、の順で止める', () => {
