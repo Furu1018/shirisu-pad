@@ -367,6 +367,16 @@ await t('★ ⑥ 打ち間違いの確認は手で入れたダメージだけ・
     assert.equal(k.env.saved.length, 0, '開いたあとに変わった登録を上書きした');
     assert.ok(k.env.body().includes('開いたあとに変わりました') && k.env.body().includes('保存していません'), '変わったことを言っていない');
     assert.ok(k.env.els.get('smkAsk').innerHTML.includes('1 つ目を置き換える'), '置き換える / 足すを聞き直していない');
+    // 「足す (2 つ目)」を選んだあとで、運営が 2 つ目を登録していた → 選んだ番号がまだ選択肢にあっても保存しない (運営の 2 つ目を上書きしない)
+    const w = makeEnv({ db: { 7: [{ attribute: 'water', slot: 1, damage_b: 19.8, characters: T('KLMNO'), excluded_at: null, updated_at: 'u0' }] } });
+    await w.openMySelfMock('water');
+    w.env.ocrOf = { a: { bossName: 'ブラックスミス', totalDamage: 22e9, characters: T('ABCDE') } };
+    await w.handleSmkFiles(files('a'));
+    w._smkChooseSlot(2);
+    w.env.db[7].push({ attribute: 'water', slot: 2, damage_b: 21, characters: T('PQRST'), excluded_at: null, updated_at: 'ops2' });
+    await w._smkSave(true);
+    assert.equal(w.env.saved.length, 0, '選んだあとに運営が登録した 2 つ目を上書きした');
+    assert.ok(w.env.body().includes('開いたあとに変わりました'), '変わったことを言っていない');
     // 読めなかった → 保存しない
     const m = makeEnv();
     await m.openMySelfMock();
@@ -400,8 +410,11 @@ await t('★ ⑦ 閉じた・開き直したあとに届いた読み取りは何
     assert.equal(g._smk.busy, true);
     await g.closeMySelfMock();
     assert.ok(g.env.isOpen(), '保存中に閉じた');
+    assert.equal(g.env.asked.length, 0, '保存中なのに「保存していない模擬があります」と聞いた');
+    assert.ok(g.env.toasts.some(m => m.includes('保存中です')), '保存中に閉じようとしたときの知らせが無い');
+    const nToast = g.env.toasts.length;
     await g.openMySelfMock('fire');
-    assert.ok(g.env.toasts.some(m => m.includes('保存中')), '保存中に開き直せた');
+    assert.ok(g.env.toasts.slice(nToast).some(m => m.includes('保存中')), '保存中に開き直せた');
     rel2(); await ps;
     assert.ok(!g.env.isOpen(), '保存して閉じる で閉じない');
     // 確かめている途中で閉じる → 聞く (やめたら閉じない)
