@@ -15,7 +15,8 @@ import path from 'node:path';
 import assert from 'node:assert';
 import { fileURLToPath } from 'node:url';
 
-import '../js/domain/mockIntake.js';     // globalThis.mockIntakeDomain (📘 登録された模擬の行)
+import '../js/domain/mockIntake.js';     // globalThis.mockIntakeDomain (📘 あなたの模擬の行)
+import '../js/domain/selfMock.js';       // globalThis.selfMockDomain (別の属性どうしの同じキャラ・2026-12-06)
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').replace(/\r\n/g, '\n');
@@ -52,15 +53,18 @@ async function test(name, fn) {
     catch (e) { console.error(`  ❌ ${name}\n     ${e.constructor.name}: ${e.message}`); fail++; }
 }
 
-console.log('ホームの 📘 登録された模擬:\n');
+console.log('ホームの 📘 あなたの模擬:\n');
 
 // ---- 📘 登録された模擬 (🧱 段階 1・2026-10-22): renderMyMocksReadonly を切り出して実際に走らせる ----
 const SRC_MOCKS = cut('        async function renderMyMocksReadonly(identity)');
-function runMocks({ lite = true, load = async () => [], who = { id: 7 } } = {}) {
+function runMocks({ lite = true, load = async () => [], who = { id: 7 }, season = null, avail = null, selfDom = true } = {}) {
     const els = { myMocksCard: { style: { display: 'none' } }, myMocksBody: { innerHTML: '' }, myMocksMeta: { textContent: '' } };
     const holder = { who };
     const env = {
-        window: { mockIntakeDomain: globalThis.mockIntakeDomain, supabaseLoadPlayerDamages: load },
+        window: { mockIntakeDomain: globalThis.mockIntakeDomain, selfMockDomain: selfDom ? globalThis.selfMockDomain : undefined, supabaseLoadPlayerDamages: load,
+            ...(avail ? { supabaseLoadAvailability: avail } : {}) },
+        ...(season ? { ensureActiveSeasonLoaded: season } : {}),
+        PT_ATTRS: ATTRS,
         document: { getElementById: (id) => els[id] || null },
         _memberLite: () => lite,
         getCurrentIdentity: () => holder.who,
@@ -80,16 +84,46 @@ const MOCK_ROWS = [
     { attribute: 'water', slot: 1, characters: ['k', 'l', 'm', 'n', 'o'], damage_b: 19.8 },
 ];
 
-await test('★ 📘 登録された模擬: lite のとき 運営が登録した模擬を 属性 × 編成① / ② で描く (無い属性は「未登録」・メタは N / 5 属性)', async () => {
+await test('★ 📘 あなたの模擬: lite のとき 属性ごとの編成を描き、編成ごとに「直す」・無い属性に「＋ スクショから」(2026-12-06・メタは N / 5 属性)', async () => {
     const t = runMocks({ load: async () => MOCK_ROWS });
     await t.fn({ id: 7 });
     assert.equal(t.els.myMocksCard.style.display, '', 'カードが出ていない');
     const out = t.els.myMocksBody.innerHTML;
     assert.ok(!/undefined|NaN|\[object/.test(out), `未定義参照: ${out.match(/.{40}(undefined|NaN|\[object).{40}/)?.[0]}`);
-    assert.ok(out.includes('風圧PT') && out.includes('28.1') && out.includes('21.4') && out.includes('編成①') && out.includes('編成②'), '風圧の 2 編成が出ていない');
+    assert.ok(out.includes('風圧PT') && out.includes('28.1') && out.includes('21.4') && out.includes('1 つ目') && out.includes('2 つ目'), '風圧の 2 編成が出ていない');
+    assert.ok(!out.includes('編成①'), '枠の番号 (編成①) を見せている (メンバーには見せない・決めたこと ③)');
     assert.ok(out.includes('<i class="team">c,d,e,f,g</i>'), '編成のアイコンが出ていない');
     assert.equal((out.match(/未登録/g) || []).length, 3, '無い属性 (灼熱・電撃・鉄甲) が「未登録」になっていない');
+    assert.ok(out.includes(`onclick="openMySelfMock('wind', 1)"`) && out.includes(`onclick="openMySelfMock('wind', 2)"`) && out.includes(`onclick="openMySelfMock('water', 1)"`), '編成ごとの「直す」が無い / 開く枠が違う');
+    for (const a of ['fire', 'electric', 'iron']) assert.ok(out.includes(`onclick="openMySelfMock('${a}')"`), `無い属性 ${a} に「＋ スクショから」が無い`);
+    assert.equal((out.match(/>直す</g) || []).length, 3, '「直す」の数が編成の数でない');
     assert.equal(t.els.myMocksMeta.textContent, '2 / 5 属性');
+});
+await test('★ 📘 あなたの模擬: ボスの順に並べる / B5 の弱点に 1 つだけで 18 時以降に出られる人に「＋ 2 編成目」/ 運営が除外した行は出さない / 別の属性の同じキャラはメモ', async () => {
+    const bosses = [{ boss_number: 1, weakness: 'wind' }, { boss_number: 2, weakness: 'iron' }, { boss_number: 3, weakness: 'fire' }, { boss_number: 4, weakness: 'electric' }, { boss_number: 5, weakness: 'water' }];
+    const rows = [
+        { attribute: 'water', slot: 1, characters: ['k', 'l', 'm', 'n', 'o'], damage_b: 19.8 },
+        { attribute: 'fire', slot: 1, characters: ['k', 'p', 'q', 'r', 's'], damage_b: 30 },
+        { attribute: 'iron', slot: 1, characters: ['t', 'u', 'v', 'w', 'x'], damage_b: 99, excluded_at: '2026-12-01T00:00:00Z' },
+    ];
+    const t = runMocks({ load: async () => rows, season: async () => ({ season: { id: 1 }, bosses }), avail: async () => ['h20', 'h21'] });
+    await t.fn({ id: 7 });
+    const out = t.els.myMocksBody.innerHTML;
+    assert.ok(!/undefined|NaN|\[object/.test(out), `未定義参照: ${out.match(/.{40}(undefined|NaN|\[object).{40}/)?.[0]}`);
+    const pos = ['風圧PT', '鉄甲PT', '灼熱PT', '電撃PT', '水冷PT'].map(x => out.indexOf(x));
+    assert.ok(pos.every((p, i) => p >= 0 && (i === 0 || p > pos[i - 1])), 'ボスの順 (風圧 → 鉄甲 → 灼熱 → 電撃 → 水冷) に並んでいない');
+    assert.ok(!out.includes('99.0'), '運営が除外した行を出している');
+    assert.ok(out.includes(`onclick="openMySelfMock('water', 'add')"`) && out.includes('＋ 2 編成目'), 'B5 の弱点の 2 編成目の入口が無い');
+    assert.ok(/メモ: 灼熱と水冷に同じキャラ \(k\)/.test(out), '別の属性の同じキャラのメモが無い');
+    assert.equal(t.els.myMocksMeta.textContent, '2 / 5 属性');
+    // 18 時以降に出られない人には出さない
+    const u = runMocks({ load: async () => rows, season: async () => ({ season: { id: 1 }, bosses }), avail: async () => ['h09'] });
+    await u.fn({ id: 7 });
+    assert.ok(!u.els.myMocksBody.innerHTML.includes('2 編成目'), '18 時以降に出られない人に 2 編成目を出している');
+    // シーズン・参加可能時間が読めなくても描く (並びは属性の既定)
+    const v = runMocks({ load: async () => rows, season: async () => { throw new Error('x'); }, avail: async () => { throw new Error('y'); } });
+    await v.fn({ id: 7 });
+    assert.equal(v.els.myMocksCard.style.display, '', 'シーズンが読めないとカードを出さない');
 });
 await test('📘 登録された模擬: 模擬タブがあるとき (full / 運営) は出さない / 取れなかった (null) ときは隠す (「未登録」に偽装しない)', async () => {
     const a = runMocks({ lite: false, load: async () => MOCK_ROWS });

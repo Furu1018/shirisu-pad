@@ -387,7 +387,7 @@
             }
             return null;
         }
-        return { title: '🪞 レイド前の登録のお願い', body: `${parts.join(' / ')} が未登録です。模擬は Discord にスクショを貼ってください (運営が登録します)。参加可能時間 (出られるブロックと凸数) も Discord で運営に伝えてください🙏 (運営が登録します)`, url: './?tab=mypage' };
+        return { title: '🪞 レイド前の登録のお願い', body: `${parts.join(' / ')} が未登録です。模擬は PAD のホームの「📸 スクショから登録する」から (難しければ Discord にスクショを貼れば運営が登録します)。参加可能時間 (出られるブロックと凸数) も Discord で運営に伝えてください🙏 (運営が登録します)`, url: './?tab=mypage' };
     }
 
     root.memberStatusDomain = { ATTR_KEYS, ATTR_JP, MAX_ATTACKS, MOCK_REQUIRED, phaseFor, buildRows, sortRows, SORT_KEYS, summarize, isTimeMissing, nudgeMessage, localDateStr, maxDisjointAttrs, deviceKind, latestDeviceByPlayer };

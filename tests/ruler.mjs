@@ -93,7 +93,13 @@ const DONE = {
         'member:1366:click=.side-me+sheet=#playerSelectModal', 'member:390:call=openPlayerSelectModal+sheet=#playerSelectModal', 'member:390:call=openDrawer+sheet=#drawer',
         //   アプリの確認 (#padDialog・2026-11-25 = ブラウザの confirm の代わり): アバターの「デフォルトに戻す」(ほかのシートの上に重なる)・320px は下のボタンが行からはみ出さないことも
         'member:390:click=[onclick="openAvatarEditModal()"]+click=[onclick="handleAvatarClear()"]+sheet=#padDialog',
-        'member:320:click=[onclick="openAvatarEditModal()"]+click=[onclick="handleAvatarClear()"]+sheet=#padDialog+fit=#padDialog .pad-dlg-btns'],
+        'member:320:click=[onclick="openAvatarEditModal()"]+click=[onclick="handleAvatarClear()"]+sheet=#padDialog+fit=#padDialog .pad-dlg-btns',
+        // 📸 自分の模擬を登録する (2026-12-06): 練習のメンバーは 灼熱だけまだ → 灼熱の 📷 の画面 / 撮り方 (実際の写真) / ✏️ 手で入力 (候補・5 人) / 📘 の「直す」(🗑 のある画面)
+        'member:390:call=openMySelfMock+sheet=#mySelfMockModal+need=#smkBody .smk-big', 'member:320:call=openMySelfMock+sheet=#mySelfMockModal+fit=#smkBody .smk-prog',
+        'member:390:call=openMySelfMock+click=[onclick="_smkToggleHow()"]+sheet=#mySelfMockModal+need=#smkBody .smk-how img',
+        'member:390:call=openMySelfMock+click=[onclick="_smkManual()"]+sheet=#mySelfMockModal+need=#smkDmgInput', 'member:320:call=openMySelfMock+click=[onclick="_smkManual()"]+sheet=#mySelfMockModal+fit=#smkBody .smk-chars',
+        'member:1366:call=openMySelfMock+click=[onclick="_smkManual()"]+sheet=#mySelfMockModal',
+        'member:390:click=#myMocksBody .mym-btn+sheet=#mySelfMockModal+need=#smkBody .mk-del-btn'],
     'ranking@シート': ['member:390:click=[onclick^="showPlayerDetails"]+sheet=#playerModal', 'member:320:click=[onclick^="showPlayerDetails"]+sheet=#playerModal', 'member:1366:click=[onclick^="showPlayerDetails"]+sheet=#playerModal'],
     'slv-ranking/fururi@シート': ['member:390:click=[onclick="openFururiHelp()"]+sheet=#fururiHelpModal', 'member:1366:click=[onclick="openFururiHelp()"]+sheet=#fururiHelpModal'],
     //   2 回目 (2026-11-25) = 運営 › 👥 のシート: 疎通確認・一斉送信・送信の確認 (一斉送信に文を入れて送る → 確認のシート)・参加可能時間 (運営の登録)・まとめて入力 (PC は左に人の一覧)・手で入力。

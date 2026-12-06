@@ -938,6 +938,7 @@ node tests/raid-review.mjs    # レイドの振り返り (属性別の進捗 / �
 node tests/practice.mjs       # 🎮 練習モード: 偽のサーバ (SQL の写し) / 本物の supabase-client.js を偽のサーバ相手に / 起動の差し替え / 本番とのずれの見張り
 node tests/ops-mock-bulk.mjs  # ✏️ まとめて入力 (1 人 5 属性): 開く → プリセット → ダメージ → まとめて保存 → 失敗が残る → 次の人 の実行テスト
 node tests/ops-build-guide.mjs # 🧱 組む: 🧭 ピースのガイド (ほかの編成への影響・残り凸の合計) / 🔄 ほかの運営の駒の反映 (差分・読み取りの追い越し) の実行テスト
+node tests/self-mock.mjs      # 📸 自分の模擬を登録する (メンバー自身・2026-12-06): 2 枚を読む → 確かめる → 保存して次へ / 1 枚足す / 手で入力 / 置き換える・足す / 本人の 🗑 の実行テスト
 node tests/result-intake.mjs  # 📥 結果の取り込み (段階 4): 下書き → 登録 (代理凸の経路・✓・残 HP・撃破の検知) / 凸していない / 組むの片付け / ブロックの配信の通知 の実行テスト
 node tests/ruler.mjs          # 📏 物差しの検査 (段階 2): 揃え終わったタブに、物差しから外れた文字の大きさ・角丸・低いボタンが 0 個か — 本物のブラウザ (Chrome が要る・**150 場面ほどで 45 分ほど** — 「1 分」は場面が少なかった頃。`TABS=ops/戦況` のようにタブで絞れる)。画面の見た目を触ったら流す
 node tests/pad-dialog.mjs     # アプリの確認 (padAlert / padConfirm / padPrompt): 答え・Esc・外・Enter・列 (焦点の戻り先)・外から閉じた・textContent・読み上げの名前・倒す先
@@ -1496,6 +1497,18 @@ codex exec --sandbox read-only --skip-git-repo-check "$(cat prompt.txt)" < /dev/
   ③ 確認 (赤) → ★ アプリの確認はページを止めないので**答えのあとにもう一度読み直して**同じとき (更新時刻も同じ = 同じ中身で入れ直された新しい行を消さない) だけ消す → **消すときも更新時刻で絞る** (`supabaseDeletePlayerDamageSlot(…, { updatedAt })` が消した行の数を返す・0 なら「消す直前に変わりました」) **更新時刻の無い行 (null) は消さない** (同じ中身で入れ直された行と見分けられない — Codex 監査 fccd56d。列は NOT NULL DEFAULT NOW() なので本番では来ない・`supabaseDeletePlayerDamageSlot` も null を受けずに例外)
   → 活動ログ `mock_delete` (消した中身 = 登録し直すときの控え) → 盤面を取り直す (Codex 監査 f6fe189)。手で入力のシートで消すのは**開いている編成 (`d.orig` = 中身を読み込んだ登録)** — 枠・属性のボタンでその編成を開けば orig も切り替わる (空きの枠を開けば orig なし = 🗑 は出ない)。まとめて入力は保存中・消している間・Ctrl+Enter で次の人へ切り替えている最中 (`_mkb.moving`) は消さない。
   実行テスト `tests/ops-mock-bulk.mjs` の 🗑①〜⑤ (本物の `_deleteMockFor` / `_mkbDelete` / `handleMyDmgPreviewDelete`)
+  ★ **📸 自分の模擬を登録する (メンバー自身・2026-12-06 ふるり 第47回「模擬の登録を運営がやるのに限界 → 以前のように各メンバーが自分で。入口をシンプルに・画像認識に要る情報を画像つきで」・モック `docs/模擬登録の入り口モック_2026-12-06.html`・決めたこと ①〜⑧ は全部おすすめ)**:
+  入口は ホームのヒーロー (lite の `mockCta` = `openMySelfMock()`「📸 スクショから登録する / 続きを登録する」+ Discord の逃げ道の 1 行) と 📘 **あなたの模擬** (`renderMyMocksReadonly` — ボスの順・編成ごとに「直す」= `openMySelfMock(attr, slot)`・無い属性に「＋ スクショから」・B5 の弱点に 1 つだけで 18 時以降に出られる人に「＋ 2 編成目」= `openMySelfMock(attr, 'add')`・別の属性の同じキャラはメモ (責めない))。運営は今までどおり 👥 › 📸 模擬の取り込み。
+  シート `#mySelfMockModal` (状態 `_smk`・描くのは `_smkRender`): 上に 5 属性の進み具合 (押すとその属性へ) → **1 属性ずつ 結果画面 + 戦闘履歴 (右下の 📊) の 2 枚** (`smkFileInput` multiple) → `_ocrAttackResults` (1 枚ずつの読み取り・`_ocrAttackMultiAndMerge` はそれをまとめるだけに分けた) →
+  確かめる画面 (属性はボス名から = 撮った属性が「いま」と違ってもそれで受ける・読めなければいまの属性・ダメージは押して直す・5 人のアイコン・読めなかったキャラは「？」) → 「保存して次へ ▶ 次の属性」/「保存して閉じる」。
+  ★ 足りない 1 枚 (結果画面だけ / 戦闘履歴だけ) は「📷 戦闘履歴を 1 枚足す」= **足した 1 枚だけ読んで前の読み取り (`_smk.results`) と合わせる** (AI の回数を増やさない・前に選んだキャラと手で直したダメージは残す)。
+  ★ **5 人そろうまで保存しない** (同じキャラ 2 回も) / 編成①②③ はメンバーに見せない (`selfMockDomain.slotPlan`: 直す = その枠・同じ編成 (3 人以上読めて全員入っている) = その枠・登録なし = ①・ほかの編成 = 「N つ目を置き換える / 足す」を 1 行で聞く・「＋ 2 編成目」から来たら足す) /
+  保存のあと写真選びを自動で開かない (iPhone は通信を待つ間に押した扱いが切れて開けない) / 飛ばす (編成が無い属性)。
+  ✏️ 手で入力 (`_smkManual`・同じ形の画面): ダメージ (B でも桁でも = `parseDamage`) + 5 人 (候補 = 前回のあなた (前のレイドの自分の凸・`_teamHistCache`) → よく使われる編成 (`_teamGroupsFor`) を `selfMockDomain.presets` = `mockIntakeDomain.presetsFor` / 1 人ずつ = `openIconPicker` に属性)。手で入れた・直したダメージだけ、ほかの模擬の真ん中の 2 倍以上・半分以下なら 1 回聞く (`refOf` / `sanity`)。
+  ★ 保存は **`_saveMockFor`** (運営と同じ・RPC を直に呼ばない)。押した時点の登録を読み直して保存先を決め直し、開いたときと違えば保存しない (運営が同じ属性に登録した)。手で入れたものは活動ログに「本人が手で入力」(`logNote` → `supabaseSaveMockSubmission`・表には印を付けない = 決めたこと ⑧・SQL なし)。
+  ★ 消すのは **`_deleteMockFor`** の本人の道 (`self` = 運営モードでない かつ 名乗っている本人の id): 言い方「あなたの…」・駒と決定は seasonStore のシーズンで読む・「消したら Discord で運営に伝えて」・活動ログ「本人が削除」・取り直すのは `_smkAfterChange` (ホームの 📘 とヒーロー・📅 の写し・opsStore を捨てる)。別の人のぶんは運営モードでないと消せない。
+  非同期の守り: 世代 `_smk.gen` (開く・閉じるで進む)・`_smkIsOpen()` (Android の戻るは class を外すだけ)・保存中 (`busy`) は閉じない / 開き直さない・打ち間違いの確認の答えのあとに照合し直す・ダメージを打つたびに本文を描き直さない (`_smkSyncStatus` が状態の 1 行・枠の質問・ボタンだけ)。PC はシートにスクショを落とす・貼り付けるでも読める (`_FILE_DROPS`)。
+  撮り方の写真は `assets/mock-howto/` (result.jpg / history.jpg = ふるりの第47回のスクショ) をシートの「撮り方を見る」とヘルプ §4 に。純ロジック `js/domain/selfMock.js` (teamsOf / progress / nextAttr / readOutcome / saveCheck / slotPlan / slotOf / parseDamage / refOf / sanity / presets / crossDups)。実行テスト `tests/self-mock.mjs`・📘 は `tests/home-mocks.mjs`
   手で入力の入口は表のマスの ＋ / 編成のチップだけ (カードの「✏️ 手で入力」は 2026-10-29 に外した)。次は S2 (配分表の手動) → S3 (自動) → S4 (決定・時間割) → S5 (予約などを隠す)
   ★ **✏️ まとめて入力 (1 人 5 属性・第46期メモ §3・2026-11-08 ふるり「人を選ぶ → 入力のモーダルで一気に登録」)**: 📸 模擬ダメージ表の**名前を押す** → `openOpsMockBulk(id)` → モーダル `#opsMockBulkModal` (`_mkbRender`) にその人の 5 属性をボスの順で。
   属性ごとに プリセット (Q4 の順 = **この属性でよく使われる編成** (📚 人気編成と同じ `_teamGroupsFor` の list を `mockIntakeDomain.presetsFor` が **今回の模擬の人数 → 過去の凸の人数** で並べ直し・開くたびに `_loadTeamSubs(true)` で読み直す)

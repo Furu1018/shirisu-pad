@@ -293,7 +293,7 @@
                 done: function (c) { return !!(c.pub && c.pub.plan && c.pub.plan.decided) && c.mine('plan_acks').some(function (a) { return eq(a.plan_id, c.pub.id); }); },
                 guide: function (c) {
                     if (!(c.pub && c.pub.plan && c.pub.plan.decided)) {
-                        return stray(c, []) || { text: '模擬は Discord にスクショを貼るだけです (運営が登録します)。あとは運営の決定を待ちます。決まると通知が届き、📅 レイド予定表 に出ます。',
+                        return stray(c, []) || { text: '模擬は前日に自分で登録します (ホームの「📸 スクショから登録する」・練習では省きます)。あとは運営の決定を待ちます。決まると通知が届き、📅 レイド予定表 に出ます。',
                             real: '運営はブロックごとに、出られる人の模擬で凸を組み、見通しのつくブロックまで決定します。',
                             assume: ['nightDecide', '⏩ 当日の夜の前に、運営が「夕方・夜」を決定したことにする'] };
                     }
@@ -329,7 +329,7 @@
                     if (opsTab('members')) return stray(c, []) || opsTab('members');
                     // 👥 は 👥 状況 / 📸 模擬 の切り替え (段階 3)。前日は 📸 模擬 から開くが、切り替えて覚えていたら戻してもらう
                     if (typeof window._opsMvNow === 'function' && window._opsMvNow() !== 'mock') return stray(c, []) || { text: '上の切り替えの「📸 模擬」を押して、模擬ダメージ表を出します。', target: q('#tab-ops .ops-mv button[onclick="setOpsMv(\'mock\')"]') };
-                    return stray(c, []) || { text: '前日、メンバーは模擬のスクショを Discord に貼ります。運営が PAD に登録します。▶︎ 模擬ダメージ表で、まだ模擬の無いコトラさんの行の「＋」を押します。',
+                    return stray(c, []) || { text: '前日、メンバーは模擬を自分でスクショから登録します (撮れない人は Discord に貼り、運営が PAD に登録します)。▶︎ 模擬ダメージ表で、まだ模擬の無いコトラさんの行の「＋」を押します。',
                         real: '本番はスクショを「📷 スクショを選ぶ」で読み取れます (PC はカードに落とすだけ)。読めないときに手で入れます。', target: q('#opsMockIntakeBody .mk-plus[onclick^="_opsMockManual(' + Number(who.id) + ',"]') };
                 } },
             { key: 'buildMorning', title: '🧱 朝を組む (📌 を 1 つ置く → 残りを自動で)',

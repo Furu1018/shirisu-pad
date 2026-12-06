@@ -118,6 +118,7 @@
     <script defer src="./js/domain/raidBlocks.js"></script>      <!-- 🧱 レイド日のブロック (時間帯の区切り・ブロック制 2026-10-17) -->
     <script defer src="./js/domain/mockIntake.js"></script>      <!-- 📸 運営の模擬取り込み (届いていない人・期限ブロック・ブロック制 ③-e 2026-10-18) -->
     <script defer src="./js/domain/charUsage.js"></script>       <!-- 📚 キャラを選ぶ画面の並び (B1・B2・BΛ は全属性 / B3 はその属性・今回の模擬 + 直近 3 回の凸・2026-12-05) -->
+    <script defer src="./js/domain/selfMock.js"></script>        <!-- 📸 自分の模擬を登録する (メンバー自身・1 属性ずつ 2 枚 / ✏️ 手で入力・2026-12-06) -->
     <script defer src="./js/domain/attackCheck.js"></script>     <!-- ✅ 凸報告の確認 (配信プランとの突き合わせ・未報告・ブロック制 ③-f 2026-10-18) -->
     <script defer src="./js/domain/resultIntake.js"></script>    <!-- 📥 結果の取り込み (ボスの照合・使った編成・登録の前の注意・ブロックの配信の通知・ブロック制 段階 4 2026-10-23) -->
     <script defer src="./js/domain/availability.js"></script>    <!-- 参加可能時間の読み方 (ホームの帯 / 開始の通知 / 締め凸の範囲) -->
@@ -3243,6 +3244,67 @@
         .mk-del-btn { display: block; width: 100%; margin-top: 10px; min-height: 40px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--bad-bg); background: var(--bad-bg); color: var(--bad-on); font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
         .mk-del-btn:disabled { opacity: 0.5; cursor: default; }
         .mkb-slots .mk-del-btn { display: inline-flex; align-items: center; width: auto; margin-top: 0; }
+        /* 📸 自分の模擬を登録する (2026-12-06 ふるり 第47回・メンバー自身): 上の進み具合 (ボスの順) → いまの属性 → 読み取り結果 / ✏️ 手で入力。
+           押すものは 40px 以上・文字と角丸は物差しの数字 (段階 2)。中身は _smkRender が描く */
+        .smk-prog { display: flex; gap: 4px; margin: 0 0 12px; }
+        .smk-pc { flex: 1 1 0; min-width: 0; min-height: 40px; padding: 3px 2px; border-radius: 8px; border: 2px solid transparent; background: var(--s1); color: var(--t-muted); font: inherit; font-size: 11px; font-weight: 800; line-height: 1.25; cursor: pointer; text-align: center; }
+        .smk-pc b { display: block; font-size: 12px; font-weight: 900; color: var(--t-ink); }
+        .smk-pc.done { background: var(--ok-bg); color: var(--ok-on); }
+        .smk-pc.now { border-color: var(--ops-solid); background: var(--ops-bg); color: var(--ops-on); }
+        .smk-pc.skip b { color: var(--t-muted); }
+        .smk-pc:disabled { cursor: default; opacity: 0.7; }
+        .smk-box { background: var(--s1); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+        .smk-h { font-size: 14px; font-weight: 900; color: var(--t-ink); line-height: 1.4; }
+        .smk-h small { font-size: 11px; font-weight: 700; color: var(--t-muted); margin-left: 4px; }
+        .smk-big { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 50px; margin-top: 10px; padding: 8px 12px; border: none; border-radius: 14px; background: var(--t-ink); color: var(--card); font: inherit; font-size: 16px; font-weight: 900; cursor: pointer; }
+        .smk-big:disabled { opacity: 0.45; cursor: not-allowed; }
+        .smk-sub { display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; min-height: 40px; margin-top: 8px; padding: 6px 12px; border: none; border-radius: 8px; background: var(--s2); color: var(--t-ink); font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
+        .smk-sub:disabled { opacity: 0.5; cursor: not-allowed; }
+        .smk-link { display: block; width: 100%; min-height: 40px; margin-top: 4px; padding: 6px 4px; border: none; background: transparent; color: var(--t-muted); font: inherit; font-size: 12px; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+        .smk-link:disabled { opacity: 0.5; cursor: not-allowed; }
+        .smk-btns { display: flex; gap: 8px; margin-top: 8px; }
+        .smk-btns .smk-sub { flex: 1 1 0; margin-top: 0; }
+        .smk-note { margin: 6px 0 0; font-size: 11px; font-weight: 700; color: var(--t-muted); line-height: 1.55; }
+        .smk-warn { margin: 8px 0 0; padding: 7px 10px; border-radius: 8px; background: var(--warn-bg); color: var(--warn-on); font-size: 12px; font-weight: 700; line-height: 1.5; }
+        .smk-okline { margin: 8px 0 0; font-size: 12px; font-weight: 800; color: var(--ok-deep); }
+        .smk-err { margin: 8px 0 0; padding: 7px 10px; border-radius: 8px; background: var(--bad-bg); color: var(--bad-on); font-size: 12px; font-weight: 700; line-height: 1.5; }
+        .smk-sum { display: flex; align-items: center; gap: 10px; }
+        .smk-ai { width: 36px; height: 36px; border-radius: 8px; flex: none; display: flex; align-items: center; justify-content: center; }
+        .smk-ai img { width: 26px; height: 26px; }
+        .smk-dmg { margin-left: auto; text-align: right; flex: none; }
+        .smk-dmg b { font-size: 20px; font-weight: 900; color: var(--t-ink); font-variant-numeric: tabular-nums; }
+        .smk-dmg small { font-size: 11px; font-weight: 700; color: var(--t-muted); }
+        .smk-dmg-btn { min-height: 40px; padding: 2px 4px; border: none; background: transparent; font: inherit; cursor: pointer; text-align: right; }
+        .smk-dmg-in { width: 150px; height: 40px; box-sizing: border-box; padding: 6px 8px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--card); color: var(--t-ink); font: inherit; font-size: 20px; font-weight: 900; text-align: right; font-variant-numeric: tabular-nums; }
+        .smk-chars { display: flex; gap: 4px; margin-top: 10px; }
+        .smk-ch { flex: 1 1 0; min-width: 0; min-height: 40px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 2px 0; border: none; border-radius: 8px; background: transparent; font: inherit; cursor: pointer; }
+        .smk-ch:disabled { cursor: default; }
+        .smk-ch img, .smk-ch .ph { width: 100%; max-width: 44px; height: auto; aspect-ratio: 1 / 1; border-radius: 8px; object-fit: cover; background: var(--t-ink); }
+        .smk-ch .ph { display: flex; align-items: center; justify-content: center; background: var(--s2); color: var(--t-strong); font-size: 20px; font-weight: 900; }
+        .smk-ch.q .ph { border: 2px dashed var(--warn-solid); color: var(--warn-deep); background: var(--card); }
+        .smk-ch span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 700; color: var(--t-body); }
+        .smk-ch.q span { color: var(--warn-deep); }
+        .smk-pre { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; row-gap: 2px; padding: 6px 0; border-top: 1px solid var(--line); }
+        .smk-pre-team { display: flex; gap: 2px; min-width: 0; overflow: hidden; }
+        .smk-pre .lb { grid-column: 1; min-width: 0; font-size: 11px; font-weight: 700; color: var(--t-muted); line-height: 1.4; }
+        .smk-pre .lb b { display: block; font-size: 12px; font-weight: 900; color: var(--t-ink); }
+        .smk-pre .lb .w { color: var(--warn-deep); }
+        .smk-pre .smk-sub { grid-column: 2; grid-row: 1 / span 2; width: auto; margin-top: 0; }
+        .smk-ask { margin-top: 10px; }
+        .smk-ask button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; margin-top: 6px; padding: 6px 10px; border-radius: 8px; border: 2px solid var(--line); background: var(--card); color: var(--t-ink); font: inherit; font-size: 12px; font-weight: 800; text-align: left; cursor: pointer; }
+        .smk-ask button[aria-pressed="true"] { border-color: var(--ops-solid); background: var(--ops-bg); }
+        .smk-ask button:disabled { opacity: 0.5; cursor: not-allowed; }
+        .smk-how { margin-top: 8px; padding: 10px; border-radius: 8px; background: var(--card); }
+        .smk-how-imgs { display: flex; gap: 8px; align-items: flex-start; }
+        .smk-how-imgs figure { flex: 1 1 0; min-width: 0; margin: 0; }
+        .smk-how-imgs img { display: block; width: 100%; border-radius: 8px; }
+        .smk-how-imgs figcaption { margin-top: 4px; font-size: 11px; font-weight: 700; color: var(--t-body); line-height: 1.45; }
+        .smk-how ul { margin: 8px 0 0; padding-left: 18px; font-size: 12px; color: var(--t-body); line-height: 1.6; }
+        .smk-reading { display: flex; align-items: center; gap: 10px; padding: 14px 12px; border-radius: 14px; background: var(--s1); font-size: 14px; font-weight: 800; color: var(--t-ink); }
+        .smk-spin { width: 20px; height: 20px; flex: none; border: 3px solid var(--line); border-top-color: var(--ops-solid); border-radius: 50%; animation: spin 0.7s linear infinite; }
+        /* 📘 あなたの模擬 (ホーム・メンバー): 行の「直す」「＋ スクショから」は押せる高さ 40px */
+        .mym-btn { flex: none; min-height: 40px; padding: 4px 10px; border-radius: 8px; border: none; background: var(--s2); color: var(--t-ink); font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+        .mym-btn.add { background: var(--ops-bg); color: var(--ops-on); }
         /* 📸 模擬の表の名前の横のアイコン (2026-12-02): 円は 👥 状況と同じ部品 (.dc-mb-av) を 24px で。行の高さは変えない (padding 0 = 24px の円が文字の行より低い) */
         .mk-name.btn.av { display: inline-flex; align-items: center; gap: 6px; padding: 0; vertical-align: top; text-decoration: none; }
         .mk-name.av .dc-mb-av { width: 24px; height: 24px; font-size: 11px; }
@@ -3685,15 +3747,16 @@
                 <div id="myTodayBlocksBody"></div>
             </div>
 
-            <!-- 📘 登録された模擬 (🧱 段階 1・2026-10-22 決定 f): 運営が Discord のスクショから登録した模擬を、本人に読み取り専用で。
-                 メンバーの見え方 (member-lite) のときだけ renderMyMocksReadonly が描く。直すのは Discord で (本人の編集は無い) -->
+            <!-- 📘 あなたの模擬 (🧱 段階 1・2026-10-22 決定 f → 2026-12-06 本人が直せるカードに・モック §5): 自分の模擬を属性 × 編成で。
+                 行の「直す」= その属性を撮り直す / 手で直す / 🗑 (登録シート)、無い属性は「＋ スクショから」。運営が登録した行も同じ扱い (誰が登録したかは活動ログ)。
+                 メンバーの見え方 (member-lite) のときだけ renderMyMocksReadonly が描く -->
             <div class="dc-card" data-span="6" id="myMocksCard" style="display:none;">
                 <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
-                    <div style="font-size:14px;font-weight:800;color:var(--t-ink);letter-spacing:0.2px;">登録された模擬</div>
+                    <div style="font-size:14px;font-weight:800;color:var(--t-ink);letter-spacing:0.2px;">📘 あなたの模擬</div>
                     <span id="myMocksMeta" style="font-size:11px;font-weight:700;color:var(--t-muted);"></span>
                 </div>
                 <div id="myMocksBody"></div>
-                <p style="margin:8px 0 0;font-size:11px;font-weight:700;color:var(--t-muted);line-height:1.55;">運営が Discord の模擬のスクショから登録したものです。直したいときは Discord に模擬のスクショを出し直してください。</p>
+                <p style="margin:8px 0 0;font-size:11px;font-weight:700;color:var(--t-muted);line-height:1.55;">読み取りが違っていたら「直す」。消したいときは「直す」の中の 🗑。スクショが撮れないときはシートの「✏️ 手で入力」で、それも難しければ Discord へ (運営が登録します)。</p>
             </div>
 
             <!-- 🔔 通知の疎通確認 (2026-10-07)。運営が確認の通知を送ったあと、まだ「届いた」と伝えていない人にだけ出る。
@@ -4590,11 +4653,11 @@
                         </div>
                     </section>
                     <div class="help-grp">メンバー</div>
-                    <section id="help-mypage" class="help-section" data-sum="次にやること・参加可能時間・きょうの凸・登録された模擬・通知">
+                    <section id="help-mypage" class="help-section" data-sum="次にやること・参加可能時間・きょうの凸・あなたの模擬・通知">
                         <h2>🏠 3. ホームの使い方 <span class="help-pill">メンバー</span></h2>
                         <p>ホームは「自分のことは全部ここ」の場所です。上から順に、いま必要なものが並びます。</p>
                         <h3>⓪ 📌 次にやること</h3>
-                        <p>いちばん上のカードが、あなたがいまやるべきことを1つだけ案内します。通知が未設定なら通知、参加可能時間がまだ登録されていなければ「出られるブロックを Discord で運営に伝えてください」、模擬が届いていなければ「Discord に模擬のスクショを貼ってください」— 順に片づけるとカードが消えます。</p>
+                        <p>いちばん上のカードが、あなたがいまやるべきことを1つだけ案内します。通知が未設定なら通知、参加可能時間がまだ登録されていなければ「出られるブロックを Discord で運営に伝えてください」、模擬がまだなら「📸 スクショから登録する」(<a href="#help-mock">§4</a>) — 順に片づけるとカードが消えます。</p>
                         <h3>① 名乗る</h3>
                         <p>上の帯 (PC のサイドバーなら左下の足元) の名前をタップして、自分を選びます。端末ごとに覚えるので、機種変更やブラウザ変更のときだけ選び直してください。</p>
                         <h3>② ⏰ 参加可能時間と「何凸するか」(Discord で報告)</h3>
@@ -4611,8 +4674,8 @@
                             <li><strong>📅 きょうの凸</strong> (ホーム): あなたの凸だけ (ブロック・ボス・PT・編成と 5 キャラ)。凸が済んだもの (運営が ✓ を付けたか、結果を登録した) は「✓ 完了」、まだの凸は「未完了」</li>
                             <li>配信された凸プラン (ホーム): <strong>✅ 確認しました</strong> (自分の凸は 📅 きょうの凸・全員の凸は 📅 レイド予定表)。「運営が組み直し中です」の帯 — 運営が配信を止めているあいだも前の割当は見えます。新しい決定が入ると自動で消えます</li>
                         </ul>
-                        <h3>④ 📘 登録された模擬</h3>
-                        <p>運営が登録したあなたの模擬 (属性 × 編成① / ② / ③) が読み取り専用で出ます。直したいときは Discord に模擬のスクショを貼り直してください (<a href="#help-mock">§4</a>)。</p>
+                        <h3>④ 📘 あなたの模擬</h3>
+                        <p>登録したあなたの模擬 (属性ごとの編成とダメージ・ボスの順) が出ます。違っていたら<strong>「直す」</strong> (撮り直す・手で直す・🗑 消す)、無い属性は<strong>「＋ スクショから」</strong>。運営が登録したぶんも同じように直せます (<a href="#help-mock">§4</a>)。</p>
                         <h3>⑤ 凸先の希望 (Discord へ)</h3>
                         <p>「このブロックにこの PT で凸したい」希望がある人だけ、Discord で運営に伝えます。運営が組むときに、先にあなたを置いてから残りを組みます (<a href="#help-reserve">§5</a>)。</p>
                         <h3>⑥ 通知</h3>
@@ -4621,33 +4684,50 @@
                             <li>📨 受け取った通知 — 自分あて・全員あての通知が新しい順に残ります</li>
                         </ul>
                     </section>
-                    <section id="help-mock" class="help-section" data-sum="模擬のスクショを Discord へ → 運営が登録">
-                        <h2><span data-sp-icon="target" data-sp-size="17"></span> 4. 模擬 (Discord に貼る) <span class="help-pill">メンバー</span> <span class="help-pill">運営</span></h2>
-                        <p>模擬戦 = 本戦と同じ条件で出せる「あなたの最高ダメージ」。<strong>1編成 = ダメージ1つ</strong>で、どのレベルにも使われます。</p>
+                    <section id="help-mock" class="help-section" data-sum="模擬は自分でスクショから登録 (1 属性 2 枚) — 無理なら Discord へ">
+                        <h2><span data-sp-icon="target" data-sp-size="17"></span> 4. 模擬の登録 (スクショから) <span class="help-pill">メンバー</span> <span class="help-pill">運営</span></h2>
+                        <p>模擬戦 = 本戦と同じ条件で出せる「あなたの最高ダメージ」。<strong>1編成 = ダメージ1つ</strong>で、どのレベルにも使われます。2026-12-06 から<strong>自分で登録</strong>できます (1 属性 30 秒)。</p>
                         <div class="help-flow-step">
                             <div class="help-flow-num">1</div>
-                            <div>模擬戦をしたら、<strong>結果の画面のスクショを Discord に貼ります</strong> (編成の 5 キャラとダメージが写っているもの)。</div>
+                            <div>ホームの 📌 次にやること の <strong>「📸 スクショから登録する」</strong> (または 📘 あなたの模擬 の「＋ スクショから」) を押します。</div>
                         </div>
                         <div class="help-flow-step">
                             <div class="help-flow-num">2</div>
-                            <div><strong>運営が PAD に登録</strong>します (⚔️ / 👥 の「📸 模擬の取り込み」)。スクショから属性・ダメージ・5 キャラを読み取ります。</div>
+                            <div><strong>1 属性ずつ</strong>、<strong>結果画面</strong>と<strong>戦闘履歴</strong>のスクショ <strong>2 枚</strong>を一緒に選びます (戦闘履歴は結果画面の右下の 📊 で開きます)。</div>
                         </div>
                         <div class="help-flow-step">
                             <div class="help-flow-num">3</div>
-                            <div>登録されると、あなたのホームの <strong>📘 登録された模擬</strong> に出ます。直したいときはスクショを貼り直してください。</div>
+                            <div>読み取った<strong>属性・ダメージ・5 キャラ</strong>を確かめて<strong>「保存して次へ」</strong> — 次の属性の 📷 に進みます。読めなかったキャラは「？」を押して選びます (5 人そろうまで保存しません)。編成がない属性は「飛ばす」。</div>
+                        </div>
+                        <h3>撮り方 (この 2 枚)</h3>
+                        <div class="smk-how-imgs" style="max-width:420px;">
+                            <figure><img loading="lazy" decoding="async" src="./assets/mock-howto/result.jpg" alt="1 枚目の例: 結果画面 (ボス名と TOTAL DAMAGE)"><figcaption>① 結果画面 — ボス名と TOTAL DAMAGE。右下の 📊 で ② へ</figcaption></figure>
+                            <figure><img loading="lazy" decoding="async" src="./assets/mock-howto/history.jpg" alt="2 枚目の例: 戦闘履歴 (5 人の名前)"><figcaption>② 戦闘履歴 — 5 人の名前</figcaption></figure>
                         </div>
                         <ul>
+                            <li>画面ぜんぶをそのまま撮ります。2 枚の順番はどちらでも。キャラは<strong>名前の文字</strong>で見分けます (「アニス：スパー」のように切れていても、先頭が読めれば大丈夫)</li>
+                            <li>✗ <strong>切り抜いた・拡大した画面</strong> — ボス名や名前が欠けて読めません</li>
+                            <li>✗ <strong>結果画面だけ</strong> — キャラが入りません (「📷 戦闘履歴を 1 枚足す」で続きから) / ✗ <strong>戦闘履歴だけ</strong> — ボス (属性) とダメージが決まりません</li>
+                            <li>PC はシートにスクショを落とす・貼り付ける (Ctrl+V) でも読めます</li>
+                        </ul>
+                        <h3>撮れないとき</h3>
+                        <ul>
+                            <li>シートの <strong>「✏️ スクショが無い → 手で入力」</strong>: ダメージ (TOTAL DAMAGE の数字・25.87 でも 25,865,531,810 でも) を入れて 5 人を選びます。候補の「前回のあなた」「よく使われる編成」を押すと 5 人が一度に入ります</li>
+                            <li>それも難しければ、今までどおり <strong>Discord に貼って</strong>ください。運営が PAD に登録します</li>
+                        </ul>
+                        <ul>
                             <li>最低ラインは<strong>キャラ被りなしで 3 属性</strong>。5 属性そろうと運営が助かります</li>
-                            <li><strong>1 属性に 3 編成</strong>まで登録できます (キャラの被らない別の編成。2026-10-24 から)</li>
-                            <li><strong>18 時以降に出られる人は、ボス 5 の弱点の模擬を 2 編成</strong>出してください。Lv3 を踏破すると開く「Lv4 = ボス 5 だけ・HP 無限」で 2 凸目に使います (2 編成目は Lv4 でだけ使います)</li>
+                            <li><strong>1 属性に 3 編成</strong>まで登録できます (キャラの被らない別の編成。同じ属性に登録があると「置き換える / 足す」を聞きます)</li>
+                            <li><strong>18 時以降に出られる人は、ボス 5 の弱点の模擬を 2 編成</strong>出してください (📘 あなたの模擬 の「＋ 2 編成目」)。Lv3 を踏破すると開く「Lv4 = ボス 5 だけ・HP 無限」で 2 凸目に使います (2 編成目は Lv4 でだけ使います)</li>
                         </ul>
                         <div class="help-callout">
                             <span class="ico">📝</span>
-                            <p>登録したダメージは「あなたならこれだけ出せる」として、運営の算出・締め凸検索で使われます。<strong>締め凸などで実力より低い値になったら</strong>、模擬で出た本来の値を貼り直してください。</p>
+                            <p>登録したダメージは「あなたならこれだけ出せる」として、運営の算出・締め凸検索で使われます。<strong>締め凸などで実力より低い値になったら</strong>、模擬で出た本来の値で登録し直してください (「直す」から)。</p>
                         </div>
                         <h3>運営: 📸 模擬の取り込み</h3>
                         <ul>
                             <li>「誰の模擬か」を選んでスクショを選ぶ / カードに落とす → 読み取った属性・ダメージ・5 キャラを確かめて登録</li>
+                            <li>メンバーが自分で登録した模擬も、表に同じように出ます (印は付きません — 誰が入れたかは活動ログに「本人が手で入力」など)</li>
                             <li><strong>保存先 (編成① / ② / ③)</strong> を選べます。既定は「同じ編成ならその枠 / 空いている枠の若いほう (① → ② → ③) / 全部埋まっていればダメージの低い枠」。ボス 5 の 2 編成目は空いている枠へ</li>
                             <li>「届いていない人」に、5 属性そろっていない人と、18 時以降に出られるのにボス 5 の 2 編成目が無い人が並びます (〆 = その人が最初に出られるブロックの前。再編成時間があれば、その始まり = 例「〆 9:00 (B 午前の前)」)</li>
                         </ul>
@@ -4898,7 +4978,7 @@
                     <section id="help-data" class="help-section" data-sum="どこで入れたものが、どこに出るか">
                         <h2>16. データの流れ</h2>
                         <div class="help-flow-step"><div class="help-flow-num">1</div><div>⏰ 参加可能時間 + 凸数 (Discord の報告を運営が登録・今期の確認) → 運営の算出 (ブロックの人・凸数の上限)・催促の対象</div></div>
-                        <div class="help-flow-step"><div class="help-flow-num">2</div><div>模擬 (Discord) → 運営の 📸 模擬の取り込み → 算出・締め凸検索・ホームの 📘 登録された模擬</div></div>
+                        <div class="help-flow-step"><div class="help-flow-num">2</div><div>模擬 (本人の 📸 スクショから登録 / Discord → 運営の 📸 模擬の取り込み) → 算出・締め凸検索・ホームの 📘 あなたの模擬</div></div>
                         <div class="help-flow-step"><div class="help-flow-num">3</div><div>凸先の希望 (Discord) → 🧱 凸プランを組む (📌 → 残りを自動) → ✅ 決定 (割当のある人に通知) → 各自の 📅 レイド予定表 (✅ 確認しました)</div></div>
                         <div class="help-flow-step"><div class="help-flow-num">4</div><div>凸の結果 (Discord) → 運営の ✓ 凸の記録 (残り凸と使ったキャラが減る) + 🎯 BlaBlaLINK の画像で HP を合わせる → 撃破やレベル開放の通知 → 次のブロックを組む</div></div>
                         <div class="help-flow-step"><div class="help-flow-num">5</div><div>レイド終了 → 月次の JSON にスナップショット (次のふるり値の基準・確定 SLv の同期) → 🧬 育成データの取り込み → 育成くらべ</div></div>
@@ -4914,8 +4994,8 @@
                     </section>
                     <section id="help-faq" class="help-section" data-sum="困ったときの答え">
                         <h2>❓ 18. よくある質問</h2>
-                        <h3>Q. 模擬戦で同じ属性に何度も挑戦しました。どれを貼る？</h3>
-                        <p>いちばん高いダメージのスクショを Discord に貼ってください。キャラの被らない別編成なら 2 つ目の編成として登録できます (<a href="#help-mock">§4</a>)。</p>
+                        <h3>Q. 模擬戦で同じ属性に何度も挑戦しました。どれを登録する？</h3>
+                        <p>いちばん高いダメージの 2 枚 (結果画面 + 戦闘履歴) で登録してください。同じ編成なら上書き (更新)、キャラの被らない別編成なら「足す」で 2 つ目の編成になります (<a href="#help-mock">§4</a>)。</p>
                         <h3>Q. 締め凸でダメージが低く記録されました</h3>
                         <p>本番の記録はそのままで構いません (「締」バッジが付き、平均から外れます)。模擬の値は本来のベスト出力にしておいてください (<a href="#help-finisher">§7</a>)。</p>
                         <h3>Q. 希望を伝えたのにレイド予定表に載っていません</h3>
@@ -5672,6 +5752,20 @@
                 </div>
             </div>
 
+    <!-- 📸 自分の模擬を登録する (2026-12-06 ふるり 第47回「メンバーが自分で模擬を登録できるように」・モック docs/模擬登録の入り口モック_2026-12-06.html §2〜§5)。
+         1 属性ずつ 結果画面 + 戦闘履歴 の 2 枚を読み取る → 確かめて保存 → 次の属性へ。スクショが無い人は同じシートの ✏️ 手で入力。
+         中身は _smkRender が描く (純ロジックは js/domain/selfMock.js)。保存は _saveMockFor・削除は _deleteMockFor (運営の入口と同じ経路)。PC は落とす・貼り付けでも読む (_FILE_DROPS) -->
+    <div class="player-select-modal" id="mySelfMockModal">
+                <div class="player-select-content" style="max-width:520px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
+                        <h2 id="smkTitle" style="margin:0;">📸 自分の模擬を登録する</h2>
+                        <button class="ps-close" onclick="closeMySelfMock()">閉じる</button>
+                    </div>
+                    <div id="smkBody"></div>
+                    <input type="file" id="smkFileInput" accept="image/*" multiple style="display:none;" onchange="handleSmkFiles(event)">
+                </div>
+            </div>
+
     <!-- アバター編集モーダル -->
             <!-- ホーム系モーダル群 (2026-07-27 本番前監査でタブ外へ移設 — タブコンテナ内の
          モーダルは他タブ表示中に開くと不可視になる事故クラスのため全廃) -->
@@ -5995,11 +6089,11 @@
             },
             {
                 emoji: '⚔️',
-                chapterTag: '③ 模擬は Discord へ',
+                chapterTag: '③ 模擬はスクショから',
                 stepLabel: 'CHAPTER 04',
-                title: '模擬戦のスクショを\nDiscord に貼る',
-                body: '模擬戦をしたら、<strong>結果の画面のスクショ</strong> (編成の 5 キャラとダメージが写っているもの) を <strong>Discord に貼る</strong>だけ。運営が PAD に登録し、ホームの <strong>📘 登録された模擬</strong> に出ます。直したいときは貼り直してください。',
-                // demo: 'mock' — 2026-10-22: メンバーは模擬を Discord に貼るだけ (模擬の体験デモは外した)
+                title: '模擬戦のスクショ 2 枚で\n自分で登録する',
+                body: '模擬戦をしたら、ホームの <strong>「📸 スクショから登録する」</strong>。1 属性ずつ <strong>結果画面</strong>と<strong>戦闘履歴</strong> (結果画面の右下の 📊) の 2 枚を選び、読み取った属性・ダメージ・5 キャラを確かめて保存します。登録したものはホームの <strong>📘 あなたの模擬</strong> に出て、「直す」から直せます。撮れないときはシートの「✏️ 手で入力」、それも難しければ Discord に貼れば運営が登録します。',
+                // demo: 'mock' — 2026-10-22 に外した (メンバーは Discord に貼るだけだった)。2026-12-06 から本人が登録するが、デモは作っていない (ヘルプ §4 に撮り方の写真)
                 tip: '最低ラインは「キャラ被りなしで3属性」。<strong>18 時以降に出られる人は、ボス 5 の弱点の模擬を 2 編成</strong> — Lv3 を踏破すると開く Lv4 (ボス 5 だけ・HP 無限) で 2 凸目に使います。',
                 accentColor: '#FF3D44', accentDark: '#D02830',
             },
@@ -6057,7 +6151,7 @@
                 stepLabel: 'CHAPTER 10',
                 title: 'おしまい！\n楽しんでください',
                 body: 'これでひととおり OK です。<br><br>困ったら <strong>設定タブ → ガイド / チュートリアル</strong> からヘルプの各章に飛べます (メンバー向けと運営向けの両方があります)。<br><br>このガイドは <strong>設定タブ → ガイド → ▶ 再生</strong> からいつでも見返せます。',
-                tip: 'まずは ①アプリ化&通知 → ②参加可能時間・凸数と今期の確認 → ③模擬のスクショを Discord に (キャラ被りなしで3属性・18時以降に出られる人はボス5を2編成) の順で。凸先の希望があれば ④ も Discord へ。決まったら 📅 レイド予定表 を見ます。',
+                tip: 'まずは ①アプリ化&通知 → ②参加可能時間・凸数と今期の確認 → ③模擬をスクショから登録 (キャラ被りなしで3属性・18時以降に出られる人はボス5を2編成) の順で。凸先の希望があれば ④ も Discord へ。決まったら 📅 レイド予定表 を見ます。',
                 accentColor: '#14161A', accentDark: '#000000',
             },
         ];
@@ -7116,10 +7210,11 @@
             if (!card) return;
             const seq = ++_nextActionSeq;
             if (!identity?.id) { card.style.display = 'none'; return; }
-            let season = null, squads = [], attrs = 0, hasExtraSquad = false;
+            let season = null, squads = [], attrs = 0, hasExtraSquad = false, seasonBosses = [];
             try {
                 const ctx = await seasonStore.ensure();
                 season = ctx?.season || null;
+                seasonBosses = Array.isArray(ctx?.bosses) ? ctx.bosses : [];
                 if (season && typeof window.supabaseLoadPlayerDamages === 'function') {
                     const rows = await window.supabaseLoadPlayerDamages(identity.id);
                     squads = (rows || []).filter(r => mockDamageOf(r) > 0).map(r => ({
@@ -7168,11 +7263,17 @@
             // 黒 (hero) = 行動要求は常に1件だけ。CTA部品:
             const heroBtn = (onclick, label) => `<button onclick="${onclick}" style="width:100%;border:none;border-radius:999px;padding:14px;font:inherit;font-size:14px;font-weight:900;color:var(--on-fill);cursor:pointer;background:linear-gradient(135deg,var(--grad-ops-a),var(--grad-ops-b));box-shadow:0 5px 16px rgba(108,66,240,0.4);">${label}</button>`;
 
-            // 模擬は Discord にスクショ → 運営が登録する。メンバー (lite) には模擬のボタンを出さず、運営には 👥 メンバー › 📸 模擬の取り込み を「自分」を選んだ状態で開く
+            // 模擬はメンバーが自分でスクショから登録する (2026-12-06 ふるり 第47回「シンプルな入り口と撮り方の説明」) → 📸 自分の模擬を登録する のシート (openMySelfMock)。
+            //   撮れない人はシートの ✏️ 手で入力、それも難しければ Discord (運営が登録) — 逃げ道は残す (決めたこと ⑤)。運営には 👥 メンバー › 📸 模擬の取り込み を「自分」を選んだ状態で開く
             //   ★ ボタンを出すのは足りないときだけ (そろっている人には出さない — 2026-10-29 ボタンの監査)
             const lite = typeof _memberLite === 'function' && _memberLite();
-            const liteNote = lite ? ' 模擬は Discord にスクショを貼ってください。運営が PAD に登録します。' : '';
-            const mockCta = () => lite ? '' : heroBtn('_gotoOpsMockIntake(true)', '📸 自分の模擬を登録する (👥 メンバー › 模擬の取り込み)');
+            const haveAttrs = new Set(squads.map(sq => sq.attr));
+            const missAttrs = (window.mockIntakeDomain?.attrOrderOfBosses ? window.mockIntakeDomain.attrOrderOfBosses(seasonBosses) : PT_ATTRS.map(x => x.key)).filter(a => !haveAttrs.has(a));
+            const liteNote = lite && missAttrs.length ? ` まだ無いのは ${missAttrs.map(a => PT_ATTRS.find(x => x.key === a)?.name || a).join('・')}。` : '';
+            const mockCta = () => lite
+                ? heroBtn('openMySelfMock()', squads.length ? '📸 続きを登録する' : '📸 スクショから登録する')
+                    + '<div style="font-size:11px;font-weight:700;color:rgba(var(--paper-rgb), 0.62);line-height:1.55;margin-top:8px;">スクショが無いときはシートの中の「✏️ 手で入力」で。それも難しければ Discord へ (運営が登録します)。</div>'
+                : heroBtn('_gotoOpsMockIntake(true)', '📸 自分の模擬を登録する (👥 メンバー › 模擬の取り込み)');
             const maxPick = _maxDisjointSquads(squads);
             const canForm3 = maxPick >= 3;
             const lack = 3 - maxPick;   // 3凸に足りない部隊数
@@ -7217,8 +7318,8 @@
             } else if (season && squads.length === 0) {
                 // C0: 提出ゼロ
                 hero = true;
-                lead = '📸 模擬を提出しよう';
-                why = (lite ? '模擬戦のスクショを Discord に貼ってください。運営が PAD に登録すると、あなたの火力が凸プランの計算に反映されます。'
+                lead = lite ? '📸 模擬を登録しよう' : '📸 模擬を提出しよう';
+                why = (lite ? '模擬戦の<b>結果画面</b>と<b>戦闘履歴</b>のスクショ 2 枚を選ぶだけ。読み取った属性・ダメージ・5 キャラを確かめて保存すると、あなたの火力が凸プランに入ります (1 属性 30 秒)。'
                     : '模擬戦のスクショから30秒で提出できます。提出するとあなたの火力が凸プランの計算に反映され、当日の割当が正確になります。');
                 cta = mockCta();
             } else if (season && !canForm3) {
@@ -8162,6 +8263,8 @@
         //   取れなかった (null) ときは隠す — 「未登録」に偽装しない。待っている間に名乗り直されたら書かない (世代 + いまの名乗り)
         let _myMocksSeq = 0;
         async function renderMyMocksReadonly(identity) {
+            // 📘 あなたの模擬 (2026-12-06 から読むだけでなく「直す」「＋」で 📸 自分の模擬を登録する のシートを開く — ふるり ④「自分のぶんは直せる・消せる」)。
+            //   並びはボスの順・B5 の弱点に 1 つだけで 18 時以降に出られる人には「＋ 2 編成目」・別の属性どうしで同じキャラがあれば ⚠ (同じキャラは 1 日 1 回)
             const card = document.getElementById('myMocksCard');
             const body = document.getElementById('myMocksBody');
             const meta = document.getElementById('myMocksMeta');
@@ -8169,21 +8272,40 @@
             const seq = ++_myMocksSeq;   // 名乗りなし / 隠す経路でも世代を進める (遅れて着いた前の人の描画を出さない)
             const dom = window.mockIntakeDomain;
             if (!identity?.id || !dom || typeof _memberLite !== 'function' || !_memberLite()) { card.style.display = 'none'; return; }
-            let rows = null;
-            try { rows = window.supabaseLoadPlayerDamages ? await window.supabaseLoadPlayerDamages(identity.id) : null; }
-            catch (e) { console.warn('[登録された模擬] 取得skip:', e?.message || e); rows = null; }
+            let rows = null, ctx = null, slots = [];
+            try {
+                [rows, ctx, slots] = await Promise.all([
+                    window.supabaseLoadPlayerDamages ? window.supabaseLoadPlayerDamages(identity.id) : null,
+                    (typeof ensureActiveSeasonLoaded === 'function' ? Promise.resolve(ensureActiveSeasonLoaded()) : Promise.resolve(null)).catch(() => null),
+                    (typeof window.supabaseLoadAvailability === 'function' ? Promise.resolve(window.supabaseLoadAvailability(identity.id)) : Promise.resolve([])).catch(() => []),
+                ]);
+            } catch (e) { console.warn('[登録された模擬] 取得skip:', e?.message || e); rows = null; }
             if (seq !== _myMocksSeq || String(getCurrentIdentity()?.id ?? '') !== String(identity.id)) return;
             if (!Array.isArray(rows)) { card.style.display = 'none'; return; }
+            rows = rows.filter(r => r && r.excluded_at == null);   // 運営が除外した行は使われない = 出さない
             const list = dom.readonlyRows(rows, { damageOf: mockDamageOf });
+            const bosses = Array.isArray(ctx?.bosses) ? ctx.bosses : [];
+            const order = bosses.length && dom.attrOrderOfBosses ? dom.attrOrderOfBosses(bosses) : list.map(r => r.key);
+            const byKey = new Map(list.map(r => [r.key, r]));
+            const sorted = [...order.map(k => byKey.get(k)).filter(Boolean), ...list.filter(r => !order.includes(r.key))];
+            const b5Weak = String((bosses.find(b => Number(b.boss_number) === 5) || {}).weakness || '').toLowerCase();
+            const teamsMap = Object.fromEntries(list.map(r => [r.key, r.teams]));
+            const b5 = (b5Weak && dom.b5SecondOf) ? dom.b5SecondOf({ availableSlots: Array.isArray(slots) ? slots : [], loadoutsByAttr: teamsMap }, b5Weak) : null;
             const esc = escapeHtml;
-            body.innerHTML = list.map(r => {
+            const btn = (onclick, label, add) => `<button type="button" class="mym-btn${add ? ' add' : ''}" onclick="${onclick}">${label}</button>`;
+            body.innerHTML = sorted.map(r => {
                 const c = DC_ATTR_COLORS[r.key] || 'var(--dim)';
                 const head = `<span style="flex:none;min-width:52px;font-size:11px;font-weight:900;border-radius:999px;padding:3px 8px;text-align:center;color:var(--on-fill);background:${c};${r.missing ? 'opacity:0.45;' : ''}">${esc(r.name)}PT</span>`;
+                const many = r.teams.length > 1;
                 const teams = r.missing
-                    ? '<span style="font-size:12px;font-weight:700;color:var(--t-muted);">未登録</span>'
-                    : r.teams.map(t => `<div style="display:flex;align-items:center;gap:6px;min-width:0;">${t.team.length ? renderTeamSnippet(t.team, { size: 22 }) : '<span style="font-size:11px;font-weight:700;color:var(--t-muted);">編成なし</span>'}<span style="margin-left:auto;font-size:14px;font-weight:900;color:var(--t-ink);font-variant-numeric:tabular-nums;">${t.dmgB.toFixed(1)}<span style="font-size:11px;color:var(--t-muted);">B</span></span><span style="font-size:11px;font-weight:800;color:var(--t-muted);">編成${SLOT_JP[t.slot] || '①'}</span></div>`).join('');
+                    ? `<div style="display:flex;align-items:center;gap:6px;"><span style="font-size:12px;font-weight:700;color:var(--t-muted);">未登録</span><span style="margin-left:auto;"></span>${btn(`openMySelfMock('${r.key}')`, '＋ スクショから', true)}</div>`
+                    : r.teams.map((t, i) => `<div style="display:flex;align-items:center;gap:6px;min-width:0;">${many ? `<span style="flex:none;font-size:11px;font-weight:800;color:var(--t-muted);">${i + 1} つ目</span>` : ''}${t.team.length ? renderTeamSnippet(t.team, { size: 22 }) : '<span style="font-size:11px;font-weight:700;color:var(--t-muted);">編成なし</span>'}<span style="margin-left:auto;font-size:14px;font-weight:900;color:var(--t-ink);font-variant-numeric:tabular-nums;">${t.dmgB.toFixed(1)}<span style="font-size:11px;color:var(--t-muted);">B</span></span>${btn(`openMySelfMock('${r.key}', ${Number(t.slot) || 1})`, '直す')}</div>`).join('')
+                    + (b5 && r.key === b5Weak && b5.have === 1 ? `<div style="display:flex;align-items:center;gap:6px;"><span style="font-size:11px;font-weight:700;color:var(--t-muted);">18 時以降に出られるので Lv4 用の 2 編成目を</span><span style="margin-left:auto;"></span>${btn(`openMySelfMock('${r.key}', 'add')`, '＋ 2 編成目', true)}</div>` : '');
                 return `<div style="display:flex;align-items:flex-start;gap:8px;padding:7px 0;border-top:1px solid var(--line);">${head}<div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px;">${teams}</div></div>`;
             }).join('');
+            // 別の属性どうしで同じキャラ (1 日 1 回しか使えない)。支援キャラが複数の属性に入るのは普通なので、責めずに添えるだけ (2 組まで・凸プランはそれを見て組む)
+            const dups = window.selfMockDomain ? window.selfMockDomain.crossDups({ teams: teamsMap, order }) : [];
+            if (dups.length) body.innerHTML += `<p style="margin:8px 0 0;font-size:11px;font-weight:700;color:var(--t-muted);line-height:1.55;">メモ: ${dups.slice(0, 2).map(x => `${esc(PT_ATTRS.find(a => a.key === x.a)?.name || x.a)}と${esc(PT_ATTRS.find(a => a.key === x.b)?.name || x.b)}に同じキャラ (${esc(x.chars.slice(0, 2).join('・'))})`).join(' / ')}${dups.length > 2 ? ` ほか ${dups.length - 2} 組` : ''} — 同じキャラは 1 日 1 回なので同じ日には片方だけ。凸プランはそれを見て組みます。</p>`;
             if (meta) meta.textContent = `${list.filter(r => !r.missing).length} / 5 属性`;
             card.style.display = '';
         }
@@ -9800,7 +9922,8 @@
         // 模擬 1 枠の保存。本人の「画像で提出」・✏️ 手で入力・✏️ まとめて入力 (1 人 5 属性) が**全部ここを通る** (保存の経路を増やさない)。
         // 編成 (5キャラ) をマスタで正規化してから、測定+編成を 1 回で保存する。supabaseSaveMockSubmission は同一編成のスロットへ自動で寄せる
         // (同じ編成を撮り直しても編成枠を食わない)。測定ボスレベルは廃止 (2026-09-06) — level は渡さない (= 未指定 '0' として保存される)
-        async function _saveMockFor(playerId, attr, { damageB, slot = 1, characters = null, actorName = null } = {}) {
+        //   logNote = 活動ログに添える一言 (📸 自分の模擬を登録する の ✏️ 手で入力 = 「本人が手で入力」・表には印を付けない = ふるり 12/6 ⑧)
+        async function _saveMockFor(playerId, attr, { damageB, slot = 1, characters = null, actorName = null, logNote = null } = {}) {
             let canon = null;
             if (Array.isArray(characters) && characters.length > 0 && typeof window.supabaseRegisterOcrCharacters === 'function') {
                 try {
@@ -9811,7 +9934,7 @@
             return window.supabaseSaveMockSubmission(playerId, attr, {
                 damageB, slot,
                 characters: canon && canon.length > 0 ? canon : null,
-                actorName,
+                actorName, logNote,
             });
         }
         // 🗑 模擬 1 枠の削除 (2026-12-05 ふるり「模擬を一度登録すると消せない。間違って他の人のところに入れたときに直せない」・決めたこと: 消すだけ = 正しい人には登録し直す)。
@@ -9820,13 +9943,19 @@
         //   ① 押した時点の DB のその枠と比べ、違えば消さない (別の運営が直した・同じ編成が寄せられた枠を消さない)
         //   ② 🧱 組む の駒 (plan_reservations の生きている行) と ✅ 決定で使っていれば確認に書く (止めない = ふるり 12/5「注意を出して消せる」)
         //   ③ 確認 (赤) → ★ アプリの確認はページを止めないので、答えのあとにもう一度読み直して確認した中身と同じときだけ消す → 活動ログ (消した中身 = 登録し直すときの控え) → 盤面を取り直す
+        //   ★ 本人も自分のぶんだけ消せる (2026-12-06 ふるり ④「自分のぶんは直せる・消せる (運営が登録した行も)」) — 📸 自分の模擬を登録する の「直す」の中の 🗑 (_smkDelete) がここを通る。
+        //     違うのは 言い方 (あなたの…)・取り直す先 (ホームの 📘 = _smkAfterChange)・駒と決定を読むシーズン (seasonStore)・活動ログ「本人が削除」だけ
         //   戻り値 { deleted, gone (もう無い), changed (中身が変わっていた) }
         async function _deleteMockFor(playerId, attr, slot, shown = {}) {
             const pid = Number(playerId), s = Number(slot), dom = window.mockIntakeDomain;
             const pt = PT_ATTRS.find(x => x.key === attr)?.name || '';
-            if (!_opsMode || !dom || !pt || !MY_TEAM_SLOTS.includes(s) || !Number.isFinite(pid)) return { deleted: false };
-            const label = `${shown.name || ''} さんの ${pt}PT 編成${SLOT_JP[s] || s}`;
-            const refresh = () => { opsStore.invalidate(); _opsReloadBoardCards(); };
+            const me = getCurrentIdentity();
+            const self = !_opsMode && !!me?.id && String(me.id) === String(pid);
+            if (!(_opsMode || self) || !dom || !pt || !MY_TEAM_SLOTS.includes(s) || !Number.isFinite(pid)) return { deleted: false };
+            const label = self ? `あなたの ${pt}PT の編成` : `${shown.name || ''} さんの ${pt}PT 編成${SLOT_JP[s] || s}`;
+            const refresh = self ? () => _smkAfterChange() : () => { opsStore.invalidate(); _opsReloadBoardCards(); };
+            const reread = self ? '読み直したので' : '表を取り直したので';
+            const byOther = self ? '運営が直した・別の端末で直した など' : '別の運営が直した・同じ編成が寄せられた など';
             const round2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
             // 押した時点の DB のその枠 (運営除外の印の付いた行は画面に出ていない = 照合に使わない)。読めなければ null
             const readNow = async () => {
@@ -9843,9 +9972,9 @@
             const want = { dmgB: round2(shown.damageB), key: shown.teamKey != null ? String(shown.teamKey) : dom.keyOf(Array.isArray(shown.team) ? shown.team : []) };
             const now = await readNow();
             if (!now) { await padAlert('いまの模擬を読めなかったので消していません。もう一度押してください', { title: '🗑 模擬を消す' }); return { deleted: false }; }
-            if (!now.row || !(now.dmgB > 0)) { showNotification(`${label} はもうありません (表を取り直します)`); refresh(); return { deleted: false, gone: true }; }
+            if (!now.row || !(now.dmgB > 0)) { showNotification(`${label} はもうありません (${self ? '読み直します' : '表を取り直します'})`); refresh(); return { deleted: false, gone: true }; }
             if (!sameAs(now, want)) {
-                await padAlert(`${label} は、開いたあとに中身が変わっています (別の運営が直した・同じ編成が寄せられた など)。\n\n表を取り直したので、確かめてからもう一度押してください。`, { title: '🗑 模擬を消す' });
+                await padAlert(`${label} は、開いたあとに中身が変わっています (${byOther})。\n\n${reread}、確かめてからもう一度押してください。`, { title: '🗑 模擬を消す' });
                 refresh(); return { deleted: false, changed: true };
             }
             // 更新時刻の無い行は消さない — 確認のあいだに同じ中身で入れ直された行と見分けられない (Codex 監査 fccd56d)。
@@ -9856,7 +9985,7 @@
             }
             // 🧱 組む の駒・✅ 決定で使っているか (止めない・確認に書く)。読めなければ「確かめられなかった」と書く
             const uses = []; let usesUnknown = false;
-            const snap = opsStore.get(), season = snap?.season || null;
+            const snap = self ? (typeof seasonStore !== 'undefined' && seasonStore ? seasonStore.get() : null) : opsStore.get(), season = snap?.season || null;
             const rb = window.raidBlocksDomain, dp = window.decidePlanDomain, rd = window.reservationsDomain;
             if (season?.id && dp && rd) {
                 const blocks = rb ? rb.blocksOfSeason(season) : [];
@@ -9875,13 +10004,16 @@
                 } else usesUnknown = true;
             } else if (season?.id) usesUnknown = true;
             const teamTxt = now.team.length ? now.team.join('・') : 'キャラ未登録';
-            const warn = uses.length ? `\n\n⚠ この編成は使われています: ${uses.join(' / ')}\n消しても駒と決定はそのまま残ります。消したら 🧱 組む で組み直してください。`
+            const warn = self
+                ? (uses.length ? `\n\n⚠ この編成は運営の凸プランで使われています: ${uses.join(' / ')}\n消しても凸プランはそのまま残ります。消したら Discord で運営に伝えてください。`
+                    : usesUnknown ? '\n\n⚠ 運営の凸プランで使われているかを確かめられませんでした。' : '')
+                : uses.length ? `\n\n⚠ この編成は使われています: ${uses.join(' / ')}\n消しても駒と決定はそのまま残ります。消したら 🧱 組む で組み直してください。`
                 : usesUnknown ? '\n\n⚠ 🧱 組む の駒・✅ 決定で使われているかを確かめられませんでした。' : '';
             const ok = await padConfirm(`${label} (${now.dmgB.toFixed(2)}B・${teamTxt}) を消します。\n\n間違えて消したときは登録し直してください (消した中身は活動ログに残ります)。${warn}`, { title: '🗑 模擬を消す', ok: '消す', danger: true });
             if (!ok) return { deleted: false };
             const again = await readNow();
             if (!again || !again.row || !sameRow(again, now)) {
-                await padAlert(`${label} は、確認しているあいだに変わりました (または読めませんでした)。消していません。\n\n表を取り直したので、確かめてからもう一度押してください。`, { title: '🗑 模擬を消す' });
+                await padAlert(`${label} は、確認しているあいだに変わりました (または読めませんでした)。消していません。\n\n${reread}、確かめてからもう一度押してください。`, { title: '🗑 模擬を消す' });
                 refresh(); return { deleted: false, changed: true };
             }
             // 消すときも、確認した行 (更新時刻が同じ) だけに絞る — 読み直しから消す通信が届くまでの間に変わったら 0 行 = 消していない
@@ -9893,11 +10025,11 @@
                 return { deleted: false };
             }
             if (!(Number(n) > 0)) {
-                await padAlert(`${label} は、消す直前に変わりました (別の運営が直した・消した など)。消していません。\n\n表を取り直したので、確かめてからもう一度押してください。`, { title: '🗑 模擬を消す' });
+                await padAlert(`${label} は、消す直前に変わりました (${self ? '運営が直した・消した など' : '別の運営が直した・消した など'})。消していません。\n\n${reread}、確かめてからもう一度押してください。`, { title: '🗑 模擬を消す' });
                 refresh(); return { deleted: false, changed: true };
             }
-            const actorName = (getCurrentIdentity() || {}).name || '運営';
-            window.supabaseLogActivity?.('mock_delete', `${pt}PT 模擬戦 編成${SLOT_JP[s] || s} ${now.dmgB.toFixed(2)}B (${teamTxt}) を削除 (運営が削除)`, { playerId: pid, actorName });
+            const actorName = (me || {}).name || (self ? '' : '運営');
+            window.supabaseLogActivity?.('mock_delete', `${pt}PT 模擬戦 編成${SLOT_JP[s] || s} ${now.dmgB.toFixed(2)}B (${teamTxt}) を削除 (${self ? '本人が削除' : '運営が削除'})`, { playerId: pid, actorName });
             showNotification(`🗑 ${label} を消しました`);
             refresh();
             return { deleted: true };
@@ -9985,6 +10117,480 @@
                 }
             }
             return null;
+        }
+
+        // ========== 📸 自分の模擬を登録する (メンバー自身・2026-12-06 ふるり 第47回の依頼) ==========
+        // ホームのヒーロー「📸 スクショから登録する」と 📘 あなたの模擬 の「直す」「＋」から開く (モック docs/模擬登録の入り口モック_2026-12-06.html)。
+        // 1 属性ずつ、結果画面 (ボス名・TOTAL DAMAGE) + 戦闘履歴 (5 人の名前) の 2 枚を読み取り (_ocrAttackResults)、確かめて保存 (_saveMockFor = 運営の 📸 と同じ保存)
+        //   → 「保存して次へ」で次の属性の 📷 に戻る (保存のあと写真選びを自動では開かない — iPhone は通信を待つ間に「押した扱い」が切れて開けないことがある)。
+        //   スクショが無い人は同じシートの ✏️ 手で入力 (ダメージ + 5 人・候補は 前回のあなた / よく使われる編成)。
+        // 決めたこと (12/6 ふるり「全部おすすめで」): ② 読めなかったキャラは 5 人そろうまで保存しない / ③ 編成①②③ は見せずに自動 (同じ属性に別の編成があるときだけ 1 行聞く) /
+        //   ④ 自分のぶんは直せる・消せる (運営が登録した行も) / ⑤ Discord の逃げ道は残す / ⑦ 1 属性ずつ 2 枚 / ⑧ 手で入れた模擬に表の印は付けない (活動ログに「本人が手で入力」)。
+        // 純ロジック (進み具合・次の属性・足りない 1 枚・保存してよいか・枠・打ち間違いの確認・候補) は js/domain/selfMock.js。実行テスト tests/self-mock.mjs
+        const _smk = { gen: 0, playerId: null, name: '', seasonId: null, order: [], bosses: [], teams: {}, skipped: new Set(), now: null,
+            phase: 'pick', edit: null, addMode: false, draft: null, results: [], fileMode: 'new', busy: false, howOpen: false, msg: '', err: '',
+            prev: null, presetsLoaded: false, presetsLoading: null, presetCache: [], slots: [], b5Weak: null };
+        const _smkPt = (a) => (PT_ATTRS.find(x => x.key === a)?.name || '') + 'PT';
+        const _smkBossOf = (a) => (_smk.bosses || []).find(b => String(b.weakness || '').toLowerCase() === a) || null;
+        const _smkBossTxt = (a) => { const b = _smkBossOf(a); return b ? `B${b.boss_number} ${b.name || ''}`.trim() : ''; };
+        const _smkIsOpen = () => !!document.getElementById('mySelfMockModal')?.classList.contains('open');
+        const _smkFine = () => !!(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
+        const _smkFew = (names) => { const n = (names || []).filter(Boolean); return n.length <= 2 ? n.join('・') : `${n.slice(0, 2).join('・')} ほか${n.length - 2}`; };
+        // 何番目の編成か (メンバーには枠の番号 ①②③ を見せない — 登録の順に「1 つ目・2 つ目」)
+        const _smkNth = (a, slot) => { const i = (_smk.teams[a] || []).findIndex(t => t.slot === Number(slot)); return i >= 0 ? i + 1 : 1; };
+        function _smkSetRows(rows) { _smk.teams = window.selfMockDomain.teamsOf(rows, mockDamageOf); }
+        async function openMySelfMock(attr = null, slotOrMode = null) {
+            const me = getCurrentIdentity();
+            if (!me?.id) { showNotification('先に上の帯で名乗ってください'); return; }
+            if (_smk.busy) { showNotification('保存中です — 終わってから開いてください'); return; }
+            const sm = window.selfMockDomain, mi = window.mockIntakeDomain;
+            if (!sm || !mi || typeof window.supabaseLoadPlayerDamagesChecked !== 'function') { showNotification('模擬の登録の機能を読み込めていません (再読み込みしてください)'); return; }
+            const gen = ++_smk.gen;
+            if (Number(_smk.playerId) !== Number(me.id)) { _smk.skipped = new Set(); _smk.seasonId = null; }
+            Object.assign(_smk, { playerId: Number(me.id), name: String(me.name || ''), phase: 'loading', draft: null, results: [], edit: null, addMode: false, msg: '', err: '', howOpen: false, prev: null, presetsLoaded: false, presetCache: [] });
+            document.getElementById('mySelfMockModal').classList.add('open');
+            _smkRender();
+            let ctx = null, res = null, slots = [];
+            try {
+                [ctx, res, slots] = await Promise.all([
+                    ensureActiveSeasonLoaded(),
+                    window.supabaseLoadPlayerDamagesChecked(me.id),
+                    (typeof window.supabaseLoadAvailability === 'function' ? Promise.resolve(window.supabaseLoadAvailability(me.id)) : Promise.resolve([])).catch(() => []),
+                ]);
+            } catch (e) { res = null; }
+            if (gen !== _smk.gen) return;   // 待っている間に閉じた / 開き直した
+            if (!ctx?.season?.id) { _smk.phase = 'none'; _smkRender(); return; }
+            if (!res || !res.ok) { _smk.phase = 'fail'; _smkRender(); return; }
+            if (Number(_smk.seasonId) !== Number(ctx.season.id)) _smk.skipped = new Set();   // 飛ばした属性はシーズンが変わったら忘れる
+            _smk.seasonId = Number(ctx.season.id);
+            _smk.bosses = ctx.bosses || [];
+            _smk.order = mi.attrOrderOfBosses(_smk.bosses);
+            _smk.slots = Array.isArray(slots) ? slots : [];
+            _smk.b5Weak = String((_smk.bosses.find(b => Number(b.boss_number) === 5) || {}).weakness || '').toLowerCase() || null;
+            _smkSetRows(res.rows);
+            const a = PT_ATTRS.some(x => x.key === attr) ? attr : null;
+            const slot = Number(slotOrMode);
+            if (a && MY_TEAM_SLOTS.includes(slot) && (_smk.teams[a] || []).some(t => t.slot === slot)) _smk.edit = { attr: a, slot };
+            _smk.addMode = !!(a && slotOrMode === 'add');
+            _smk.now = a || sm.nextAttr({ order: _smk.order, teams: _smk.teams, skipped: _smk.skipped });
+            _smk.phase = 'pick';
+            _smkRender();
+        }
+        // 確かめている途中 (読み取った・手で入れ始めた) なら閉じる前に聞く。保存中は閉じない (保存した中身と画面がずれる)
+        async function closeMySelfMock() {
+            if (_smk.busy) { showNotification('保存中です — 終わるまで待ってください'); return; }
+            const d = _smk.draft;
+            if (d && (_smk.phase === 'confirm' || _smk.phase === 'manual') && (d.source === 'ocr' || d.damageB != null || d.chars.some(Boolean))) {
+                const gen = _smk.gen;
+                if (!(await padConfirm('保存していない模擬があります。閉じますか?', { title: '📸 自分の模擬を登録する', ok: '保存せずに閉じる' }))) return;
+                if (gen !== _smk.gen || _smk.busy) return;   // 答えを待つ間に開き直した・保存が始まった
+            }
+            ++_smk.gen;
+            document.getElementById('mySelfMockModal').classList.remove('open');
+        }
+        function _smkRender() {
+            const body = document.getElementById('smkBody'), title = document.getElementById('smkTitle');
+            if (!body) return;
+            const sm = window.selfMockDomain, esc = escapeHtml;
+            if (title) title.textContent = _smk.phase === 'manual' ? '✏️ 模擬を手で入力' : '📸 自分の模擬を登録する';
+            if (_smk.phase === 'loading') { body.innerHTML = '<div class="smk-reading"><span class="smk-spin"></span>読み込み中…</div>'; return; }
+            if (_smk.phase === 'none') { body.innerHTML = '<p class="smk-note" style="font-size:14px;">いまはシーズンが始まっていません。運営がシーズンを作ると登録できます。</p>'; return; }
+            if (_smk.phase === 'fail') { body.innerHTML = '<p class="smk-err">いまの模擬を読めませんでした (通信)。</p><button type="button" class="smk-sub" onclick="openMySelfMock()">もう一度読み込む</button>'; return; }
+            const prog = sm.progress({ order: _smk.order, teams: _smk.teams, skipped: _smk.skipped, now: _smk.now });
+            const chipDis = (_smk.busy || _smk.phase === 'reading') ? ' disabled' : '';
+            const strip = `<div class="smk-note" style="margin:0 0 6px;">今回の模擬 · ${prog.filter(p => p.done).length} / ${prog.length} 属性 (ボスの順・押すとその属性へ)</div>`
+                + `<div class="smk-prog" role="group" aria-label="属性ごとの進み具合">${prog.map(p => `<button type="button" class="smk-pc${p.done ? ' done' : ''}${p.now ? ' now' : ''}${p.skip ? ' skip' : ''}" aria-pressed="${p.now}" onclick="_smkGoAttr('${p.key}')"${chipDis}><b>${esc(p.jp)}</b>${p.done ? `✓ ${p.bestB.toFixed(1)}B` : p.now ? '● いま' : p.skip ? '飛ばした' : '○ まだ'}</button>`).join('')}</div>`;
+            let main;
+            if (_smk.phase === 'reading') main = `<div class="smk-reading"><span class="smk-spin"></span>スクショを読み取り中… (1 枚 10〜20 秒)</div>`;
+            else if (_smk.phase === 'confirm' || _smk.phase === 'manual') main = _smkDraftHtml();
+            else main = _smkPickHtml();
+            body.innerHTML = strip + main + (_smk.err ? `<p class="smk-err" role="alert">${esc(_smk.err)}</p>` : '') + (_smk.msg ? `<p class="smk-okline" role="status">${esc(_smk.msg)}</p>` : '');
+            if (_smk.phase === 'confirm' || _smk.phase === 'manual') _smkSyncStatus();
+        }
+        // 撮り方 (シートの中・畳める)。同じ写真をヘルプ §4 にも置く。読み取りの AI が見るのは ①ボス名 ②TOTAL DAMAGE ③5 人の名前 (文字)
+        function _smkHowHtml() {
+            return `<div class="smk-how"><div class="smk-how-imgs">`
+                + `<figure><img loading="lazy" decoding="async" src="./assets/mock-howto/result.jpg" alt="1 枚目の例: 結果画面 (ボス名と TOTAL DAMAGE が写っている)"><figcaption>① 結果画面 — ボス名と TOTAL DAMAGE。右下の 📊 を押すと ② になります</figcaption></figure>`
+                + `<figure><img loading="lazy" decoding="async" src="./assets/mock-howto/history.jpg" alt="2 枚目の例: 戦闘履歴 (5 人の名前が写っている)"><figcaption>② 戦闘履歴 — 5 人の名前</figcaption></figure></div>`
+                + '<ul><li><b>1 属性に 2 枚</b>。結果画面だけだとキャラが入らず、戦闘履歴だけだとボス (属性) が決まりません</li>'
+                + '<li>キャラは<b>名前の文字</b>で見分けます (「アニス：スパー」のように切れていても、先頭が読めれば大丈夫)</li>'
+                + '<li>画面ぜんぶをそのまま撮る (拡大・切り抜きしない)。2 枚の順番はどちらでも</li></ul></div>';
+        }
+        // B5 の 2 編成目 (18 時以降に出られる人・Lv4 用)。1 つ目があって 2 つ目が無いときだけ (1 つ目が無いうちは「まだの属性」として案内する)
+        function _smkB5Need() {
+            const mi = window.mockIntakeDomain, w = _smk.b5Weak;
+            if (!mi || !w) return null;
+            const b = mi.b5SecondOf({ availableSlots: _smk.slots, loadoutsByAttr: _smk.teams }, w);
+            return b && b.have === 1 ? w : null;
+        }
+        function _smkPickHtml() {
+            const esc = escapeHtml, a = _smk.now, dis = _smk.busy ? ' disabled' : '';
+            const foot = '<p class="smk-note">うまく読めないときは Discord に貼ってください (運営が登録します)。PC はこのシートにスクショを落とす・貼り付ける (Ctrl+V) でも読めます。</p>';
+            if (!a) {   // 全部済み (か飛ばした)
+                const sk = _smk.order.filter(k => _smk.skipped.has(k) && !(_smk.teams[k] || []).length);
+                const b5 = _smkB5Need();
+                return `<div class="smk-box"><div class="smk-h">✓ ${sk.length ? `登録できる属性は全部見ました (飛ばした: ${esc(sk.map(_smkPt).join('・'))})` : '5 属性そろいました'}</div>`
+                    + '<p class="smk-note">運営に届いています。違っていたら上の属性を押すか、ホームの「📘 あなたの模擬」の「直す」から。</p>'
+                    + (b5 ? `<button type="button" class="smk-sub" onclick="_smkGoAttr('${b5}')"${dis}>＋ ${esc(_smkPt(b5))} の 2 編成目を登録 (18 時以降に出られる人・Lv4 用)</button>` : '')
+                    + `<button type="button" class="smk-sub" onclick="closeMySelfMock()"${dis}>閉じる</button></div>`;
+            }
+            const pt = _smkPt(a), bossTxt = _smkBossTxt(a);
+            const have = _smk.teams[a] || [];
+            const ed = (_smk.edit && _smk.edit.attr === a) ? have.find(t => t.slot === _smk.edit.slot) || null : null;
+            if (ed) {   // 📘 の「直す」: 撮り直す / 手で直す / 消す
+                return `<div class="smk-box"><div class="smk-h">${esc(pt)} の ${_smkNth(a, ed.slot)} つ目の編成を直す<small>${esc(bossTxt)}${bossTxt ? ' に行く編成' : ''}</small></div>`
+                    + `<div style="display:flex;align-items:center;gap:8px;margin-top:8px;">${ed.team.length ? renderTeamSnippet(ed.team, { size: 26 }) : '<span class="smk-note" style="margin:0;">編成なし</span>'}<b style="margin-left:auto;font-size:16px;font-weight:900;color:var(--t-ink);font-variant-numeric:tabular-nums;">${ed.dmgB.toFixed(2)}B</b></div>`
+                    + `<button type="button" class="smk-big" onclick="_smkPickFiles('new')"${dis}>📷 ${esc(pt)} の 2 枚を撮り直す</button>`
+                    + `<button type="button" class="smk-sub" onclick="_smkManual()"${dis}>✏️ 手で直す (ダメージ・キャラ)</button>`
+                    + `<button type="button" class="mk-del-btn" onclick="_smkDelete()"${dis}>🗑 この模擬を消す</button>`
+                    + `<button type="button" class="smk-link" onclick="_smkGoAttr('${a}')"${dis}>直さずに戻る</button></div>${foot}`;
+            }
+            const b5 = _smkB5Need() === a;
+            const haveHtml = have.length ? `<div style="margin-top:6px;">${have.map((t, i) => `<div style="display:flex;align-items:center;gap:6px;padding:2px 0;"><span class="smk-note" style="margin:0;flex:none;">${i + 1} つ目</span>${t.team.length ? renderTeamSnippet(t.team, { size: 22 }) : ''}<b style="margin-left:auto;font-size:14px;font-weight:900;color:var(--t-ink);font-variant-numeric:tabular-nums;">${t.dmgB.toFixed(1)}B</b><button type="button" class="mym-btn" onclick="_smkEdit('${a}', ${t.slot})"${dis}>直す</button></div>`).join('')}</div>` : '';
+            const full = have.length >= MY_TEAM_SLOTS.length;
+            return `<div class="smk-box"><div class="smk-h">${esc(pt)} の模擬<small>${esc(bossTxt)}${bossTxt ? ' に行く編成' : ''}</small></div>${haveHtml}`
+                + (b5 ? '<p class="smk-note">B5 の弱点です。18 時以降に出られるので、<b>2 編成目</b> (Lv4 用・キャラが被らない別の 5 人) を登録できます。</p>' : '')
+                + (full ? '<p class="smk-note">この属性は 3 つ登録済みです (1 属性 3 つまで)。直すときは「直す」から。</p>'
+                    : `<button type="button" class="smk-big" onclick="_smkPickFiles('new')"${dis}>📷 ${esc(pt)} の${have.length ? ' 別の編成の' : ''} 2 枚を選ぶ</button>`
+                    + '<p class="smk-note">結果画面と戦闘履歴 (結果画面の右下の 📊) の 2 枚を一緒に選びます。</p>'
+                    + `<button type="button" class="smk-link" aria-expanded="${_smk.howOpen}" onclick="_smkToggleHow()">撮り方を見る ${_smk.howOpen ? '▾' : '▸'}</button>${_smk.howOpen ? _smkHowHtml() : ''}`
+                    + `<button type="button" class="smk-sub" onclick="_smkManual()"${dis}>✏️ スクショが無い → 手で入力</button>`
+                    + (have.length ? '' : `<button type="button" class="smk-link" onclick="_smkSkip()"${dis}>${esc(pt)} は飛ばす (編成が無い)</button>`))
+                + `</div>${foot}`;
+        }
+        // 確かめる画面 (読み取り) と ✏️ 手で入力 は同じ形 (覚える画面は 1 つ・§2-3)
+        function _smkDraftHtml() {
+            const d = _smk.draft, sm = window.selfMockDomain, esc = escapeHtml, dis = _smk.busy ? ' disabled' : '';
+            const a = d.attr, manual = d.source === 'manual';
+            const pt = a ? _smkPt(a) : '属性が決まっていません', bossTxt = a ? _smkBossTxt(a) : '';
+            const at = PT_ATTRS.find(x => x.key === a);
+            const chip = at ? `<div class="smk-ai" style="background:${DC_ATTR_COLORS[a]};"><img src="${at.icon}" alt="${esc(at.name)}"></div>` : '<div class="smk-ai" style="background:var(--s2);color:var(--t-muted);font-size:20px;font-weight:900;">?</div>';
+            const shown = d.damageB != null ? d.damageB.toFixed(2) : '';
+            const input = `<input id="smkDmgInput" class="smk-dmg-in" type="text" inputmode="decimal" autocomplete="off" value="${esc(d.dmgText != null ? d.dmgText : shown)}" placeholder="例 25.87" aria-label="ダメージ (TOTAL DAMAGE の数字)" oninput="_smkSetDmg(this.value)"${dis}>`;
+            const dmgTop = manual ? '' : ((d.dmgOpen || d.damageB == null)
+                ? `<div class="smk-dmg">${input}</div>`
+                : `<button type="button" class="smk-dmg smk-dmg-btn" onclick="_smkOpenDmg()" aria-label="ダメージ ${shown}B (押して直す)"${dis}><b>${shown}</b><small> B ✏️</small></button>`);
+            const head = manual ? `${esc(pt)}<small>${esc(bossTxt)}${bossTxt ? ' に行く編成' : ''}</small>`
+                : `${esc(pt)}${bossTxt ? ` · ${esc(bossTxt)}` : ''}<small>${d.files} 枚を読みました</small>`;
+            let notes = '';
+            if (!manual) {
+                if (d.bossNote === 'unread' && a) notes += `<p class="smk-warn">ボス名が読めませんでした — いま選んでいる ${esc(pt)} として受けます (違えば上の属性を押して直す)。結果画面を足すと確実です。</p>`;
+                else if (d.bossNote === 'unknown' && a) notes += `<p class="smk-warn">ボス「${esc(d.bossName)}」は今回のボスに見当たりません — ${esc(pt)} として受けます (違えば上の属性を押して直す)。</p>`;
+                else if (d.movedFrom && d.movedFrom !== a) notes += `<p class="smk-note">読み取ったボスから ${esc(pt)} として受けます (選んでいたのは ${esc(_smkPt(d.movedFrom))})。</p>`;
+                if (d.need === 'history' && d.chars.some(c => !c)) notes += `<p class="smk-warn">結果画面だけでした。キャラの名前は戦闘履歴 (結果画面の右下の 📊) に出ます。</p><button type="button" class="smk-sub" onclick="_smkPickFiles('add')"${dis}>📷 戦闘履歴を 1 枚足す</button>`;
+                if (d.need === 'result' && (d.damageB == null || d.bossNote)) notes += `<p class="smk-warn">戦闘履歴だけでした。ボス名とダメージは結果画面に出ます。</p><button type="button" class="smk-sub" onclick="_smkPickFiles('add')"${dis}>📷 結果画面を 1 枚足す</button>`;
+            }
+            const dmgRow = manual ? `<div style="display:flex;align-items:center;gap:8px;margin-top:10px;"><div class="smk-h" style="font-size:12px;flex:1 1 0;min-width:0;">ダメージ<small style="display:block;margin:0;">TOTAL DAMAGE の数字 (25.87 でも 25,865,531,810 でも)</small></div>${input}</div>` : '';
+            const cells = d.chars.map((name, i) => {
+                if (!name) return `<button type="button" class="smk-ch q" onclick="_smkPickChar(${i})" aria-label="${i + 1} 人目を選ぶ"${dis}><span class="ph">？</span><span>${manual ? '＋ 選ぶ' : '読めず → 選ぶ'}</span></button>`;
+                const r = resolveNikkeChar(name), nm = (r && r.canonical) || name;
+                const icon = r?.iconPath ? `<img loading="lazy" decoding="async" src="${esc(r.iconPath)}" alt="">` : `<span class="ph">${esc(String(nm).charAt(0))}</span>`;
+                return `<button type="button" class="smk-ch" onclick="_smkPickChar(${i})" aria-label="${i + 1} 人目: ${esc(nm)} (押して直す)"${dis}>${icon}<span>${esc(nm)}</span></button>`;
+            }).join('');
+            const next = sm.nextAttr({ order: _smk.order, teams: _smk.teams, skipped: _smk.skipped, except: a });
+            return `<div class="smk-box"><div class="smk-sum">${chip}<div style="min-width:0;flex:1 1 0;"><div class="smk-h">${head}</div></div>${dmgTop}</div>${dmgRow}${notes}`
+                + (manual ? _smkPresetsHtml() : '')
+                + `<div class="smk-h" style="font-size:12px;margin-top:10px;">${manual ? '1 人ずつ選ぶ<small>よく使われるキャラが上に出ます</small>' : '読み取った編成 5 人<small>押すと直せます</small>'}</div>`
+                + `<div class="smk-chars">${cells}</div><div id="smkStatus"></div><div id="smkAsk"></div></div>`
+                + `<button type="button" class="smk-big" id="smkSaveNext" onclick="_smkSave(true)">${next ? `保存して次へ ▶ ${esc(_smkPt(next))}` : '保存する'}</button>`
+                + '<p class="smk-note" id="smkSaveWhy"></p>'
+                + `<div class="smk-btns">${manual ? `<button type="button" class="smk-sub" onclick="_smkBackToPick()"${dis}>📷 スクショで登録する</button>` : `<button type="button" class="smk-sub" onclick="_smkPickFiles('new')"${dis}>撮り直す</button>`}`
+                + (next ? `<button type="button" class="smk-sub" id="smkSaveClose" onclick="_smkSave(false)">保存して閉じる</button>` : '') + '</div>';
+        }
+        // 状態の 1 行・枠の質問・保存ボタン (ダメージを打つたびに呼ぶ — 打っている欄は描き直さない = 焦点が飛ばない)
+        function _smkSyncStatus() {
+            const d = _smk.draft, sm = window.selfMockDomain, esc = escapeHtml;
+            if (!d) return;
+            const manual = d.source === 'manual', dis = _smk.busy ? ' disabled' : '';
+            const chk = sm.saveCheck(d);
+            const st = document.getElementById('smkStatus');
+            if (st) st.innerHTML = chk.ok ? `<p class="smk-okline">✓ 5 人そろいました${manual ? '' : ' · 違っていたら押して直す'}</p>`
+                : chk.why === 'chars' ? `<p class="smk-warn">${manual ? `あと ${chk.missing} 人 — 候補の「これにする」か、「＋ 選ぶ」から` : `⚠ ${chk.missing} 人読めませんでした。「？」を押して選んでから保存します`} (5 人そろうまで保存しません — 同じキャラは 1 日 1 回の判定に使うため)。</p>`
+                : chk.why === 'dup' ? `<p class="smk-warn">⚠ 「${esc(chk.dup)}」が 2 回入っています。押して直してください。</p>`
+                : chk.why === 'damage' ? '<p class="smk-warn">ダメージ (TOTAL DAMAGE の数字) を入れてください — 25.87 でも 25,865,531,810 でも読めます。</p>'
+                : '<p class="smk-warn">属性が決まっていません — 上の属性を押して選んでください。</p>';
+            const plan = d.attr ? sm.slotPlan({ existing: _smk.teams[d.attr] || [], chars: d.chars, editSlot: d.editSlot }) : null;
+            if (plan && plan.mode === 'ask' && d.slotChoice == null && _smk.addMode && plan.add) d.slotChoice = plan.add;   // 「＋ 2 編成目」から来た = 足す
+            const ask = document.getElementById('smkAsk');
+            if (ask) {
+                const pt = d.attr ? _smkPt(d.attr) : '';
+                ask.innerHTML = !plan ? ''
+                    : plan.mode === 'same' ? `<p class="smk-note">同じ編成がもう登録されています (${plan.dmgB.toFixed(2)}B) — 新しいダメージに更新します。</p>`
+                    : plan.mode === 'edit' ? `<p class="smk-note">${esc(pt)} の ${_smkNth(d.attr, plan.slot)} つ目の編成を、この中身に直します。</p>`
+                    : plan.mode === 'ask' ? `<div class="smk-ask" role="group" aria-label="すでにある登録をどうするか"><div class="smk-h" style="font-size:12px;">${esc(pt)} はもう登録があります — どうしますか</div>`
+                        + plan.replace.map(e => `<button type="button" aria-pressed="${Number(d.slotChoice) === e.slot}" onclick="_smkChooseSlot(${e.slot})"${dis}>${e.nth} つ目を置き換える ${e.team.length ? renderTeamSnippet(e.team, { size: 22 }) : ''}<span style="margin-left:auto;">${e.dmgB.toFixed(1)}B</span></button>`).join('')
+                        + (plan.add ? `<button type="button" aria-pressed="${Number(d.slotChoice) === plan.add}" onclick="_smkChooseSlot(${plan.add})"${dis}>${plan.replace.length + 1} つ目の編成として足す (キャラが被らない別の 5 人)</button>` : '<p class="smk-note">1 属性 3 つまでです。足すときはどれかを置き換えます。</p>')
+                        + '</div>'
+                    : '';
+            }
+            const slotOk = !!plan && sm.slotOf(plan, d.slotChoice) != null;
+            const ok = chk.ok && slotOk && !_smk.busy;
+            ['smkSaveNext', 'smkSaveClose'].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = !ok; });
+            const why = document.getElementById('smkSaveWhy');
+            if (why) why.textContent = _smk.busy ? '保存中…' : !chk.ok ? (manual ? 'ダメージと 5 人がそろうと押せます' : '5 人とダメージがそろうと押せます') : !slotOk ? '上で、置き換えるか足すかを選ぶと押せます' : '保存すると運営に届きます (凸プランの計算に入ります)';
+        }
+        function _smkGoAttr(key) {
+            if (_smk.busy || _smk.phase === 'reading' || !PT_ATTRS.some(x => x.key === key)) return;
+            _smk.err = ''; _smk.msg = '';
+            const d = _smk.draft;
+            if (d && (_smk.phase === 'confirm' || _smk.phase === 'manual')) {
+                // 確かめている途中は「属性を直す」(読み取ったボスが違った・ボス名が読めなかった)。中身はそのまま持って行く
+                d.attr = key; d.slotChoice = null; d.movedFrom = null;
+                d.editSlot = (_smk.edit && _smk.edit.attr === key) ? _smk.edit.slot : null;
+                if (d.bossNote) d.bossNote = null;   // 自分で選んだ = もう「ボス名から」ではない
+                _smk.now = key;
+            } else {
+                _smk.now = key; _smk.edit = null; _smk.addMode = false; _smk.phase = 'pick';
+            }
+            _smkRender();
+        }
+        function _smkEdit(a, slot) {
+            if (_smk.busy || _smk.phase === 'reading') return;
+            if (!(_smk.teams[a] || []).some(t => t.slot === Number(slot))) return;
+            Object.assign(_smk, { edit: { attr: a, slot: Number(slot) }, now: a, phase: 'pick', draft: null, results: [], addMode: false, err: '', msg: '' });
+            _smkRender();
+        }
+        function _smkToggleHow() { _smk.howOpen = !_smk.howOpen; _smkRender(); }
+        function _smkSkip() {
+            if (_smk.busy || !_smk.now) return;
+            _smk.skipped.add(_smk.now);
+            _smk.msg = `${_smkPt(_smk.now)} は飛ばしました (あとで上の属性か 📘 から足せます)`; _smk.err = '';
+            _smk.now = window.selfMockDomain.nextAttr({ order: _smk.order, teams: _smk.teams, skipped: _smk.skipped });
+            _smkRender();
+        }
+        function _smkBackToPick() {
+            if (_smk.busy) return;
+            Object.assign(_smk, { draft: null, results: [], phase: 'pick', err: '', msg: '' });
+            _smkRender();
+        }
+        function _smkChooseSlot(n) {
+            const d = _smk.draft;
+            if (!d || _smk.busy) return;
+            d.slotChoice = Number(n);
+            _smkSyncStatus();
+        }
+        function _smkOpenDmg() {
+            const d = _smk.draft;
+            if (!d || _smk.busy) return;
+            d.dmgOpen = true; _smkRender();
+            const el = document.getElementById('smkDmgInput');
+            if (el) { el.focus(); try { el.select(); } catch (_) { /* noop */ } }
+        }
+        function _smkSetDmg(v) {
+            const d = _smk.draft;
+            if (!d) return;
+            d.dmgText = String(v == null ? '' : v);
+            d.damageB = window.selfMockDomain.parseDamage(v);
+            d.dmgEdited = true;
+            _smkSyncStatus();
+        }
+        function _smkPickChar(i) {
+            const d = _smk.draft;
+            if (!d || _smk.busy) return;
+            const gen = _smk.gen;
+            const cur = d.chars[i] ? (fuzzyResolveCharacter(d.chars[i]) || d.chars[i]) : '';
+            openIconPicker(cur, (name) => {
+                if (gen !== _smk.gen || _smk.draft !== d || _smk.busy) return;   // 選んでいる間に閉じた・別の下書きになった・保存が始まった
+                d.chars[i] = String(name || '');
+                _smkRender();
+            }, `📚 ${i + 1} 人目を選ぶ`, { attr: d.attr || null });
+        }
+        function _smkPickFiles(mode) {
+            if (_smk.busy || _smk.phase === 'reading' || !_smk.now && !_smk.draft) return;
+            _smk.fileMode = mode === 'add' ? 'add' : 'new';
+            const input = document.getElementById('smkFileInput');
+            if (input) { input.value = ''; input.click(); }
+        }
+        // 📷 選んだ (または PC で落とした・貼り付けた) スクショを読む。足す (add) なら前の読み取りと突き合わせる (足りない 1 枚だけ足す・§2-2 ②)
+        async function handleSmkFiles(event) {
+            const files = Array.from(event?.target?.files || []).filter(f => !f.type || /^image\//.test(f.type));
+            if (event?.target) event.target.value = '';
+            if (!files.length || _smk.busy || !_smkIsOpen() || !['pick', 'confirm', 'manual'].includes(_smk.phase)) return;
+            const sm = window.selfMockDomain;
+            const gen = _smk.gen;
+            const prevDraft = _smk.draft, prevPhase = _smk.phase;
+            const add = _smk.fileMode === 'add' && prevPhase === 'confirm' && !!prevDraft && prevDraft.source === 'ocr';
+            _smk.fileMode = 'new';
+            const nowBefore = add ? prevDraft.attr : _smk.now;
+            const prevResults = add ? _smk.results.slice() : [];
+            Object.assign(_smk, { phase: 'reading', err: '', msg: '' });
+            _smkRender();
+            try {
+                const got = await _ocrAttackResults(files);
+                if (gen !== _smk.gen || !_smkIsOpen()) return;   // 読んでいる間に閉じた / 開き直した
+                const results = [...prevResults, ...got];
+                const merged = ocrDomain.mergeOcrAttackResults(results);
+                const ptAttr = await detectPtAttrFromBossName(merged.bossName);
+                if (gen !== _smk.gen || !_smkIsOpen()) return;
+                const o = sm.readOutcome({ ...merged, ptAttr, nowAttr: nowBefore });
+                if (!o.readAny) throw new Error('ボス・ダメージ・キャラのどれも読み取れませんでした。結果画面と戦闘履歴の 2 枚か確かめて選び直すか、「✏️ 手で入力」で登録してください');
+                let chars = o.chars.map(c => c ? (fuzzyResolveCharacter(c) || c) : '');
+                if (add) {   // 足す前に「？」へ選んでいたキャラは、読み取りで埋まらなかった所へ戻す
+                    const picked = prevDraft.chars.filter(c => c && !chars.includes(c));
+                    chars = chars.map(c => c || picked.shift() || '');
+                }
+                const keepDmg = add && prevDraft.dmgEdited && prevDraft.damageB != null;   // 足す前に手で直したダメージは残す
+                const editSlot = (_smk.edit && _smk.edit.attr === o.attr) ? _smk.edit.slot : null;
+                _smk.results = results;
+                _smk.draft = { source: 'ocr', attr: o.attr, damageB: keepDmg ? prevDraft.damageB : o.damageB, dmgText: null, dmgOpen: false, dmgEdited: keepDmg,
+                    chars, files: results.length, need: o.need, bossName: o.bossName, bossNote: o.bossNote,
+                    movedFrom: (o.attrFrom === 'boss' && nowBefore && nowBefore !== o.attr) ? nowBefore : null,
+                    editSlot, slotChoice: add ? prevDraft.slotChoice : null };
+                if (o.attr) _smk.now = o.attr;
+                _smk.phase = 'confirm';
+            } catch (e) {
+                if (gen !== _smk.gen) return;
+                _smk.err = `読み取れませんでした: ${e?.message || e}`;
+                _smk.draft = prevDraft; _smk.phase = prevDraft ? prevPhase : 'pick';
+            } finally {
+                if (gen === _smk.gen && _smkIsOpen()) _smkRender();
+            }
+        }
+        function _smkManual() {
+            if (_smk.busy || !_smk.now) return;
+            const a = _smk.now;
+            const ed = (_smk.edit && _smk.edit.attr === a) ? (_smk.teams[a] || []).find(t => t.slot === _smk.edit.slot) || null : null;
+            _smk.draft = { source: 'manual', attr: a, damageB: ed ? ed.dmgB : null, dmgText: ed ? ed.dmgB.toFixed(2) : '', dmgEdited: false,
+                chars: Array.from({ length: 5 }, (_, i) => (ed && ed.team[i]) || ''), files: 0, need: null, editSlot: ed ? ed.slot : null, slotChoice: null };
+            Object.assign(_smk, { results: [], phase: 'manual', err: '', msg: '' });
+            _smkRender();
+            if (_smkFine()) document.getElementById('smkDmgInput')?.focus();   // PC だけ (スマホはキーボードが勝手に開いて候補が隠れる)
+            _smkEnsurePresets();
+        }
+        // ✏️ 手で入力の候補の材料: 📚 人気編成と同じ (今回の模擬 + 過去の凸) と 前のレイド (前回のあなた)。開くたびに 1 回読み直す
+        async function _smkEnsurePresets() {
+            if (_smk.presetsLoaded || _smk.presetsLoading === _smk.gen) return;   // 読み込みはシートを開くたびに 1 回 (前に開いたときの読み込みは待たない)
+            const gen = _smk.gen;
+            _smk.presetsLoading = gen;
+            try {
+                await Promise.allSettled([_loadTeamSubs(true), (async () => {
+                    const list = typeof window.supabaseLoadGrowthSeasons === 'function' ? await window.supabaseLoadGrowthSeasons(8) : [];
+                    const prev = (list || []).find(s => s && !s.is_test && !s.is_active && Number(s.id) !== Number(_smk.seasonId)) || null;
+                    if (gen === _smk.gen) _smk.prev = prev ? { id: Number(prev.id), monthKey: String(prev.month_key || '') } : null;
+                })()]);
+            } finally { if (_smk.presetsLoading === gen) _smk.presetsLoading = null; }
+            if (gen !== _smk.gen) return;
+            _smk.presetsLoaded = true;
+            const el = document.getElementById('smkPresets');   // 候補の箱だけ描き直す (ダメージを打っている欄の焦点を飛ばさない)
+            if (el && _smk.phase === 'manual') el.outerHTML = _smkPresetsHtml();
+        }
+        function _smkPresetList(a) {
+            const sm = window.selfMockDomain, d = _smk.draft;
+            const resolveHist = (c) => { const r = resolveNikkeChar(String(c)); return r?.canonical || null; };
+            const hist = Array.isArray(_teamHistCache) ? _teamHistCache : [];
+            const last = _smk.prev ? hist.filter(r => r && Number(r.player_id) === Number(_smk.playerId) && Number(r.season_id) === _smk.prev.id && r.attribute === a)
+                .map(r => (Array.isArray(r.characters) ? r.characters : []).map(resolveHist)) : [];
+            const others = [], blockers = [];
+            for (const [k, list] of Object.entries(_smk.teams)) for (const t of list) {
+                if (!t.team.length || (k === a && d && d.editSlot != null && t.slot === d.editSlot)) continue;   // 直している編成は被りの相手にしない
+                (k === a ? blockers : others).push(t.team);
+            }
+            return sm.presets({ popular: _teamGroupsFor(a).list || [], lastRaid: last, others, blockers });
+        }
+        function _smkPresetsHtml() {
+            const d = _smk.draft, esc = escapeHtml, dis = _smk.busy ? ' disabled' : '';
+            if (!d || !d.attr) return '<div id="smkPresets"></div>';
+            if (!_smk.presetsLoaded) return '<div id="smkPresets"><p class="smk-note">候補の編成を読み込み中…</p></div>';
+            const list = _smkPresetList(d.attr);
+            _smk.presetCache = list;
+            if (!list.length) return '<div id="smkPresets"></div>';
+            return `<div id="smkPresets"><div class="smk-h" style="font-size:12px;margin-top:10px;">編成 5 人 — 1 タップで入れる</div>`
+                + list.map((p, i) => `<div class="smk-pre"><span class="smk-pre-team">${renderTeamSnippet(p.team, { size: 22 })}</span><div class="lb"><b>${p.mine ? '前回のあなた' : 'よく使われる編成'}</b>${p.mine ? (_smk.prev ? `${esc(_smk.prev.monthKey)} の凸` : '前のレイドの凸') : `ユニオン ${p.count} 人`}${p.dup ? `<br><span class="w">⚠ 別の属性と同じキャラ: ${esc(_smkFew(p.dupWith))}</span>` : ''}</div><button type="button" class="smk-sub" onclick="_smkUsePreset(${i})"${dis}>これにする</button></div>`).join('')
+                + '</div>';
+        }
+        function _smkUsePreset(i) {
+            const d = _smk.draft, p = _smk.presetCache[Number(i)];
+            if (!d || !p || _smk.busy) return;
+            d.chars = Array.from({ length: 5 }, (_, k) => p.team[k] || '');
+            d.slotChoice = null;
+            // 打っている途中のダメージの欄は残して、それ以外を描き直す
+            _smkRender();
+        }
+        // 保存 (andNext = 「保存して次へ」/ false = 「保存して閉じる」)。押した時点の登録を読み直して保存先を決め直す (別の端末 = 運営 が同じ属性に登録した・直したかもしれない)
+        async function _smkSave(andNext) {
+            const d = _smk.draft, sm = window.selfMockDomain;
+            if (!d || _smk.busy || !(_smk.phase === 'confirm' || _smk.phase === 'manual')) return;
+            const chk = sm.saveCheck(d);
+            const plan0 = d.attr ? sm.slotPlan({ existing: _smk.teams[d.attr] || [], chars: d.chars, editSlot: d.editSlot }) : null;
+            if (!chk.ok || sm.slotOf(plan0, d.slotChoice) == null) { _smkSyncStatus(); return; }
+            const gen = _smk.gen, pid = _smk.playerId;
+            // 打ち間違いの確認 (手で入れた・直したダメージだけ・1 回だけ聞く・止めない)。★ アプリの確認はページを止めない — 答えのあとに照合し直す
+            if (d.dmgEdited) {
+                const s = sm.sanity({ damageB: d.damageB, refB: sm.refOf({ teams: _smk.teams, except: d.editSlot != null ? { attr: d.attr, slot: d.editSlot } : null }) });
+                if (s && d.sanityOk !== d.damageB) {
+                    const ok = await padConfirm(`${d.damageB.toFixed(2)}B で合っていますか?\n\nあなたのほかの模擬 (真ん中 ${s.refB.toFixed(1)}B) と大きく違います。TOTAL DAMAGE の数字が「25,865,531,810」なら 25.87 です。`, { title: '📸 ダメージの確認', ok: '合っている・保存する', cancel: '直す' });
+                    if (gen !== _smk.gen || _smk.draft !== d || _smk.busy) return;
+                    if (!ok) { document.getElementById('smkDmgInput')?.focus(); return; }
+                    d.sanityOk = d.damageB;
+                }
+            }
+            _smk.busy = true; _smk.err = ''; _smk.msg = '';
+            _smkRender();
+            let saved = false, closeAfter = false;
+            const pt = _smkPt(d.attr);
+            try {
+                const r = await window.supabaseLoadPlayerDamagesChecked(pid);
+                if (!r || !r.ok) throw new Error('いまの登録を読めませんでした — もう一度押してください (保存していません)');
+                _smkSetRows(r.rows);
+                const plan = sm.slotPlan({ existing: _smk.teams[d.attr] || [], chars: d.chars, editSlot: d.editSlot });
+                const gone = plan.mode === 'edit' && !(_smk.teams[d.attr] || []).some(t => t.slot === plan.slot);
+                const slot = sm.slotOf(plan, d.slotChoice);
+                if (gone || slot == null || JSON.stringify(plan) !== JSON.stringify(plan0)) {
+                    d.slotChoice = null;
+                    if (gone) { d.editSlot = null; _smk.edit = null; }
+                    throw new Error(`${pt} の登録が、開いたあとに変わりました (運営が登録・直した など)。確かめて、もう一度押してください (保存していません)`);
+                }
+                const res = await _saveMockFor(pid, d.attr, { damageB: d.damageB, slot, characters: d.chars, logNote: d.source === 'manual' ? '本人が手で入力' : null });
+                saved = true;
+                const r2 = await window.supabaseLoadPlayerDamagesChecked(pid).catch(() => null);
+                if (r2 && r2.ok) _smkSetRows(r2.rows);
+                const msg = `✅ ${pt} を ${d.damageB.toFixed(2)}B で登録しました${res?.redirected ? ' (同じ編成の登録を更新)' : ''}`;
+                _smk.skipped.delete(d.attr);
+                Object.assign(_smk, { draft: null, results: [], edit: null, addMode: false });
+                _smkAfterChange();
+                if (gen !== _smk.gen) return;
+                if (andNext) { _smk.now = sm.nextAttr({ order: _smk.order, teams: _smk.teams, skipped: _smk.skipped }); _smk.phase = 'pick'; _smk.msg = msg; }
+                else { closeAfter = true; showNotification(msg); }
+            } catch (e) {
+                if (gen === _smk.gen) _smk.err = saved ? `保存はできましたが、画面を取り直せませんでした: ${e?.message || e}` : (/保存していません/.test(String(e?.message)) ? String(e.message) : `❌ 保存できませんでした: ${e?.message || e}`);
+            } finally {
+                _smk.busy = false;
+                if (closeAfter && gen === _smk.gen) { ++_smk.gen; document.getElementById('mySelfMockModal').classList.remove('open'); }
+                else if (gen === _smk.gen && _smkIsOpen()) _smkRender();
+            }
+        }
+        // 🗑 この模擬を消す (📘 の「直す」の中)。消す本体は運営の入口と同じ _deleteMockFor (本人のぶんだけ・確認・答えのあとに読み直し・活動ログ)
+        async function _smkDelete() {
+            const ed = _smk.edit;
+            if (!ed || _smk.busy) return;
+            const t = (_smk.teams[ed.attr] || []).find(x => x.slot === ed.slot);
+            if (!t) return;
+            const gen = _smk.gen;
+            _smk.busy = true; _smk.err = ''; _smk.msg = '';
+            _smkRender();
+            let r = null;
+            try { r = await _deleteMockFor(_smk.playerId, ed.attr, ed.slot, { name: _smk.name, damageB: t.dmgB, team: t.team }); }
+            catch (e) { r = null; if (gen === _smk.gen) _smk.err = `消せませんでした: ${e?.message || e}`; }
+            finally { _smk.busy = false; }
+            if (gen !== _smk.gen) return;
+            if (r && (r.deleted || r.gone || r.changed)) {   // 消した・もう無い・中身が変わっていた → この「直す」は古い。読み直して属性の画面へ
+                const res = await window.supabaseLoadPlayerDamagesChecked(_smk.playerId).catch(() => null);
+                if (gen !== _smk.gen) return;
+                if (res && res.ok) _smkSetRows(res.rows);
+                Object.assign(_smk, { edit: null, phase: 'pick', now: ed.attr });
+                if (r.deleted) _smk.msg = `🗑 ${_smkPt(ed.attr)} の編成を消しました`;
+            }
+            if (_smkIsOpen()) _smkRender();
+        }
+        // 自分の模擬が変わった: ホームの 📘 とヒーロー・📅 レイド予定表 の みんなの模擬・運営の盤面 (この端末で開いていれば次に読み直す)
+        function _smkAfterChange() {
+            const me = getCurrentIdentity();
+            if (me?.id) {
+                Promise.resolve().then(() => renderMyMocksReadonly(me)).catch(() => {});
+                Promise.resolve().then(() => renderMyNextAction(me)).catch(() => {});
+            }
+            if (typeof _invalidateTabRenderCache === 'function') _invalidateTabRenderCache('raid');
+            if (typeof opsStore !== 'undefined' && opsStore && typeof opsStore.invalidate === 'function') opsStore.invalidate();
         }
 
         // ========== ホーム: 得意属性 ==========
@@ -11065,6 +11671,10 @@
         // 複数画像を attack_result でOCRし、各画像の結果を「first non-null」でマージ。
         // characters は length===5 の画像があればそれを優先、無ければ全画像の和集合を最大5要素で。
         async function _ocrAttackMultiAndMerge(files) {
+            return ocrDomain.mergeOcrAttackResults(await _ocrAttackResults(files));
+        }
+        // 1 枚ずつの読み取り結果 (まとめる前)。📸 自分の模擬を登録する は「足りない 1 枚を足す」ために、前の読み取りと合わせてからまとめる (_smk.results)
+        async function _ocrAttackResults(files) {
             // マスタの canonical_name 一覧を known_characters として AI に渡す。
             // → 名前が画面で見切れていてもアイコン画像と照合してマスタに揃った正式名を返してくれる。
             // I/O (画像変換・AI呼び出し) だけここに残し、結果の統合則は ocrDomain 側 (テスト済み)
@@ -11081,7 +11691,7 @@
                     const res = await window.callAiVision(dataUrl, 'attack_result', { known_characters: knownCharacters });
                     if (res?.result) results.push(res.result);
                 }
-                return ocrDomain.mergeOcrAttackResults(results);
+                return results;
             } finally {
                 if (typeof _aiSpinHide === 'function') _aiSpinHide();
             }
@@ -21144,6 +21754,7 @@
             ['opsSecMockIntake', 'opsMockIntakeInput', (ev) => handleOpsMockIntakeUpload(ev)],      // 📸 運営の模擬取り込み (③-e・カードそのものが受け口)
             ['opsSecAttackCheck', 'opsResultInput', (ev) => handleOpsResultUpload(ev)],             // 📥 結果の取り込み (段階 4・カードそのものが受け口)
             ['opsBossHpModal', 'opsBossHpOcrInput', (ev) => handleOpsBossHpOcrUpload(ev)],         // 🎯 ボス HP の照合 (🗣 9e・BlaBlaLINK のボス一覧)
+            ['mySelfMockModal', 'smkFileInput', (ev) => { _smk.fileMode = (_smk.phase === 'confirm' && _smk.draft?.need) ? 'add' : 'new'; handleSmkFiles(ev); }],   // 📸 自分の模擬を登録する (メンバー・2026-12-06。足りない 1 枚の案内が出ていれば足す)
         ];
         const _dropHasFiles = (ev) => Array.from(ev.dataTransfer?.types || []).includes('Files');
         function _enableFileDrop(modalId, inputId, handler) {

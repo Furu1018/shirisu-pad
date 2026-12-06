@@ -22,6 +22,7 @@ import '../js/domain/publishedPlans.js';   // globalThis.publishedPlansDomain (�
 import '../js/domain/raidBlocks.js';      // globalThis.raidBlocksDomain (🧱 レイド日のブロック — ブロック制 2026-10-17)
 import '../js/domain/mockIntake.js';      // globalThis.mockIntakeDomain (📸 運営の模擬取り込み — ブロック制 ③-e 2026-10-18)
 import '../js/domain/charUsage.js';       // globalThis.charUsageDomain (📚 キャラを選ぶ画面の並び — 2026-12-05)
+import '../js/domain/selfMock.js';        // globalThis.selfMockDomain (📸 自分の模擬を登録する — メンバー自身・2026-12-06)
 import '../js/domain/attackCheck.js';     // globalThis.attackCheckDomain (✅ 凸報告の確認 — ブロック制 ③-f 2026-10-18)
 import '../js/domain/resultIntake.js';    // globalThis.resultIntakeDomain (📥 結果の取り込み — ブロック制 段階 4 2026-10-23)
 import '../js/domain/clientGate.js';      // globalThis.clientGateDomain (互換ゲート — L2 ⑦)
@@ -2791,8 +2792,8 @@ test('★ 段階 2 の物差し (シート 1 回目 = メンバーも開くシ�
         ['.ps-close', 'min-height', '40px'], ['.ps-close', 'font-size', '14px']]) assert.equal(last(sel, prop), want, sel + ' の ' + prop + ' が物差しから外れた');
     assert.match(css, /border-radius: 22px 22px 0 0 !important;/, 'ホームのボトムシートの角丸が 22px でない');
     assert.ok(!/border-radius: 24px 24px 0 0/.test(css), 'ホームのボトムシートに 24px が残っている');
-    // ④ 「閉じる」は 16 枚とも class ps-close (高さ 40px・14px)。1 枚だけ元の小さい形 (31px) に戻すと落ちる (2 回目の見張りは下の test)
-    assert.equal((html.match(/<button class="ps-close" onclick="close[A-Za-z]*\((?:false)?\)">閉じる<\/button>/g) || []).length, 16, '「閉じる」の数が 16 でない (ps-close を外した・足した)');
+    // ④ 「閉じる」は 17 枚とも class ps-close (高さ 40px・14px)。1 枚だけ元の小さい形 (31px) に戻すと落ちる (2 回目の見張りは下の test)。2026-12-06 に 📸 自分の模擬を登録する (#mySelfMockModal) で 17 枚
+    assert.equal((html.match(/<button class="ps-close" onclick="close[A-Za-z]*\((?:false)?\)">閉じる<\/button>/g) || []).length, 17, '「閉じる」の数が 17 でない (ps-close を外した・足した)');
     assert.equal((html.match(/<button onclick="close[A-Za-z]*\([^)]*\)" style="padding:6px 12px;[^"]*">閉じる<\/button>/g) || []).length, 0, '小さい「閉じる」(31px) が残っている');
 });
 
@@ -5224,7 +5225,7 @@ console.log('\nmemberStatusDomain:');
         assert.equal(dom.nudgeMessage(rows.find(r => r.id === 1), 'pre'), null, '通知未購読には文面を作らない');
         const m = dom.nudgeMessage({ ...rows.find(r => r.id === 1), push: true }, 'pre');
         assert.match(m.body, /模擬 \(キャラ被りなしで3属性必要・あと2属性: 水冷・電撃・鉄甲・風圧\)/);
-        assert.match(m.body, /Discord にスクショを貼ってください/, '模擬の催促が模擬タブを前提にしている');
+        assert.match(m.body, /「📸 スクショから登録する」から \(難しければ Discord にスクショを貼れば運営が登録します\)/, '模擬の催促が本人の登録 (2026-12-06) と Discord の逃げ道を案内していない / 模擬タブを前提にしている');
         assert.match(m.body, /シンクロレベル/);
         const d = dom.nudgeMessage({ ...rows.find(r => r.id === 1), push: true, reasons: [{ key: 'attacks' }], atkCount: 1 }, 'day');
         assert.match(d.title, /凸の結果/); assert.match(d.body, /残り2件/);
@@ -9554,9 +9555,12 @@ console.log('\ngrowthDomain:');
         // ボタンは足りないときだけ (そろっている人には出さない — 2026-10-29 ボタンの監査)
         assert.ok(/const me = self \? getCurrentIdentity\(\) : null;\s*\n\s*if \(me\?\.id\) \{\s*\n\s*_mockIntake\.picked = Number\(me\.id\);/.test(html), 'ヒーローから開いたとき「誰の模擬か」を自分にしていない');
         assert.ok(!/heroBtn\("switchTab\('mock'\)"/.test(hero) && !/softBtn\("switchTab\('mock'\)"/.test(hero), '模擬タブへの直の導線が残っている');
-        assert.ok(/const mockCta = \(\) => lite \? '' : heroBtn\('_gotoOpsMockIntake\(true\)', '📸 自分の模擬を登録する \(👥 メンバー › 模擬の取り込み\)'\);/.test(hero), 'ヒーローの模擬のボタンがメンバーに出る / 運営の行き先が 📸 でない');
+        // 2026-12-06 (ふるり 第47回): メンバーは自分でスクショから登録する (📸 自分の模擬を登録する のシート)。運営は 📸 模擬の取り込み を「自分」で
+        assert.ok(/const mockCta = \(\) => lite\s*\n\s*\? heroBtn\('openMySelfMock\(\)', squads\.length \? '📸 続きを登録する' : '📸 スクショから登録する'\)/.test(hero)
+            && /: heroBtn\('_gotoOpsMockIntake\(true\)', '📸 自分の模擬を登録する \(👥 メンバー › 模擬の取り込み\)'\);/.test(hero), 'ヒーローの模擬のボタン: メンバー = 📸 自分の模擬を登録する のシート / 運営 = 📸 模擬の取り込み、になっていない');
+        assert.ok(/それも難しければ Discord へ \(運営が登録します\)/.test(hero), 'ヒーローに Discord の逃げ道 (決めたこと ⑤) が無い');
         assert.equal((hero.match(/cta = mockCta\(\);/g) || []).length, 3, 'mockCta を使う場所が 3 か所 (足りないとき: B1 / C0 / C1) でない');
-        assert.ok(/模擬戦のスクショを Discord に貼ってください。運営が PAD に登録すると/.test(hero) && /why \+= liteNote;/.test(hero), '隠しているときの文言が無い');
+        assert.ok(/模擬戦の<b>結果画面<\/b>と<b>戦闘履歴<\/b>のスクショ 2 枚を選ぶだけ/.test(hero) && /why \+= liteNote;/.test(hero) && /まだ無いのは \$\{missAttrs/.test(hero), 'メンバーの模擬の案内 (2 枚を選ぶだけ・まだ無い属性) が無い');
         // ✏️ シーズン編集の「従来の画面にする」スイッチは無い (DB の鍵 member_input と RPC の白リスト・練習の偽サーバの写しは残る — 読まない・書かない)
         assert.ok(!/memberInput|member_input/.test(html.replace(/\/\/[^\n]*/g, '')) && !/supabaseUpdateSeasonMemberInput/.test(client), '従来の画面のスイッチ (読み書き) が残っている');
         assert.ok(_grRd('supabase', '99_check_applied.sql').includes("'51_season_member_input_rpc'"), '99 に 51 の判定行が無い');
@@ -11308,7 +11312,7 @@ console.log('\ngrowthDomain:');
         assert.ok((helpBody.match(/<span class="help-pill">メンバー<\/span>/g) || []).length >= 5, 'メンバー向けの章が少ない');
         assert.ok((helpBody.match(/<span class="help-pill">運営<\/span>/g) || []).length >= 5, '運営向けの章が少ない');
         // 今の画面の言葉で書かれている (古い名前が残っていない)
-        for (const word of ['今期の確認', 'ユニオンレイド参加可能時間', '📌', '仮置き', '何凸するか', '📅 きょうの凸', '📘 登録された模擬', 'Discord に貼', '📥 結果の取り込み', '⏰ 結果がまだの凸',
+        for (const word of ['今期の確認', 'ユニオンレイド参加可能時間', '📌', '仮置き', '何凸するか', '📅 きょうの凸', '📘 あなたの模擬', '結果画面', '戦闘履歴', 'Discord に貼', '📥 結果の取り込み', '⏰ 結果がまだの凸',
             '締め凸検索', '✓ 凸の記録', '📅 レイド予定表', 'みんなの模擬', '凸プランを組む', '👑 マスター', '育成くらべ', '逆引き', 'GB比較', 'サイドバー', 'ライト / ダーク', '未取り込みの人だけ', '✅ 確認しました', '組み直し中', 'ボス 5 の弱点の模擬を 2 編成']) {
             assert.ok(helpBody.includes(word), 'ヘルプに「' + word + '」が無い');
         }
@@ -12166,7 +12170,7 @@ console.log('\ngrowthDomain:');
         assert.ok(/<p id="myDmgPreviewFor"/.test(html) && /forEl\.textContent = d\.forPlayer \? `👑 運営の取り込み: \$\{d\.forPlayer\.name\} さんの模擬として登録します` : '';/.test(html), '誰の模擬として登録するかが出ない');
         assert.ok(/function handleMyDmgPreviewRetry\(\) \{\s*\n\s*closeMyDmgPreviewModal\(\);\s*\n[^\n]*\n\s*const input = document\.getElementById\('opsMockIntakeInput'\);/.test(html), '再撮影が 📸 模擬の取り込み の入口を開き直さない');
         // 活動ログの代理の印 (本人の保存では付かない)
-        assert.ok(/actorName = null \} = \{\}\) \{/.test(client) && /\+ \(actorName \? ' \(運営が代理で登録\)' : ''\), \{ playerId, actorName: actorName \|\| null \}\);/.test(client), '活動ログに代理の印が無い');
+        assert.ok(/actorName = null \} = \{\}\) \{/.test(client) && /\+ \(actorName \? ' \(運営が代理で登録\)' : ''\) \+ \(logNote \? ` \(\$\{String\(logNote\)\.slice\(0, 40\)\}\)` : ''\), \{ playerId, actorName: actorName \|\| null \}\);/.test(client), '活動ログに代理の印 (と本人の手で入力の一言 logNote・2026-12-06) が無い');
         // 描画: ダッシュボードで呼ぶ / 運営OFF は何もしない / 世代ガード
         assert.ok(/renderOpsGrowth\(\);[^\n]*\n\s*renderOpsMockIntake\(\);/.test(html), 'ダッシュボードで描いていない');
         const render = html.match(/async function renderOpsMockIntake\(force = false\) \{[\s\S]*?\n        \}\n/)?.[0] || '';
@@ -12823,7 +12827,7 @@ console.log('\n運営チームの要望 2026-10-10:');
         assert.ok(/const files = Array\.from\(ev\.dataTransfer\.files \|\| \[\]\)\.filter\(f => \/\^image\\\/\/\.test\(f\.type\)\);/.test(fn), '画像以外を通している');
         assert.ok(/handler\(\{ target: \{ files, value: '' \} \}\);/.test(fn), 'ファイルを選んだときと違う形で渡している (読み取りの経路が増える)');
         assert.ok(/if \(!_dropHasFiles\(ev\)\) return;/.test(fn), '盤面のドラッグ (text\/plain) まで受け口にしている');
-        assert.ok(/const _FILE_DROPS = \[\s*\['opsSecMockIntake', 'opsMockIntakeInput', \(ev\) => handleOpsMockIntakeUpload\(ev\)\],\s*\['opsSecAttackCheck', 'opsResultInput', \(ev\) => handleOpsResultUpload\(ev\)\],\s*\['opsBossHpModal', 'opsBossHpOcrInput', \(ev\) => handleOpsBossHpOcrUpload\(ev\)\],\s*\];/.test(drops), '受け口の一覧が違う (運営の 3 つ: 📸 模擬の取り込み・📥 結果の取り込み・🎯 ボス HP。本人のシートは 2026-11-16 に撤去)');
+        assert.ok(/const _FILE_DROPS = \[\s*\['opsSecMockIntake', 'opsMockIntakeInput', \(ev\) => handleOpsMockIntakeUpload\(ev\)\],\s*\['opsSecAttackCheck', 'opsResultInput', \(ev\) => handleOpsResultUpload\(ev\)\],\s*\['opsBossHpModal', 'opsBossHpOcrInput', \(ev\) => handleOpsBossHpOcrUpload\(ev\)\],\s*\['mySelfMockModal', 'smkFileInput', \(ev\) => \{ _smk\.fileMode = \(_smk\.phase === 'confirm' && _smk\.draft\?\.need\) \? 'add' : 'new'; handleSmkFiles\(ev\); \}\],\s*\];/.test(drops), '受け口の一覧が違う (運営の 3 つ: 📸 模擬の取り込み・📥 結果の取り込み・🎯 ボス HP + 本人の 📸 自分の模擬を登録する (2026-12-06)。従来の本人のシートは 2026-11-16 に撤去)');
         for (const [modalId, inputId] of [['opsMockIntakeStatus', 'opsMockIntakeInput'], ['opsBossHpModal', 'opsBossHpOcrInput']]) {
             assert.ok(html.includes(`id="${modalId}"`) && html.includes(`id="${inputId}"`), `${modalId} / ${inputId} が画面に無い`);
         }
@@ -16309,6 +16313,130 @@ console.log('\n⏱ 再編成時間 (第46回の反省 ⑥・2026-11-02 ふるり
         // 2026-11-16: 段階 2 (物差し) のホーム。メンバーの言葉で (px・物差し・角丸 と言わない)
         { const n = notes.find(x => x.id === 2026111602); assert.ok(n, 'ホームの文字を読みやすくした、の項目が無い'); assert.match(n.title, /ホーム/); assert.ok(!n.lines.some(l => /px|物差し|角丸|font/.test(l)), '作る側の言葉で書いている'); }
         assert.ok(/const CLIENT_BUILD = 2026113001;/.test(html), '版を上げていない (2026-11-30 再編成時間をブロックの初めへ — 古い版は同じ分数をブロックの終わりと読む)');
+    });
+}
+
+// ---- 📸 自分の模擬を登録する (メンバー自身・2026-12-06 ふるり 第47回の依頼・決めたこと ①〜⑧) ----
+console.log('\n📸 自分の模擬を登録する (2026-12-06):');
+{
+    const sm = globalThis.selfMockDomain;
+    const html = _fs2b.readFileSync(new URL('../index.html', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+    const client = _fs2b.readFileSync(new URL('../js/supabase-client.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+    const T = (x) => x.split('');
+    test('selfMockDomain.teamsOf: ダメージの無い行・運営除外・枠 ①〜③ の外は数えない / 5 属性の鍵 / 枠の順', () => {
+        const t = sm.teamsOf([
+            { attribute: 'fire', slot: 2, damage_b: 20, characters: T('ABCDE') }, { attribute: 'fire', slot: 1, damage_b: 30, characters: ['F', '', null, 'G'] },
+            { attribute: 'water', slot: 1, damage_b: 0, characters: T('ABCDE') }, { attribute: 'iron', slot: 1, damage_b: 9, excluded_at: 'x' },
+            { attribute: 'wind', slot: 4, damage_b: 9 }, { attribute: 'WIND', slot: 3, damage_b: 9 }, null,
+        ], (r) => Number(r.damage_b) || 0);
+        assert.deepEqual(Object.keys(t).sort(), ['electric', 'fire', 'iron', 'water', 'wind']);
+        assert.deepEqual(t.fire.map(x => [x.slot, x.dmgB]), [[1, 30], [2, 20]], '枠の順でない');
+        assert.deepEqual(t.fire[0].team, ['F', 'G'], '空のキャラを落としていない');
+        assert.deepEqual(t.water, [], 'ダメージ 0 を登録に数えた'); assert.deepEqual(t.iron, [], '運営除外を数えた');
+        assert.deepEqual(t.wind.map(x => x.slot), [3], '枠 ④ を数えた / 大文字の属性を読めない');
+    });
+    test('selfMockDomain.progress / nextAttr: ボスの順・済み / 飛ばした / いま・except で保存中の属性を飛ばす・全部済めば null', () => {
+        const teams = { fire: [{ slot: 1, team: [], dmgB: 30 }, { slot: 2, team: [], dmgB: 35.5 }], water: [], electric: [], iron: [], wind: [] };
+        const order = ['wind', 'iron', 'fire', 'electric', 'water'];
+        const p = sm.progress({ order, teams, skipped: new Set(['iron']), now: 'wind' });
+        assert.deepEqual(p.map(x => [x.key, x.done, x.skip, x.now]), [['wind', false, false, true], ['iron', false, true, false], ['fire', true, false, false], ['electric', false, false, false], ['water', false, false, false]]);
+        assert.equal(p[2].bestB, 35.5); assert.equal(p[2].count, 2);
+        assert.equal(sm.nextAttr({ order, teams, skipped: ['iron'] }), 'wind');
+        assert.equal(sm.nextAttr({ order, teams, skipped: ['iron'], except: 'wind' }), 'electric', 'except (保存中の属性) を飛ばさない');
+        assert.equal(sm.nextAttr({ order, teams, skipped: ['wind', 'iron', 'electric', 'water'] }), null);
+        assert.deepEqual(sm.progress({ teams }).map(x => x.key), sm.ATTR_KEYS, '順が無いときは既定の並び');
+    });
+    test('selfMockDomain.readOutcome: ボス名の属性 → 読めなければ いま / 足りない 1 枚 (history / result / both) / 読めなかったキャラは「？」(空) / 言い分け unknown・unread', () => {
+        const a = sm.readOutcome({ bossName: 'X', totalDamage: 25865531810, characters: T('ABCDE'), ptAttr: 'wind', nowAttr: 'fire' });
+        assert.equal(a.attr, 'wind'); assert.equal(a.attrFrom, 'boss'); assert.equal(a.bossNote, null); assert.equal(a.need, null); assert.ok(Math.abs(a.damageB - 25.86553181) < 1e-9); assert.equal(a.missing, 0);
+        const b = sm.readOutcome({ bossName: 'X', totalDamage: 2e10, characters: null, ptAttr: null, nowAttr: 'fire' });
+        assert.equal(b.attr, 'fire'); assert.equal(b.attrFrom, 'now'); assert.equal(b.bossNote, 'unknown'); assert.equal(b.need, 'history'); assert.deepEqual(b.chars, ['', '', '', '', '']);
+        const c = sm.readOutcome({ bossName: null, totalDamage: null, characters: ['A', 'B', ' '], nowAttr: null });
+        assert.equal(c.attr, null); assert.equal(c.bossNote, 'unread'); assert.equal(c.need, 'result'); assert.deepEqual(c.chars, ['A', 'B', '', '', '']); assert.equal(c.missing, 3); assert.equal(c.readAny, true);
+        const d = sm.readOutcome({});
+        assert.equal(d.need, 'both'); assert.equal(d.readAny, false);
+        assert.equal(sm.readOutcome({ totalDamage: -5, characters: T('ABCDEFG') }).damageB, null, '負のダメージを読んだ');
+        assert.equal(sm.readOutcome({ characters: T('ABCDEFG') }).chars.length, 5, '6 人目以降を入れた');
+    });
+    test('selfMockDomain.saveCheck: 属性 → ダメージ → 5 人 (欠けなし) → 同じキャラ 2 回でない、の順で止める', () => {
+        assert.deepEqual(sm.saveCheck({ attr: 'x', damageB: 1, chars: T('ABCDE') }), { ok: false, why: 'attr' });
+        assert.deepEqual(sm.saveCheck({ attr: 'fire', damageB: 0, chars: T('ABCDE') }), { ok: false, why: 'damage' });
+        assert.deepEqual(sm.saveCheck({ attr: 'fire', damageB: 1, chars: ['A', 'B', '', 'D', ' '] }), { ok: false, why: 'chars', missing: 2 });
+        assert.deepEqual(sm.saveCheck({ attr: 'fire', damageB: 1, chars: ['A', 'B', 'C', 'D', 'A'] }), { ok: false, why: 'dup', dup: 'A' });
+        assert.deepEqual(sm.saveCheck({ attr: 'fire', damageB: 1, chars: T('ABCDE') }), { ok: true });
+    });
+    test('selfMockDomain.slotPlan / slotOf: 直す = その枠 / 同じ編成 = その枠 / 登録なし = ① / ほかの編成 = 聞く (置き換える・足す・3 つ埋まれば足せない) / 答えが選択肢に無ければ null', () => {
+        const ex = [{ slot: 1, team: T('ABCDE'), dmgB: 30 }, { slot: 3, team: T('FGHIJ'), dmgB: 20 }];
+        assert.deepEqual(sm.slotPlan({ existing: ex, chars: T('KLMNO'), editSlot: 3 }), { mode: 'edit', slot: 3 });
+        assert.deepEqual(sm.slotPlan({ existing: ex, chars: ['E', 'D', 'C', 'B', 'A'] }), { mode: 'same', slot: 1, dmgB: 30 });
+        assert.deepEqual(sm.slotPlan({ existing: ex, chars: ['A', 'B', 'C', '', ''] }).mode, 'same', '3 人読めていれば同じ編成とみなす (mockIntake.defaultSlot と同じ)');
+        assert.equal(sm.slotPlan({ existing: ex, chars: ['A', 'B', '', '', ''] }).mode, 'ask', '2 人しか読めないのに同じとみなした');
+        assert.deepEqual(sm.slotPlan({ existing: [], chars: T('ABCDE') }), { mode: 'new', slot: 1 });
+        const ask = sm.slotPlan({ existing: ex, chars: T('KLMNO') });
+        assert.equal(ask.mode, 'ask'); assert.deepEqual(ask.replace.map(e => [e.slot, e.nth]), [[1, 1], [3, 2]]); assert.equal(ask.add, 2, '空いている枠 (②) に足せない');
+        assert.equal(sm.slotOf(ask, null), null); assert.equal(sm.slotOf(ask, 3), 3); assert.equal(sm.slotOf(ask, 2), 2); assert.equal(sm.slotOf(ask, 4), null);
+        const full = sm.slotPlan({ existing: [...ex, { slot: 2, team: T('PQRST'), dmgB: 1 }], chars: T('KLMNO') });
+        assert.equal(full.add, null, '3 つ埋まっているのに足せる');
+        assert.equal(sm.slotOf(full, 2), 2, '置き換えは選べる');
+        assert.equal(sm.slotOf({ mode: 'new', slot: 1 }, 99), 1); assert.equal(sm.slotOf(null, 1), null);
+    });
+    test('selfMockDomain.parseDamage / refOf / sanity: B でも桁でも・全角とカンマと末尾の B / 物差しはほかの模擬の真ん中 (直している枠を除く) / 2 倍以上・半分以下で 1 回聞く', () => {
+        assert.equal(sm.parseDamage('25.87'), 25.87); assert.ok(Math.abs(sm.parseDamage('25,865,531,810') - 25.86553181) < 1e-9);
+        assert.equal(sm.parseDamage('２５．８７Ｂ'), 25.87); assert.equal(sm.parseDamage(' 31 b'), 31);
+        for (const bad of ['', 'abc', '1.2.3', '-5', '0', null]) assert.equal(sm.parseDamage(bad), null, '読めない値を読んだ: ' + bad);
+        const teams = { fire: [{ slot: 1, dmgB: 10 }, { slot: 2, dmgB: 40 }], water: [{ slot: 1, dmgB: 30 }], electric: [], iron: [], wind: [] };
+        assert.equal(sm.refOf({ teams }), 30); assert.equal(sm.refOf({ teams, except: { attr: 'fire', slot: 2 } }), 20);
+        assert.equal(sm.refOf({ teams: { fire: [] } }), null);
+        assert.deepEqual(sm.sanity({ damageB: 60, refB: 30 }), { refB: 30, ratio: 2 }); assert.ok(sm.sanity({ damageB: 15, refB: 30 }));
+        assert.equal(sm.sanity({ damageB: 59, refB: 30 }), null); assert.equal(sm.sanity({ damageB: 16, refB: 30 }), null); assert.equal(sm.sanity({ damageB: 60, refB: null }), null);
+    });
+    test('selfMockDomain.presets / crossDups: 前回のあなた 1 つ + よく使われる編成で 3 つまで・同じ属性のほかの枠と被る候補は出さない・別の属性と被る候補は印 / 別の属性どうしの同じキャラ (同じ属性の 2 編成目は数えない)', () => {
+        const popular = [{ team: T('ABCDE'), count: 5, mockCount: 3, histCount: 2 }, { team: T('FGHIJ'), count: 4, mockCount: 2, histCount: 2 }, { team: T('KLMNO'), count: 3, mockCount: 1, histCount: 2 }, { team: T('PQRST'), count: 2, mockCount: 1, histCount: 1 }];
+        const p = sm.presets({ popular, lastRaid: [T('UVWXY'), ['U', null, 'W', 'X', 'Y']], others: [T('AZZZZ')], blockers: [T('FZZZZ')] });
+        assert.equal(p.length, 3);
+        assert.ok(p[0].mine && p[0].team.join('') === 'UVWXY', '前回のあなたが先頭に無い / 解決できない凸を使った');
+        assert.ok(!p.some(x => x.team.includes('F')), '同じ属性のほかの枠と被る候補を出した');
+        const a = p.find(x => x.team.join('') === 'ABCDE');
+        assert.ok(a && a.dup && a.dupWith.includes('A'), '別の属性と被る印が無い');
+        assert.deepEqual(sm.presets({ popular: [], lastRaid: [] }), []);
+        const d = sm.crossDups({ teams: { fire: [{ team: T('ABCDE') }, { team: T('AFGHI') }], water: [{ team: T('AKLMN') }], wind: [{ team: T('OPQRB') }] }, order: ['wind', 'fire', 'water'] });
+        assert.deepEqual(d, [{ a: 'wind', b: 'fire', chars: ['B'] }, { a: 'fire', b: 'water', chars: ['A'] }], '組の順・同じ属性の中を数えない、が違う');
+    });
+    test('★ 配線: 入口・シート・保存と削除の経路・受け口・撮り方の写真・活動ログの一言・更新履歴', () => {
+        assert.ok(html.includes('<script defer src="./js/domain/selfMock.js"></script>'), 'selfMock.js を読んでいない');
+        assert.ok(/<div class="player-select-modal" id="mySelfMockModal">[\s\S]*?<button class="ps-close" onclick="closeMySelfMock\(\)">閉じる<\/button>[\s\S]*?<div id="smkBody"><\/div>\s*<input type="file" id="smkFileInput" accept="image\/\*" multiple style="display:none;" onchange="handleSmkFiles\(event\)">/.test(html), 'シート (閉じる・本文・写真の選択 = 2 枚を一緒に) が無い');
+        // 読み取りは 1 枚ずつの結果を返す口 (_ocrAttackResults) と、まとめる口 (_ocrAttackMultiAndMerge = 今までの呼び出し口) に分けた
+        assert.ok(/async function _ocrAttackMultiAndMerge\(files\) \{\s*\n\s*return ocrDomain\.mergeOcrAttackResults\(await _ocrAttackResults\(files\)\);\s*\n\s*\}/.test(html), '_ocrAttackMultiAndMerge が 1 枚ずつの読み取りをまとめるだけ、になっていない');
+        const files = html.match(/async function handleSmkFiles\(event\) \{[\s\S]*?\n        \}\n/)?.[0] || '';
+        assert.ok(/const got = await _ocrAttackResults\(files\);/.test(files) && /const results = \[\.\.\.prevResults, \.\.\.got\];/.test(files) && /ocrDomain\.mergeOcrAttackResults\(results\)/.test(files), '足りない 1 枚を足すとき、前の読み取りと合わせていない (または全部読み直している)');
+        assert.ok(/if \(gen !== _smk\.gen \|\| !_smkIsOpen\(\)\) return;/.test(files), '閉じた・開き直したあとの読み取りを捨てていない');
+        // 保存は _saveMockFor (運営の 📸 と同じ)・手で入力は活動ログに「本人が手で入力」・保存のあと写真選びを自動で開かない
+        const save = html.match(/async function _smkSave\(andNext\) \{[\s\S]*?\n        \}\n/)?.[0] || '';
+        assert.ok(/await _saveMockFor\(pid, d\.attr, \{ damageB: d\.damageB, slot, characters: d\.chars, logNote: d\.source === 'manual' \? '本人が手で入力' : null \}\);/.test(save), '保存が _saveMockFor (本人・枠・手で入力の一言) でない');
+        assert.ok(!/\.click\(\)/.test(save), '保存のあとに写真選びを自動で開いている (iPhone は押した扱いが切れて開けない)');
+        assert.ok(/const r = await window\.supabaseLoadPlayerDamagesChecked\(pid\);/.test(save) && /JSON\.stringify\(plan\) !== JSON\.stringify\(plan0\)/.test(save), '押した時点の登録を読み直して保存先を決め直していない');
+        assert.ok(/if \(gen !== _smk\.gen \|\| _smk\.draft !== d \|\| _smk\.busy\) return;/.test(save), '打ち間違いの確認の答えのあとに照合し直していない (アプリの確認はページを止めない)');
+        assert.ok(/async function _saveMockFor\(playerId, attr, \{ damageB, slot = 1, characters = null, actorName = null, logNote = null \} = \{\}\) \{/.test(html) && /actorName, logNote,\s*\n\s*\}\);/.test(html), '_saveMockFor が logNote を渡していない');
+        assert.ok(/window\.supabaseSaveMockSubmission = async function \(playerId, attribute, \{ damageB, level = null, slot = 1, characters = null, entries = null, actorName = null, logNote = null \} = \{\}\) \{/.test(client), '保存の口が logNote を受けない');
+        // 削除は _deleteMockFor (本人のぶんだけ・運営モードでなくても)
+        const del = html.match(/async function _deleteMockFor\(playerId, attr, slot, shown = \{\}\) \{[\s\S]*?\n        \}\n/)?.[0] || '';
+        assert.ok(/const self = !_opsMode && !!me\?\.id && String\(me\.id\) === String\(pid\);/.test(del) && /if \(!\(_opsMode \|\| self\) \|\|/.test(del), '本人のぶんだけ、の守りが無い (メンバーが他人の模擬を消せる / 本人が消せない)');
+        assert.ok(/\$\{self \? '本人が削除' : '運営が削除'\}/.test(del), '活動ログに「本人が削除」が無い');
+        assert.ok(/r = await _deleteMockFor\(_smk\.playerId, ed\.attr, ed\.slot, \{ name: _smk\.name, damageB: t\.dmgB, team: t\.team \}\);/.test(html), '「直す」の 🗑 が _deleteMockFor を通っていない');
+        // 📘 あなたの模擬 の「直す」「＋」
+        assert.ok(html.includes('letter-spacing:0.2px;">📘 あなたの模擬</div>'), 'カードの名前が 📘 あなたの模擬 でない');
+        const rm = html.match(/\n        async function renderMyMocksReadonly\(identity\) \{[\s\S]*?\n        \}\n/)?.[0] || '';
+        assert.ok(/openMySelfMock\('\$\{r\.key\}', \$\{Number\(t\.slot\) \|\| 1\}\)/.test(rm) && /openMySelfMock\('\$\{r\.key\}'\)/.test(rm) && /openMySelfMock\('\$\{r\.key\}', 'add'\)/.test(rm), '📘 の「直す」「＋ スクショから」「＋ 2 編成目」が無い');
+        // PC: 落とす・貼り付ける
+        assert.ok(/\['mySelfMockModal', 'smkFileInput',/.test(html), 'シートが受け口になっていない');
+        // 撮り方の写真 (実際のスクショ) がある
+        for (const f of ['result.jpg', 'history.jpg']) {
+            assert.ok(_fs2b.existsSync(new URL('../assets/mock-howto/' + f, import.meta.url)), 'assets/mock-howto/' + f + ' が無い');
+            assert.equal((html.match(new RegExp('src="\\./assets/mock-howto/' + f.replace('.', '\\.') + '"', 'g')) || []).length, 2, f + ' をシートとヘルプ §4 の両方に置いていない');
+        }
+        // 更新履歴 (メンバーの言葉で)
+        const n = JSON.parse(_fs2b.readFileSync(new URL('../data/release-notes.json', import.meta.url), 'utf8').replace(/\r\n/g, '\n')).notes.find(x => x.id === 2026120601);
+        assert.ok(n && /自分でスクショから登録/.test(n.title) && n.lines.some(l => l.includes('Discord')), '更新履歴の項目が無い / Discord の逃げ道を言っていない');
     });
 }
 
