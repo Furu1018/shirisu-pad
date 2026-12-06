@@ -10443,6 +10443,15 @@
             try {
                 const got = await _ocrAttackResults(files);
                 if (gen !== _smk.gen || !_smkIsOpen()) return;   // 読んでいる間に閉じた / 開き直した
+                if (add) {   // 足した画像が同じ模擬か (別の属性の画像を混ぜない・混ぜそうなら前の読み取りのまま — Codex 監査 2026-12-06)
+                    const bossAttrs = [];
+                    for (const r of got) if (r && r.bossName) bossAttrs.push(await detectPtAttrFromBossName(r.bossName));
+                    if (gen !== _smk.gen || !_smkIsOpen()) return;
+                    const rs = (list) => (Array.isArray(list) ? list : []).map(c => fuzzyResolveCharacter(c) || c);
+                    const why = sm.addMismatch({ prevAttr: prevDraft.attr, prevChars: rs(ocrDomain.mergeOcrAttackResults(prevResults).characters), newPtAttrs: bossAttrs, newChars: rs(ocrDomain.mergeOcrAttackResults(got).characters) });
+                    if (why === 'boss') throw new Error(`足した画像は ${_smkPt(prevDraft.attr)} の模擬ではないようです (ボスが違います)。同じ模擬の 1 枚か確かめてください — 前の読み取りのままです`);
+                    if (why === 'team') throw new Error('足した戦闘履歴は、いま読んでいる編成と顔ぶれが合いません。同じ模擬の 1 枚か確かめてください — 前の読み取りのままです');
+                }
                 const results = [...prevResults, ...got];
                 const merged = ocrDomain.mergeOcrAttackResults(results);
                 const ptAttr = await detectPtAttrFromBossName(merged.bossName);

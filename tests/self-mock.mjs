@@ -536,6 +536,20 @@ await t('★ ⑫ (Codex 監査) キャラが 1〜4 人だけ読めた → 「戦
     assert.equal(h._smk.draft.damageB, 25, 'ダメージを引き継いでいない');
     // 5 人そろっていれば読み直す (足さない)
     assert.equal(h._smkDropMode({ target: { files: [{ name: 'b' }] } }), 'new');
+    // 別の模擬の画像を足した → 混ぜない (前の読み取りのまま・理由を言う)
+    for (const [img, word] of [[HISTORY(T('ABCDE')), '顔ぶれが合いません'], [{ bossName: 'ブラックスミス', totalDamage: 30e9, characters: null }, 'ボスが違います']]) {
+        const g = makeEnv();
+        await g.openMySelfMock();
+        g.env.ocrOf = { a: { bossName: 'ストームブリンガー', totalDamage: 25e9, characters: T('KLM') }, x: img };
+        await g.handleSmkFiles(files('a'));
+        const before = JSON.stringify(g._smk.draft), res0 = g._smk.results.length;
+        g._smkPickFiles('add');
+        await g.handleSmkFiles(files('x'));
+        assert.equal(JSON.stringify(g._smk.draft), before, `別の模擬の画像を混ぜた (${word})`);
+        assert.equal(g._smk.results.length, res0, '読み取りの控えに足した');
+        assert.equal(g._smk.phase, 'confirm');
+        assert.ok(g.env.body().includes(word) && g.env.body().includes('前の読み取りのままです'), `理由を言っていない (${word})`);
+    }
 });
 
 await t('★ ⑬ (Codex 監査) 名前の確かめ (マスタ) に失敗したらキャラ無しで保存しない', async () => {

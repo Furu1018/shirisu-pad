@@ -91,6 +91,24 @@
     }
 
     /**
+     * 「1 枚足す」で足した画像が、いま読んでいる模擬と同じものか (別の属性の画像を混ぜない — Codex 監査 2026-12-06)。
+     *   足した画像のボス (読めたものだけ) がいまの属性と違えば 'boss'。
+     *   前に読めたキャラがあり、足した画像から 3 人以上読めたのに顔ぶれが合わなければ 'team'
+     *   (前に読めた人数が 2 人までなら 1 人・3 人以上なら 6 割 (切り上げ) は重なること — 支援キャラは別の属性の編成にも入るので 1 人の重なりでは同じと言えない)。
+     *   合っていれば null。足した画像からボスもキャラも読めなければ null (足しても何も変わらない)
+     * @returns {null|'boss'|'team'}
+     */
+    function addMismatch({ prevAttr, prevChars, newPtAttrs, newChars } = {}) {
+        if (isAttr(prevAttr) && (Array.isArray(newPtAttrs) ? newPtAttrs : []).some(a => isAttr(a) && a !== prevAttr)) return 'boss';
+        const prev = [...new Set(names(prevChars))], next = [...new Set(names(newChars))];
+        if (prev.length >= 1 && next.length >= 3) {
+            const need = prev.length <= 2 ? 1 : Math.ceil(prev.length * 0.6);
+            if (prev.filter(c => next.includes(c)).length < need) return 'team';
+        }
+        return null;
+    }
+
+    /**
      * 保存してよいか。属性・ダメージ・5 人 (欠けなし・同じキャラが 2 回でない) がそろったときだけ。
      * @returns {{ ok:boolean, why?:'attr'|'damage'|'chars'|'dup', missing?:number, dup?:string }}
      */
@@ -211,5 +229,5 @@
         return out;
     }
 
-    root.selfMockDomain = { ATTR_KEYS, ATTR_JP, teamsOf, progress, nextAttr, readOutcome, saveCheck, slotPlan, slotOf, parseDamage, refOf, sanity, presets, crossDups };
+    root.selfMockDomain = { ATTR_KEYS, ATTR_JP, teamsOf, progress, nextAttr, readOutcome, addMismatch, saveCheck, slotPlan, slotOf, parseDamage, refOf, sanity, presets, crossDups };
 })(typeof window !== 'undefined' ? window : globalThis);
