@@ -97,8 +97,11 @@
      *   'damage': 前と足した画像の両方に TOTAL DAMAGE があって 0.5% より違う (同じ戦闘なら同じ数字)
      *   'team'  : 前に読めたキャラがあり、足した画像から 3 人以上読めたのに顔ぶれが合わない
      *             (前が 2 人までなら全員・3 人以上なら読み違いの 1 人を除いて全員が入っていること)
-     *   合っていれば null。★ 前に 1 人しか読めていないと、支援キャラ 1 人の重なりは見分けられない (承知) — 保存の前の確かめる画面で、ボス・ダメージ・5 人を本人が見る
-     * @returns {null|'boss'|'damage'|'team'}
+     *   'few'   : 前に読めたキャラがあり、足した画像からは 1〜2 人しか読めず、その中に前に読めていない人がいる
+     *             (同じ模擬か確かめられない — 混ぜずに「？」で選んでもらう。新しい人を足さない読み取りは混ぜても変わらないので通す)
+     *   合っていれば null。★ 前に読めたキャラが 0〜1 人だと見分けられないことがある (承知: 1 人 = 支援キャラ 1 人の重なり・0 人 = 比べる相手が無い)
+     *     — 保存の前の確かめる画面で、ボス・ダメージ・5 人を本人が見る
+     * @returns {null|'boss'|'damage'|'team'|'few'}
      */
     function addMismatch({ prevAttr, prevFromBoss = false, prevChars, prevDamage = null, newPtAttrs, newChars, newDamage = null } = {}) {
         if (prevFromBoss && isAttr(prevAttr) && (Array.isArray(newPtAttrs) ? newPtAttrs : []).some(a => isAttr(a) && a !== prevAttr)) return 'boss';
@@ -108,7 +111,7 @@
         if (prev.length >= 1 && next.length >= 3) {
             const need = prev.length <= 2 ? prev.length : prev.length - 1;
             if (prev.filter(c => next.includes(c)).length < need) return 'team';
-        }
+        } else if (prev.length >= 1 && next.length >= 1 && next.some(c => !prev.includes(c))) return 'few';
         return null;
     }
 

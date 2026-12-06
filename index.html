@@ -10454,6 +10454,7 @@
                     if (why === 'boss') throw new Error(`足した画像は ${_smkPt(prevDraft.attr)} の模擬ではないようです (ボスが違います)。同じ模擬の 1 枚か確かめてください — 前の読み取りのままです`);
                     if (why === 'damage') throw new Error('足した画像は TOTAL DAMAGE が前の画像と違います (別の戦闘のようです)。同じ模擬の 1 枚か確かめてください — 前の読み取りのままです');
                     if (why === 'team') throw new Error('足した戦闘履歴は、いま読んでいる編成と顔ぶれが合いません。同じ模擬の 1 枚か確かめてください — 前の読み取りのままです');
+                    if (why === 'few') throw new Error('足した画像からはキャラが少ししか読めず、同じ模擬か確かめられませんでした。「？」を押して選ぶか、撮り直してください — 前の読み取りのままです');
                 }
                 const results = [...prevResults, ...got];
                 const merged = ocrDomain.mergeOcrAttackResults(results);

@@ -16370,7 +16370,10 @@ console.log('\n📸 自分の模擬を登録する (2026-12-06):');
         assert.equal(sm.addMismatch({ prevAttr: 'wind', prevChars: T('KL'), newChars: T('KXYZW') }), 'team', '2 人のうち 1 人しか重ならない');
         assert.equal(sm.addMismatch({ prevAttr: 'wind', prevChars: T('KL'), newChars: T('KLXYZ') }), null);
         assert.equal(sm.addMismatch({ prevAttr: 'wind', prevChars: [], newChars: T('ABCDE') }), null, '前に読めたキャラが無いのに止めた');
-        assert.equal(sm.addMismatch({ prevAttr: 'wind', prevChars: T('KLM'), newChars: T('AB') }), null, '2 人しか読めない画像で止めた');
+        assert.equal(sm.addMismatch({ prevAttr: 'wind', prevChars: T('AB'), newChars: T('CD') }), 'few', '1〜2 人しか読めない別の画像を混ぜた');
+        assert.equal(sm.addMismatch({ prevAttr: 'wind', prevChars: T('KLM'), newChars: T('KX') }), 'few');
+        assert.equal(sm.addMismatch({ prevAttr: 'wind', prevChars: T('KLM'), newChars: T('KL') }), null, '新しい人を足さない読み取りまで止めた');
+        assert.equal(sm.addMismatch({ prevAttr: 'wind', prevChars: [], newChars: T('CD') }), null, '前に読めたキャラが無いのに止めた (比べる相手が無い)');
         assert.equal(sm.addMismatch({}), null);
     });
     test('selfMockDomain.saveCheck: 属性 → ダメージ → 5 人 (欠けなし) → 同じキャラ 2 回でない、の順で止める', () => {
