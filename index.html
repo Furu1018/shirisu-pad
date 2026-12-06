@@ -6848,6 +6848,7 @@
                 }
             } catch { /* 保存できなくても _identityMem でセッション中は成立する */ }
             updateIdentityHeader();
+            _smkOnIdentityChange();   // 📸 自分の模擬を登録する のシートは前の人のもの → 閉じる
             // GB比較の換算SLv: 手動上書きは前の人の値なので破棄 (自分のSLvに戻す — Codex指摘)
             if (typeof _gbSlvOverride !== 'undefined') _gbSlvOverride = null;
             // 配信プラン由来の表示は前の人のもの。再取得まで残さず即座に消す (Codex指摘)。
@@ -9923,13 +9924,18 @@
         // 編成 (5キャラ) をマスタで正規化してから、測定+編成を 1 回で保存する。supabaseSaveMockSubmission は同一編成のスロットへ自動で寄せる
         // (同じ編成を撮り直しても編成枠を食わない)。測定ボスレベルは廃止 (2026-09-06) — level は渡さない (= 未指定 '0' として保存される)
         //   logNote = 活動ログに添える一言 (📸 自分の模擬を登録する の ✏️ 手で入力 = 「本人が手で入力」・表には印を付けない = ふるり 12/6 ⑧)
-        async function _saveMockFor(playerId, attr, { damageB, slot = 1, characters = null, actorName = null, logNote = null } = {}) {
+        async function _saveMockFor(playerId, attr, { damageB, slot = 1, characters = null, actorName = null, logNote = null, strictChars = false } = {}) {
             let canon = null;
             if (Array.isArray(characters) && characters.length > 0 && typeof window.supabaseRegisterOcrCharacters === 'function') {
                 try {
                     const reg = await window.supabaseRegisterOcrCharacters(characters);
                     canon = (reg.canonical || []).filter(Boolean);
                 } catch (e) { console.warn('[mock save team]', e?.message || e); }
+            }
+            // strictChars (本人の 📸 自分の模擬): 5 人そろうまで保存しない約束を、名前の確かめ (マスタ) に失敗したときも守る — キャラ無しで保存しない (Codex 監査 2026-12-06)
+            if (strictChars) {
+                const want = (Array.isArray(characters) ? characters : []).filter(c => typeof c === 'string' && c.trim());
+                if (!canon || canon.length !== want.length || new Set(canon).size !== canon.length) throw new Error('キャラの名前を確かめられませんでした — もう一度押してください (保存していません)');
             }
             return window.supabaseSaveMockSubmission(playerId, attr, {
                 damageB, slot,
@@ -10176,6 +10182,15 @@
             _smk.phase = 'pick';
             _smkRender();
         }
+        // 名乗り直した: 開いているシートは前の人のもの — 世代を進めて閉じる (読み取り・確認の答え・保存のあとの描き直しは、世代で古いものとして捨てる)。
+        //   保存の途中なら保存は前の人のぶんのまま終わる (押したのは前の人)。setCurrentIdentity から呼ぶ (Codex 監査 2026-12-06)
+        //   ★ シートが開いていなければ _smk に触らない (起動の途中に呼ばれても const の TDZ を踏まない)
+        function _smkOnIdentityChange() {
+            const m = document.getElementById('mySelfMockModal');
+            if (!m || !m.classList.contains('open')) return;
+            ++_smk.gen;
+            m.classList.remove('open');
+        }
         // 確かめている途中 (読み取った・手で入れ始めた) なら閉じる前に聞く。保存中は閉じない (保存した中身と画面がずれる)
         async function closeMySelfMock() {
             if (_smk.busy) { showNotification('保存中です — 終わるまで待ってください'); return; }
@@ -10278,6 +10293,8 @@
                 else if (d.bossNote === 'unknown' && a) notes += `<p class="smk-warn">ボス「${esc(d.bossName)}」は今回のボスに見当たりません — ${esc(pt)} として受けます (違えば上の属性を押して直す)。</p>`;
                 else if (d.movedFrom && d.movedFrom !== a) notes += `<p class="smk-note">読み取ったボスから ${esc(pt)} として受けます (選んでいたのは ${esc(_smkPt(d.movedFrom))})。</p>`;
                 if (d.need === 'history' && d.chars.some(c => !c)) notes += `<p class="smk-warn">結果画面だけでした。キャラの名前は戦闘履歴 (結果画面の右下の 📊) に出ます。</p><button type="button" class="smk-sub" onclick="_smkPickFiles('add')"${dis}>📷 戦闘履歴を 1 枚足す</button>`;
+                // キャラが 1〜4 人だけ読めた (結果画面の顔から一部だけ・戦闘履歴の読み違い): 「？」を押して選ぶか、戦闘履歴をもう 1 枚足して読み直す (Codex 監査 2026-12-06)
+                if (d.need !== 'history' && d.chars.some(c => !c) && d.chars.some(Boolean)) notes += `<p class="smk-note">読めなかった人は「？」を押して選べます。戦闘履歴 (結果画面の右下の 📊) をもう 1 枚足して読み直すこともできます。</p><button type="button" class="smk-sub" onclick="_smkPickFiles('add')"${dis}>📷 戦闘履歴を 1 枚足す</button>`;
                 if (d.need === 'result' && (d.damageB == null || d.bossNote)) notes += `<p class="smk-warn">戦闘履歴だけでした。ボス名とダメージは結果画面に出ます。</p><button type="button" class="smk-sub" onclick="_smkPickFiles('add')"${dis}>📷 結果画面を 1 枚足す</button>`;
             }
             const dmgRow = manual ? `<div style="display:flex;align-items:center;gap:8px;margin-top:10px;"><div class="smk-h" style="font-size:12px;flex:1 1 0;min-width:0;">ダメージ<small style="display:block;margin:0;">TOTAL DAMAGE の数字 (25.87 でも 25,865,531,810 でも)</small></div>${input}</div>` : '';
@@ -10394,6 +10411,14 @@
                 d.chars[i] = String(name || '');
                 _smkRender();
             }, `📚 ${i + 1} 人目を選ぶ`, { attr: d.attr || null });
+        }
+        // PC で落とした・貼り付けた画像を「足す」か「読み直す」か: 足りない 1 枚の案内が出ていれば足す / キャラが一部だけ読めていて 1 枚だけなら足す (戦闘履歴のはず) / それ以外 (2 枚 = 新しい組) は読み直す
+        function _smkDropMode(ev) {
+            const d = _smk.draft;
+            if (_smk.phase !== 'confirm' || !d || d.source !== 'ocr') return 'new';
+            if (d.need) return 'add';
+            const n = (ev?.target?.files || []).length;
+            return (n === 1 && d.chars.some(c => !c) && d.chars.some(Boolean)) ? 'add' : 'new';
         }
         function _smkPickFiles(mode) {
             if (_smk.busy || _smk.phase === 'reading' || !_smk.now && !_smk.draft) return;
@@ -10514,6 +10539,8 @@
             const plan0 = d.attr ? sm.slotPlan({ existing: _smk.teams[d.attr] || [], chars: d.chars, editSlot: d.editSlot }) : null;
             if (!chk.ok || sm.slotOf(plan0, d.slotChoice) == null) { _smkSyncStatus(); return; }
             const gen = _smk.gen, pid = _smk.playerId;
+            const me0 = getCurrentIdentity();
+            if (!me0 || String(me0.id) !== String(pid)) { _smk.err = '名乗りが変わりました — 開き直してください (保存していません)'; _smkRender(); return; }
             // 打ち間違いの確認 (手で入れた・直したダメージだけ・1 回だけ聞く・止めない)。★ アプリの確認はページを止めない — 答えのあとに照合し直す
             if (d.dmgEdited) {
                 const s = sm.sanity({ damageB: d.damageB, refB: sm.refOf({ teams: _smk.teams, except: d.editSlot != null ? { attr: d.attr, slot: d.editSlot } : null }) });
@@ -10540,7 +10567,7 @@
                     if (gone) { d.editSlot = null; _smk.edit = null; }
                     throw new Error(`${pt} の登録が、開いたあとに変わりました (運営が登録・直した など)。確かめて、もう一度押してください (保存していません)`);
                 }
-                const res = await _saveMockFor(pid, d.attr, { damageB: d.damageB, slot, characters: d.chars, logNote: d.source === 'manual' ? '本人が手で入力' : null });
+                const res = await _saveMockFor(pid, d.attr, { damageB: d.damageB, slot, characters: d.chars, logNote: d.source === 'manual' ? '本人が手で入力' : null, strictChars: true });
                 saved = true;
                 const r2 = await window.supabaseLoadPlayerDamagesChecked(pid).catch(() => null);
                 if (r2 && r2.ok) _smkSetRows(r2.rows);
@@ -21754,7 +21781,7 @@
             ['opsSecMockIntake', 'opsMockIntakeInput', (ev) => handleOpsMockIntakeUpload(ev)],      // 📸 運営の模擬取り込み (③-e・カードそのものが受け口)
             ['opsSecAttackCheck', 'opsResultInput', (ev) => handleOpsResultUpload(ev)],             // 📥 結果の取り込み (段階 4・カードそのものが受け口)
             ['opsBossHpModal', 'opsBossHpOcrInput', (ev) => handleOpsBossHpOcrUpload(ev)],         // 🎯 ボス HP の照合 (🗣 9e・BlaBlaLINK のボス一覧)
-            ['mySelfMockModal', 'smkFileInput', (ev) => { _smk.fileMode = (_smk.phase === 'confirm' && _smk.draft?.need) ? 'add' : 'new'; handleSmkFiles(ev); }],   // 📸 自分の模擬を登録する (メンバー・2026-12-06。足りない 1 枚の案内が出ていれば足す)
+            ['mySelfMockModal', 'smkFileInput', (ev) => { _smk.fileMode = _smkDropMode(ev); handleSmkFiles(ev); }],   // 📸 自分の模擬を登録する (メンバー・2026-12-06。足りない 1 枚の案内が出ていれば足す)
         ];
         const _dropHasFiles = (ev) => Array.from(ev.dataTransfer?.types || []).includes('Files');
         function _enableFileDrop(modalId, inputId, handler) {

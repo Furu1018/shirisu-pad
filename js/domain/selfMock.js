@@ -116,7 +116,11 @@
     function slotPlan({ existing, chars, editSlot = null } = {}) {
         const list = (Array.isArray(existing) ? existing : []).filter(e => e && SLOTS.includes(Number(e.slot)))
             .map(e => ({ slot: Number(e.slot), team: names(e.team), dmgB: Number(e.dmgB) || 0 })).sort((x, y) => x.slot - y.slot);
-        if (SLOTS.includes(Number(editSlot))) return { mode: 'edit', slot: Number(editSlot) };
+        // 「直す」の枠は中身 (編成・ダメージ) も持つ — 押した時点に読み直して開いたときと比べるので、別の端末 (運営) がその枠を直していたら気づける (Codex 監査 2026-12-06)
+        if (SLOTS.includes(Number(editSlot))) {
+            const e = list.find(x => x.slot === Number(editSlot));
+            return { mode: 'edit', slot: Number(editSlot), team: e ? e.team : null, dmgB: e ? e.dmgB : null };
+        }
         const mine = [...new Set(names(chars))];
         if (mine.length >= 3) {
             const same = list.filter(e => e.team.length && mine.every(c => e.team.includes(c)));

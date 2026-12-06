@@ -12827,7 +12827,7 @@ console.log('\n運営チームの要望 2026-10-10:');
         assert.ok(/const files = Array\.from\(ev\.dataTransfer\.files \|\| \[\]\)\.filter\(f => \/\^image\\\/\/\.test\(f\.type\)\);/.test(fn), '画像以外を通している');
         assert.ok(/handler\(\{ target: \{ files, value: '' \} \}\);/.test(fn), 'ファイルを選んだときと違う形で渡している (読み取りの経路が増える)');
         assert.ok(/if \(!_dropHasFiles\(ev\)\) return;/.test(fn), '盤面のドラッグ (text\/plain) まで受け口にしている');
-        assert.ok(/const _FILE_DROPS = \[\s*\['opsSecMockIntake', 'opsMockIntakeInput', \(ev\) => handleOpsMockIntakeUpload\(ev\)\],\s*\['opsSecAttackCheck', 'opsResultInput', \(ev\) => handleOpsResultUpload\(ev\)\],\s*\['opsBossHpModal', 'opsBossHpOcrInput', \(ev\) => handleOpsBossHpOcrUpload\(ev\)\],\s*\['mySelfMockModal', 'smkFileInput', \(ev\) => \{ _smk\.fileMode = \(_smk\.phase === 'confirm' && _smk\.draft\?\.need\) \? 'add' : 'new'; handleSmkFiles\(ev\); \}\],\s*\];/.test(drops), '受け口の一覧が違う (運営の 3 つ: 📸 模擬の取り込み・📥 結果の取り込み・🎯 ボス HP + 本人の 📸 自分の模擬を登録する (2026-12-06)。従来の本人のシートは 2026-11-16 に撤去)');
+        assert.ok(/const _FILE_DROPS = \[\s*\['opsSecMockIntake', 'opsMockIntakeInput', \(ev\) => handleOpsMockIntakeUpload\(ev\)\],\s*\['opsSecAttackCheck', 'opsResultInput', \(ev\) => handleOpsResultUpload\(ev\)\],\s*\['opsBossHpModal', 'opsBossHpOcrInput', \(ev\) => handleOpsBossHpOcrUpload\(ev\)\],\s*\['mySelfMockModal', 'smkFileInput', \(ev\) => \{ _smk\.fileMode = _smkDropMode\(ev\); handleSmkFiles\(ev\); \}\],\s*\];/.test(drops), '受け口の一覧が違う (運営の 3 つ: 📸 模擬の取り込み・📥 結果の取り込み・🎯 ボス HP + 本人の 📸 自分の模擬を登録する (2026-12-06)。従来の本人のシートは 2026-11-16 に撤去)');
         for (const [modalId, inputId] of [['opsMockIntakeStatus', 'opsMockIntakeInput'], ['opsBossHpModal', 'opsBossHpOcrInput']]) {
             assert.ok(html.includes(`id="${modalId}"`) && html.includes(`id="${inputId}"`), `${modalId} / ${inputId} が画面に無い`);
         }
@@ -16367,7 +16367,9 @@ console.log('\n📸 自分の模擬を登録する (2026-12-06):');
     });
     test('selfMockDomain.slotPlan / slotOf: 直す = その枠 / 同じ編成 = その枠 / 登録なし = ① / ほかの編成 = 聞く (置き換える・足す・3 つ埋まれば足せない) / 答えが選択肢に無ければ null', () => {
         const ex = [{ slot: 1, team: T('ABCDE'), dmgB: 30 }, { slot: 3, team: T('FGHIJ'), dmgB: 20 }];
-        assert.deepEqual(sm.slotPlan({ existing: ex, chars: T('KLMNO'), editSlot: 3 }), { mode: 'edit', slot: 3 });
+        assert.deepEqual(sm.slotPlan({ existing: ex, chars: T('KLMNO'), editSlot: 3 }), { mode: 'edit', slot: 3, team: T('FGHIJ'), dmgB: 20 }, '「直す」の枠の中身 (別の端末の変更に気づくため) が無い');
+        assert.deepEqual(sm.slotPlan({ existing: ex, chars: T('KLMNO'), editSlot: 2 }), { mode: 'edit', slot: 2, team: null, dmgB: null }, 'もう無い枠');
+        assert.notDeepEqual(sm.slotPlan({ existing: [ex[0], { ...ex[1], dmgB: 21 }], chars: T('KLMNO'), editSlot: 3 }), sm.slotPlan({ existing: ex, chars: T('KLMNO'), editSlot: 3 }), '直す枠のダメージが変わっても同じに見える');
         assert.deepEqual(sm.slotPlan({ existing: ex, chars: ['E', 'D', 'C', 'B', 'A'] }), { mode: 'same', slot: 1, dmgB: 30 });
         assert.deepEqual(sm.slotPlan({ existing: ex, chars: ['A', 'B', 'C', '', ''] }).mode, 'same', '3 人読めていれば同じ編成とみなす (mockIntake.defaultSlot と同じ)');
         assert.equal(sm.slotPlan({ existing: ex, chars: ['A', 'B', '', '', ''] }).mode, 'ask', '2 人しか読めないのに同じとみなした');
@@ -16412,11 +16414,16 @@ console.log('\n📸 自分の模擬を登録する (2026-12-06):');
         assert.ok(/if \(gen !== _smk\.gen \|\| !_smkIsOpen\(\)\) return;/.test(files), '閉じた・開き直したあとの読み取りを捨てていない');
         // 保存は _saveMockFor (運営の 📸 と同じ)・手で入力は活動ログに「本人が手で入力」・保存のあと写真選びを自動で開かない
         const save = html.match(/async function _smkSave\(andNext\) \{[\s\S]*?\n        \}\n/)?.[0] || '';
-        assert.ok(/await _saveMockFor\(pid, d\.attr, \{ damageB: d\.damageB, slot, characters: d\.chars, logNote: d\.source === 'manual' \? '本人が手で入力' : null \}\);/.test(save), '保存が _saveMockFor (本人・枠・手で入力の一言) でない');
+        assert.ok(/await _saveMockFor\(pid, d\.attr, \{ damageB: d\.damageB, slot, characters: d\.chars, logNote: d\.source === 'manual' \? '本人が手で入力' : null, strictChars: true \}\);/.test(save), '保存が _saveMockFor (本人・枠・手で入力の一言・名前を確かめられなければ保存しない) でない');
         assert.ok(!/\.click\(\)/.test(save), '保存のあとに写真選びを自動で開いている (iPhone は押した扱いが切れて開けない)');
         assert.ok(/const r = await window\.supabaseLoadPlayerDamagesChecked\(pid\);/.test(save) && /JSON\.stringify\(plan\) !== JSON\.stringify\(plan0\)/.test(save), '押した時点の登録を読み直して保存先を決め直していない');
         assert.ok(/if \(gen !== _smk\.gen \|\| _smk\.draft !== d \|\| _smk\.busy\) return;/.test(save), '打ち間違いの確認の答えのあとに照合し直していない (アプリの確認はページを止めない)');
-        assert.ok(/async function _saveMockFor\(playerId, attr, \{ damageB, slot = 1, characters = null, actorName = null, logNote = null \} = \{\}\) \{/.test(html) && /actorName, logNote,\s*\n\s*\}\);/.test(html), '_saveMockFor が logNote を渡していない');
+        const _sbcSrc = _fs2b.readFileSync(new URL('../js/supabase-client.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+        assert.ok(/if \(strictChars\) \{[\s\S]{0,260}if \(!canon \|\| canon\.length !== want\.length \|\| new Set\(canon\)\.size !== canon\.length\) throw new Error\('キャラの名前を確かめられませんでした/.test(html), '本人の保存で、名前を確かめられないとキャラ無しで保存する (5 人そろうまで保存しない約束が破れる)');
+        assert.ok(/legacyLv, \{ actorName, logNote \}\);/.test(_sbcSrc) && /opts && opts\.logNote \? ` \(\$\{String\(opts\.logNote\)\.slice\(0, 40\)\}\)` : ''/.test(_sbcSrc), '劣化経路 (31 未適用) で活動ログの一言が抜ける');
+        assert.ok(/updateIdentityHeader\(\);\s*\n\s*_smkOnIdentityChange\(\);/.test(html), '名乗り直しで 📸 自分の模擬のシートを閉じていない (前の人に保存する)');
+        assert.ok(/function _smkOnIdentityChange\(\) \{\s*\n\s*const m = document\.getElementById\('mySelfMockModal'\);\s*\n\s*if \(!m \|\| !m\.classList\.contains\('open'\)\) return;\s*\n\s*\+\+_smk\.gen;/.test(html), '名乗り直しの受け口が、開いていないときも _smk に触る (起動の途中で TDZ) / 世代を進めない');
+        assert.ok(/async function _saveMockFor\(playerId, attr, \{ damageB, slot = 1, characters = null, actorName = null, logNote = null, strictChars = false \} = \{\}\) \{/.test(html) && /actorName, logNote,\s*\n\s*\}\);/.test(html), '_saveMockFor が logNote を渡していない');
         assert.ok(/window\.supabaseSaveMockSubmission = async function \(playerId, attribute, \{ damageB, level = null, slot = 1, characters = null, entries = null, actorName = null, logNote = null \} = \{\}\) \{/.test(client), '保存の口が logNote を受けない');
         // 削除は _deleteMockFor (本人のぶんだけ・運営モードでなくても)
         const del = html.match(/async function _deleteMockFor\(playerId, attr, slot, shown = \{\}\) \{[\s\S]*?\n        \}\n/)?.[0] || '';

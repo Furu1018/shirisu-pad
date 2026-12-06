@@ -995,7 +995,7 @@ window.supabaseSavePlayerDamage = async function (playerId, attribute, damageB, 
     }
     const ATTR_JP = { fire: '灼熱', water: '水冷', electric: '電撃', iron: '鉄甲', wind: '風圧' };
     const slotJp = Number(slot) >= 2 ? ` (${Number(slot)}編成目)` : '';
-    window.supabaseLogActivity?.('mock_submit', `${ATTR_JP[attribute] || attribute}PT 模擬戦 ${value.toFixed(1)}B を提出${lvForLog ? ` [Lv${lvForLog}]` : ''}${slotJp}` + (opts && opts.actorName ? ' (運営が代理で登録)' : ''), { playerId, actorName: (opts && opts.actorName) || null });
+    window.supabaseLogActivity?.('mock_submit', `${ATTR_JP[attribute] || attribute}PT 模擬戦 ${value.toFixed(1)}B を提出${lvForLog ? ` [Lv${lvForLog}]` : ''}${slotJp}` + (opts && opts.actorName ? ' (運営が代理で登録)' : '') + (opts && opts.logNote ? ` (${String(opts.logNote).slice(0, 40)})` : ''), { playerId, actorName: (opts && opts.actorName) || null });
 };
 
 // ===== 模擬提出の主経路 (31以降): 同一編成の自動マージつき保存 =====
@@ -1032,7 +1032,7 @@ window.supabaseSaveMockSubmission = async function (playerId, attribute, { damag
             const best = ml.maxEntry(ml.normLevels(entries, 0, null) || {});
             legacyLv = best && best.value > 0 ? best.level : lv;
         }
-        await window.supabaseSavePlayerDamage(playerId, attribute, value, slot, legacyLv, { actorName });   // 代理の印も劣化経路へ (Codex指摘 adae2da)
+        await window.supabaseSavePlayerDamage(playerId, attribute, value, slot, legacyLv, { actorName, logNote });   // 代理の印・本人の一言も劣化経路へ (Codex指摘 adae2da / 2026-12-06)
         if (cleaned && cleaned.length > 0) await window.supabaseSaveTeamForAttribute(playerId, attribute, cleaned, slot);
         return { slot, redirected: false, teamChanged: false, levels: null };
     }

@@ -113,7 +113,7 @@ function makeEnv(o = {}) {
             supabaseLoadPlayerDamagesChecked: async (pid) => { env.reads++; if (env._readHook) env._readHook(env.reads); return env.dbOk ? { ok: true, rows: (env.db[pid] || []).map(r => ({ ...r })) } : { ok: false, rows: [] }; },
             supabaseLoadAvailability: async () => env.avail,
             supabaseLoadGrowthSeasons: async () => [{ id: 47, is_active: true, is_test: false, month_key: '2026-12' }, { id: 46, is_active: false, is_test: false, month_key: '2026-11b' }, { id: 45, is_active: false, is_test: false, month_key: '2026-11' }],
-            supabaseRegisterOcrCharacters: async (names) => ({ canonical: names.slice() }),
+            supabaseRegisterOcrCharacters: async (names) => (env._regFail ? { canonical: [] } : { canonical: names.slice() }),
             supabaseSaveMockSubmission: async (pid, attr, opts) => {
                 if (env._saveGate) await env._saveGate();
                 env.saved.push({ pid, attr, ...opts });
@@ -146,7 +146,7 @@ function makeEnv(o = {}) {
         'document', 'window', 'console'];
     const fns = new Function(...names, SRC + `
         return { _smk, openMySelfMock, closeMySelfMock, handleSmkFiles, _smkPickFiles, _smkSave, _smkSetDmg, _smkPickChar, _smkManual, _smkUsePreset, _smkChooseSlot,
-            _smkGoAttr, _smkSkip, _smkEdit, _smkDelete, _smkOpenDmg, _smkToggleHow, _smkSyncStatus, _deleteMockFor };`)(...names.map(n => env[n]));
+            _smkGoAttr, _smkSkip, _smkEdit, _smkDelete, _smkOpenDmg, _smkToggleHow, _smkSyncStatus, _deleteMockFor, _smkOnIdentityChange, _smkDropMode };`)(...names.map(n => env[n]));
     return { env, ...fns };
 }
 const tick = () => new Promise(r => setTimeout(r, 0));
@@ -472,6 +472,85 @@ await t('⑨ 飛ばす: 編成が無い属性を飛ばすと次の属性へ・�
     const m = makeEnv(); m.env.me = null;
     await m.openMySelfMock();
     assert.ok(!m.env.isOpen() && m.env.toasts.some(x => x.includes('名乗って')));
+});
+
+await t('★ ⑩ (Codex 監査) 名乗り直したらシートを閉じる・読み取りの途中なら届いても何も変えない / 名乗りが違えば保存しない / 開いていないときは _smk に触らない', async () => {
+    const h = makeEnv();
+    h._smkOnIdentityChange();   // 開いていない → 何もしない
+    assert.equal(h._smk.gen, 0, '開いていないのに世代を進めた');
+    await h.openMySelfMock();
+    let release; h.env._ocrGate = () => new Promise(r => { release = r; });
+    h.env.ocrOf = { a: { bossName: 'ストームブリンガー', totalDamage: 25e9, characters: T('KLMNO') } };
+    const p = h.handleSmkFiles(files('a'));
+    await tick();
+    const g0 = h._smk.gen;
+    h.env.me = { id: 8, name: 'べつのひと' };
+    h._smkOnIdentityChange();
+    assert.ok(!h.env.isOpen(), '名乗り直したのに前の人のシートが開いたまま');
+    assert.ok(h._smk.gen > g0, '世代を進めていない');
+    release(); await p;
+    assert.equal(h._smk.draft, null, '名乗り直したあとに届いた読み取りで下書きを作った');
+    // 受け口を通らずに名乗りが変わっていた → 保存しない
+    const k = makeEnv();
+    await k.openMySelfMock();
+    k.env.ocrOf = { a: { bossName: 'ストームブリンガー', totalDamage: 25e9, characters: T('KLMNO') } };
+    await k.handleSmkFiles(files('a'));
+    k.env.me = { id: 8, name: 'べつのひと' };
+    await k._smkSave(true);
+    assert.equal(k.env.saved.length, 0, '名乗りが違うのに前の人へ保存した');
+    assert.ok(k.env.body().includes('名乗りが変わりました'), '名乗りが変わったことを言っていない');
+});
+
+await t('★ ⑪ (Codex 監査) 「直す」で開いた枠を、運営が別の中身に直していた → 保存しない (上書きしない)', async () => {
+    const row2 = { attribute: 'water', slot: 2, damage_b: 18, characters: T('FGHIJ'), excluded_at: null, updated_at: 'u1' };
+    const h = makeEnv({ db: { 7: [{ attribute: 'water', slot: 1, damage_b: 19.8, characters: T('KLMNO'), excluded_at: null, updated_at: 'u0' }, { ...row2 }] } });
+    await h.openMySelfMock('water', 2);
+    h.env.ocrOf = { a: { bossName: 'ブラックスミス', totalDamage: 24e9, characters: T('PQRST') } };
+    await h.handleSmkFiles(files('a'));
+    h.env.db[7] = h.env.db[7].map(r => r.slot === 2 ? { ...r, damage_b: 26, characters: T('UVWXY'), updated_at: 'ops' } : r);
+    await h._smkSave(true);
+    assert.equal(h.env.saved.length, 0, '運営が直した枠を上書きした');
+    assert.ok(h.env.body().includes('開いたあとに変わりました'), '変わったことを言っていない');
+    // 変わっていなければ保存できる
+    const g = makeEnv({ db: { 7: [{ ...row2 }] } });
+    await g.openMySelfMock('water', 2);
+    g.env.ocrOf = { a: { bossName: 'ブラックスミス', totalDamage: 24e9, characters: T('PQRST') } };
+    await g.handleSmkFiles(files('a'));
+    await g._smkSave(false);
+    assert.equal(g.env.saved.length, 1); assert.equal(g.env.saved[0].slot, 2);
+});
+
+await t('★ ⑫ (Codex 監査) キャラが 1〜4 人だけ読めた → 「戦闘履歴を 1 枚足す」が出て、足すと前の読み取りと合わせる / PC で 1 枚落とすと足す・2 枚なら読み直す', async () => {
+    const h = makeEnv();
+    await h.openMySelfMock();
+    h.env.ocrOf = { a: { bossName: 'ストームブリンガー', totalDamage: 25e9, characters: T('KLM') }, b: HISTORY(T('KLMNO')) };
+    await h.handleSmkFiles(files('a'));
+    assert.equal(h._smk.draft.need, null);
+    assert.ok(h.env.body().includes("_smkPickFiles('add')") && h.env.body().includes('戦闘履歴を 1 枚足す'), '一部だけ読めたのに 1 枚足せない');
+    assert.equal(h._smkDropMode({ target: { files: [{ name: 'b' }] } }), 'add', '1 枚落としたのに読み直す');
+    assert.equal(h._smkDropMode({ target: { files: [{ name: 'b' }, { name: 'c' }] } }), 'new', '2 枚 (新しい組) なのに足す');
+    h._smkPickFiles('add');
+    await h.handleSmkFiles(files('b'));
+    assert.deepEqual(h.env.ocrCalls.at(-1), ['b'], '足した 1 枚だけを読んでいない');
+    assert.deepEqual(h._smk.draft.chars, T('KLMNO'), '前の読み取りと合わせていない');
+    assert.equal(h._smk.draft.damageB, 25, 'ダメージを引き継いでいない');
+    // 5 人そろっていれば読み直す (足さない)
+    assert.equal(h._smkDropMode({ target: { files: [{ name: 'b' }] } }), 'new');
+});
+
+await t('★ ⑬ (Codex 監査) 名前の確かめ (マスタ) に失敗したらキャラ無しで保存しない', async () => {
+    const h = makeEnv();
+    await h.openMySelfMock();
+    h.env.ocrOf = { a: { bossName: 'ストームブリンガー', totalDamage: 25e9, characters: T('KLMNO') } };
+    await h.handleSmkFiles(files('a'));
+    h.env._regFail = true;
+    await h._smkSave(true);
+    assert.equal(h.env.saved.length, 0, 'キャラ無しで保存した');
+    assert.ok(h.env.body().includes('キャラの名前を確かめられませんでした'), '理由を言っていない');
+    assert.equal(h._smk.busy, false);
+    h.env._regFail = false;
+    await h._smkSave(true);
+    assert.equal(h.env.saved.length, 1); assert.deepEqual(h.env.saved[0].characters, T('KLMNO'));
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);
