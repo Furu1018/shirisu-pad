@@ -113,12 +113,32 @@ h2.sec{font-size:18px;font-weight:900;color:#15171c;margin:36px 0 8px;padding-to
 .thumbs figure{margin:0;width:118px;flex:none}
 .thumbs img{display:block;width:118px;height:auto;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.2)}
 .thumbs figcaption{font-size:10px;font-weight:800;color:#3a3f46;line-height:1.35;padding-top:4px;text-align:center}
+.astrip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.astrip .a{border-radius:10px;padding:6px 2px 5px;text-align:center;font-size:10.5px;font-weight:900;line-height:1.25;background:#fff;border:1.5px solid #e3e6eb;color:#6a717b}
+.astrip .a small{display:block;font-size:9.5px;font-weight:800;color:#6a717b}
+.astrip .a.done{background:#eefaf3;border-color:#bfe9d0;color:#0f7a43}
+.astrip .a.done small{color:#0f7a43}
+.astrip .a.now{border:2px solid #6b3df5;background:#faf8ff;color:#4f2bc4}
+.astrip .a.now small{color:#4f2bc4}
+.astrip .a.skip{background:#f3f4f6;color:#9aa1ab;border-style:dashed}
+.slots5{display:flex;gap:6px;justify-content:space-between}
+.slots5 .chip.add{background:#fff;border:2px dashed #c0c5cd;color:#9aa1ab;font-size:20px}
+.dmgin{display:flex;align-items:baseline;gap:6px;border:2px solid #6b3df5;border-radius:12px;padding:8px 12px;background:#fff}
+.dmgin .v{font-size:26px;font-weight:900;color:#15171c;font-variant-numeric:tabular-nums}
+.dmgin .u{font-size:13px;font-weight:900;color:#6a717b}
+.preset{display:flex;align-items:center;gap:8px;border:1.5px solid #e3e6eb;border-radius:12px;padding:8px 10px;background:#fff}
+.preset .t{font-size:11px;font-weight:900;color:#15171c;line-height:1.35}
+.preset .t small{display:block;font-size:10px;font-weight:700;color:#6a717b}
+.preset .go{margin-left:auto;font-size:11px;font-weight:900;color:#4f2bc4;white-space:nowrap}
+.flow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12.5px;font-weight:900;color:#15171c}
+.flow .s{background:#fff;border:1.5px solid #e3e6eb;border-radius:999px;padding:6px 11px}
+.flow .ar{color:#6b3df5}
 .chg{font-size:13px;line-height:1.7;color:#15171c;background:#fffbe6;border:1px solid #f5d08a;border-left:6px solid #d97706;border-radius:12px;padding:10px 14px;margin:0 0 14px}
 </style></head><body><div class="wrap">
 <h1 class="pg">しりすこPAD 模擬登録の入り口モック — メンバーが自分で登録する</h1>
 <p class="lead">2026-12-06 の案 (第47回の反省: 模擬の登録を運営がぜんぶ行うのは限界)。以前「運営が登録する」にした理由 (システムを扱えないメンバーがいる) はそのままなので、<strong>入口は 1 つ・手順は 3 つ・スクショの撮り方を絵で</strong>。読み取りは今の 📸 模擬の取り込みと同じ AI (変えない)。撮り方の写真は<strong>実際のスクショ</strong> (第47回の模擬・電撃PT)。そのほかの人名・数字は見本です。</p>
 
-<p class="chg"><b>12/6 夕に直したこと</b>: 撮り方を実際のスクショで描き直した。<b>1 属性に 2 枚要る</b> — 結果画面にはキャラ名が無く、右下の 📊 で開く「戦闘履歴」ではボス名がパネルの裏に隠れるため (前の版は 1 枚に全部写る模式図で、実際の画面と違っていた)。あわせて「5 属性ぶんを一度に選ぶ」をやめて <b>1 属性ずつ 2 枚</b>にした (§2・§7 の ⑦)。</p>
+<p class="chg"><b>12/6 夕に直したこと</b>: 撮り方を実際のスクショで描き直した。<b>1 属性に 2 枚要る</b> — 結果画面にはキャラ名が無く、右下の 📊 で開く「戦闘履歴」ではボス名がパネルの裏に隠れるため (前の版は 1 枚に全部写る模式図で、実際の画面と違っていた)。あわせて「5 属性ぶんを一度に選ぶ」をやめて <b>1 属性ずつ 2 枚</b>にした (§2・§7 の ⑦)。<br><b>12/6 夜 (ふるり「1 属性ずつ取り込み、かつテンポよく」「スクショできなかった人のために手動で登録する窓口も並行して」)</b>: §2-2 <b>テンポ</b> (読めたら 1 属性 = 3 タップ・保存すると次の属性へ自動で進む) と §2-3 <b>✏️ 手で入力の窓口</b> (同じシートの中・同じ確認画面) を足した。</p>
 
 <p class="cap">この案の骨子: ① ホームのヒーローに「📸 スクショから登録する」(メンバー全員に出す・いまは運営だけ) → ② 登録シート = 撮り方 (絵つき) と 📷 の大きなボタンだけ → ③ 読み取り結果を確かめて保存 (読めなかったキャラはその場で選ぶ) → 保存すると運営の 📸 模擬ダメージ表にそのまま並ぶ。運営の 📸 模擬の取り込み (代理登録・直し) は残す。Discord に貼る逃げ道も残す。</p>
 
@@ -133,7 +153,7 @@ h2.sec{font-size:18px;font-weight:900;color:#15171c;margin:36px 0 8px;padding-to
       <div class="ttl">📸 模擬を登録しよう <span style="font-size:12px;font-weight:800;color:#c9b8ff">0 / 5 属性</span></div>
       <div class="why">模擬戦の<b>結果画面</b>と<b>戦闘履歴</b>のスクショ 2 枚を選ぶだけ。読み取った属性・ダメージ・5 キャラを確かめて保存すると、あなたの火力が凸プランに入ります (1 属性 30 秒)。</div>
       <button class="btn">📸 スクショから登録する</button>
-      <div class="note" style="color:#aab2c0">うまくいかないときは Discord に貼ってください (運営が登録します)</div>
+      <div class="note" style="color:#aab2c0">スクショが無いときはシートの中の「✏️ 手で入力」で。それも難しければ Discord へ (運営が登録します)</div>
     </div>
     <div class="card"><h3>⏰ 参加可能時間 <small>登録されています</small></h3><div class="note">D 夕方 17〜21時 · E 夜 21〜翌1時 (8 時間) · 凸数: 夕方 1 · 夜 2</div></div>
     <div class="card"><h3>📅 きょうの凸</h3><div class="note">レイド日になると、ここにあなたの凸が出ます</div></div>
@@ -207,6 +227,103 @@ h2.sec{font-size:18px;font-weight:900;color:#15171c;margin:36px 0 8px;padding-to
   </div>
   <div class="note" style="margin-top:10px">PC (900px〜): いまの 📸 模擬の取り込みと同じ受け口。スマホは左の ② のボタンだけ。</div>
 </div></div>
+</div>
+
+<h2 class="sec" id="s2b">2-2. 1 属性ずつ・テンポよく — 読めたら 1 属性 3 タップ</h2>
+<p class="cap">シートの上に <strong>5 属性の進み具合</strong> (ボスの順・✓ 済み / ● いま / ○ まだ / 飛ばした)。シートが<strong>次にやる属性を 1 つ決めて</strong>大きなボタンにする (まだ無い属性のうちボスの順で最初)。
+読めたら確認はシートの中にそのまま出て (画面を切り替えない)、<strong>「保存して次へ ▶ 風圧PT」</strong> で次の属性の 📷 ボタンに戻る。閉じて開き直しても続きから。<br>
+<span class="flow"><span class="s">📷 電撃PT の 2 枚を選ぶ</span><span class="ar">→</span><span class="s">写真 2 枚にチェック</span><span class="ar">→</span><span class="s">保存して次へ ▶</span><span class="ar">→</span><span class="s">📷 風圧PT の 2 枚を…</span></span><br>
+テンポを落とさないための決めごと: <strong>①</strong> 撮った属性が「いま」と違っても、ボス名が決めた属性で受ける (順番どおりでなくてよい・その属性が ✓ になる) <strong>②</strong> 1 枚しか選ばなかったら、読めた分は残して足りない 1 枚だけ足す (選び直させない) <strong>③</strong> 編成が無い属性は「飛ばす」(あとで 📘 から足せる) <strong>④</strong> その属性がもう登録済みなら 1 行だけ聞く (「1 つ目を置き換える / 2 つ目の編成として足す」)。
+保存の直後に次の写真選びを自動で開くのはやめる (iPhone は保存の通信を待つ間にボタンを押した扱いが切れて開けないことがある) — ボタン 1 つ押してもらう。</p>
+<div class="phones">
+<div class="frame"><div class="ph" style="height:480px">
+  <div class="top"><div class="logo">📸 自分の模擬を登録する</div><div class="me">閉じる</div></div>
+  <div class="body">
+    <div class="astrip"><div class="a done">灼熱<small>✓ 25.0B</small></div><div class="a now">電撃<small>● いま</small></div><div class="a">風圧<small>○</small></div><div class="a">鉄甲<small>○</small></div><div class="a">水冷<small>○</small></div></div>
+    <div class="card">
+      <h3>電撃PT の模擬 <small>B1 シニスター に行く編成</small></h3>
+      <button class="btn ink" style="font-size:15px;padding:16px">📷 電撃PT の 2 枚を選ぶ</button>
+      <div class="note">結果画面と戦闘履歴 (📊) の 2 枚。<span class="lnk">撮り方 ▸</span></div>
+      <button class="btn ghost">✏️ スクショが無い → 手で入力</button>
+      <div class="note" style="text-align:right"><span class="lnk" style="color:#6a717b">電撃PT は飛ばす (編成が無い)</span></div>
+    </div>
+    <div class="note" style="padding:0 4px">① いま = まだ無い属性のうちボスの順で最初。上の属性を押すと選び直せる。</div>
+  </div>
+</div></div>
+<div class="frame"><div class="ph" style="height:480px">
+  <div class="top"><div class="logo">📸 自分の模擬を登録する</div><div class="me">閉じる</div></div>
+  <div class="body">
+    <div class="astrip"><div class="a done">灼熱<small>✓ 25.0B</small></div><div class="a now">電撃<small>● いま</small></div><div class="a">風圧<small>○</small></div><div class="a">鉄甲<small>○</small></div><div class="a">水冷<small>○</small></div></div>
+    <div class="card" style="background:#faf8ff;border-color:#e9e3ff">
+      <div style="display:flex;align-items:center;gap:10px"><span class="pill a-elec" style="font-size:12px;padding:5px 11px">電撃PT</span><div><div style="font-size:12px;font-weight:800;color:#6a717b">B1 シニスター · 2 枚を読みました</div><div style="font-size:22px;font-weight:900;color:#15171c;font-variant-numeric:tabular-nums">25.87<span style="font-size:12px;margin-left:2px">B</span> <span class="lnk" style="font-size:11px">✏️</span></div></div></div>
+      <div class="slots5">
+        <div class="tile"><div class="chip">シ<span class="b">Ⅲ</span></div><div class="nm">シンデレラ</div></div>
+        <div class="tile"><div class="chip">ア<span class="b">Ⅲ</span></div><div class="nm">アニス:スパー…</div></div>
+        <div class="tile"><div class="chip">ア<span class="b">Ⅰ</span></div><div class="nm">アニス:スター</div></div>
+        <div class="tile"><div class="chip">メ<span class="b">Ⅲ</span></div><div class="nm">メイデン:アイ…</div></div>
+        <div class="tile"><div class="chip">ナ<span class="b">Ⅱ</span></div><div class="nm">ナユタ</div></div>
+      </div>
+      <div class="note">✓ 5 人そろいました · 違っていたら押して直す</div>
+    </div>
+    <button class="btn" style="font-size:15px;padding:16px">保存して次へ ▶ 風圧PT</button>
+    <div style="display:flex;gap:8px"><button class="btn sub" style="flex:1">撮り直す</button><button class="btn sub" style="flex:1">保存して閉じる</button></div>
+    <div class="note" style="padding:0 4px">② 読めたらすぐこの形。押すのは「保存して次へ」だけ。</div>
+  </div>
+</div></div>
+<div class="frame"><div class="ph" style="height:480px">
+  <div class="top"><div class="logo">📸 自分の模擬を登録する</div><div class="me">閉じる</div></div>
+  <div class="body">
+    <div class="astrip"><div class="a done">灼熱<small>✓ 25.0B</small></div><div class="a now">電撃<small>● いま</small></div><div class="a">風圧<small>○</small></div><div class="a">鉄甲<small>○</small></div><div class="a">水冷<small>○</small></div></div>
+    <div class="card" style="background:#faf8ff;border-color:#e9e3ff">
+      <div style="display:flex;align-items:center;gap:10px"><span class="pill a-elec" style="font-size:12px;padding:5px 11px">電撃PT</span><div><div style="font-size:12px;font-weight:800;color:#6a717b">B1 シニスター · 1 枚を読みました</div><div style="font-size:22px;font-weight:900;color:#15171c;font-variant-numeric:tabular-nums">25.87<span style="font-size:12px;margin-left:2px">B</span></div></div></div>
+      <div class="slots5">
+        <div class="tile"><div class="chip q">？</div><div class="nm">　</div></div><div class="tile"><div class="chip q">？</div><div class="nm">　</div></div><div class="tile"><div class="chip q">？</div><div class="nm">　</div></div><div class="tile"><div class="chip q">？</div><div class="nm">　</div></div><div class="tile"><div class="chip q">？</div><div class="nm">　</div></div>
+      </div>
+      <div class="warn"><span>結果画面だけでした。キャラ名は<b>戦闘履歴</b> (結果画面の右下の 📊) に出ます。</span></div>
+      <button class="btn ink">📷 戦闘履歴を 1 枚足す</button>
+      <div class="note" style="text-align:right"><span class="lnk" style="color:#6a717b">キャラは手で選ぶ</span></div>
+    </div>
+    <div class="note" style="padding:0 4px">③ 1 枚だけでも、読めた分 (ボス・ダメージ) は残して足りない 1 枚だけ足す。逆 (戦闘履歴だけ) なら「結果画面を 1 枚足す」。</div>
+  </div>
+</div></div>
+</div>
+
+<h2 class="sec" id="s2c">2-3. ✏️ 手で入力 — スクショを撮れなかった人の窓口</h2>
+<p class="cap">入口は同じシートの「✏️ スクショが無い → 手で入力」(と 📘 あなたの模擬 の行の ＋)。<strong>確認画面と同じ形</strong>で、空のところを自分で埋める (覚える画面は 1 つ)。<strong>ダメージ</strong> = TOTAL DAMAGE の数字 (25.87 でも 25,865,531,810 でも読める・いまの運営の ✏️ まとめて入力と同じ読み方) /
+<strong>5 人</strong> = 1 タップで入る候補 (<strong>前回のあなた</strong> = 前のレイドのこの属性の凸 / <strong>よく使われる編成</strong> = ユニオンの今回の模擬と直近の凸の人数順 = いまの運営のプリセットと同じ `presetsFor`) か、1 人ずつ選ぶ (よく使うキャラが上 = いまの `charUsage`)。
+保存の口は読み取りと同じ (`_saveMockFor`)・保存して次へで次の属性へ。活動ログには「本人が手で入力」と残す。</p>
+<div class="phones">
+<div class="frame"><div class="ph" style="height:700px">
+  <div class="top"><div class="logo">✏️ 手で入力</div><div class="me">閉じる</div></div>
+  <div class="body">
+    <div class="astrip"><div class="a done">灼熱<small>✓ 25.0B</small></div><div class="a now">電撃<small>● いま</small></div><div class="a">風圧<small>○</small></div><div class="a">鉄甲<small>○</small></div><div class="a">水冷<small>○</small></div></div>
+    <div class="card">
+      <h3>電撃PT の模擬 <small>B1 シニスター に行く編成</small></h3>
+      <div class="note" style="font-weight:800;color:#15171c">ダメージ (TOTAL DAMAGE)</div>
+      <div class="dmgin"><span class="v">25.87</span><span class="u">B</span><span class="note" style="margin-left:auto">数字のキーボード</span></div>
+      <div class="note" style="font-weight:800;color:#15171c;margin-top:4px">編成 5 人 <span style="font-weight:700;color:#6a717b">— 1 タップで入れる</span></div>
+      <div class="preset"><div class="ini"><span>シ</span><span>ア</span><span>ア</span><span>メ</span><span>ナ</span></div><div class="t">前回のあなた<small>第47回 · 電撃 · 25.9B</small></div><span class="go">これにする</span></div>
+      <div class="preset"><div class="ini"><span>シ</span><span>ア</span><span>ア</span><span>ラ</span><span>ナ</span></div><div class="t">よく使われる編成<small>ユニオン 6 人</small></div><span class="go">これにする</span></div>
+      <div class="preset"><div class="ini"><span>モ</span><span>ベ</span><span>ネ</span><span>ミ</span><span>デ</span></div><div class="t">よく使われる編成<small>ユニオン 4 人</small></div><span class="go">これにする</span></div>
+      <div class="note" style="margin-top:2px">または 1 人ずつ:</div>
+      <div class="slots5">
+        <div class="tile"><div class="chip add">＋</div></div><div class="tile"><div class="chip add">＋</div></div><div class="tile"><div class="chip add">＋</div></div><div class="tile"><div class="chip add">＋</div></div><div class="tile"><div class="chip add">＋</div></div>
+      </div>
+    </div>
+    <button class="btn" style="font-size:15px;padding:16px;opacity:.45">保存して次へ ▶ 風圧PT</button>
+    <div class="note" style="padding:0 4px;text-align:center">ダメージと 5 人がそろうと押せます</div>
+  </div>
+</div></div>
+<div style="flex:1;min-width:280px">
+  <div class="cap">手で入力の決めごと (案):
+    <ul>
+      <li><strong>読み取りと同じ流れに乗せる</strong> — 進み具合・「保存して次へ」・登録済みのときの 1 行の質問・飛ばす、は §2-2 と同じ。スクショのある属性は 📷、無い属性だけ ✏️、と混ぜてよい。</li>
+      <li><strong>候補は 3 つまで</strong> (前回のあなた + よく使われる編成 2 つ)。同じ属性のほかの枠とキャラが被る候補は出さない・<strong>別の属性</strong>と被る候補は ⚠ を付けて出す (支援キャラは複数の属性に入るのが普通 = いまの運営の ✏️ と同じ)。</li>
+      <li>入れたダメージがその属性の<strong>いつもの値と大きく違う</strong> (前回の自分の 2 倍 / 半分) ときだけ「25.87B で合っていますか」と 1 回聞く (桁の打ち間違い対策・止めない)。</li>
+      <li>運営の 📸 模擬ダメージ表・✏️ まとめて入力 (運営が代わりに入れる窓口) はそのまま。Discord に貼る逃げ道も残す。</li>
+    </ul>
+  </div>
+</div>
 </div>
 
 <h2 class="sec" id="s3">3. 撮り方 — 2 枚で 3 つ (実際のスクショ)</h2>
@@ -379,7 +496,8 @@ h2.sec{font-size:18px;font-weight:900;color:#15171c;margin:36px 0 8px;padding-to
     <li><strong>本人が直す・消す</strong>を許すか (おすすめ: 許す。運営が登録した行も含めて自分のぶんだけ)。</li>
     <li><strong>Discord に貼る逃げ道</strong>は残す (おすすめ: 残す。案内の順は「まず自分で → 無理なら Discord」)。</li>
     <li>(6) の (a) (b) は、入口を決めたあと<strong>それぞれモック → 承認 → 実装</strong>の順でよいか。</li>
-    <li><strong>スクショは 1 属性ずつ 2 枚</strong> (結果画面 + 戦闘履歴) で選ぶ (おすすめ)。5 属性ぶん 10 枚をまとめて選べるようにすると、どの結果画面とどの戦闘履歴が組かを撮った順で決めることになり、1 枚抜ける・順番が入れ替わると以降が全部ずれる。<span style="color:#6a717b">(12/6 夕に追加)</span></li>
+    <li><strong>スクショは 1 属性ずつ 2 枚</strong> (結果画面 + 戦闘履歴)。<b style="color:#0f7a43">→ 決定 (12/6 夜 ふるり「1 属性ずつ取り込みして、かつテンポよく」)</b> = §2-2。</li>
+    <li><b style="color:#0f7a43">決定 (12/6 夜 ふるり「スクショできなかった人のために手動で登録する窓口も並行して」)</b>: §2-3 ✏️ 手で入力を入口と一緒に作る。決めてほしいのは 1 つ: <strong>本人が手で入れた模擬に、運営の表で印を付けるか</strong> (おすすめ: 付けない — 活動ログに「本人が手で入力」と残すだけ。印を付けるには表に列を足す SQL が要る。打ち間違いは上の「いつもと大きく違うときだけ聞く」で抑える)。</li>
   </ol>
 </div>
 </div></body></html>
