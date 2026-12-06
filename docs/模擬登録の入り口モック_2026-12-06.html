@@ -96,9 +96,29 @@ h2.sec{font-size:18px;font-weight:900;color:#15171c;margin:36px 0 8px;padding-to
 .radio label.on{border-color:#6b3df5;background:#faf8ff}
 .radio label i{flex:none;width:16px;height:16px;border-radius:50%;border:2px solid #c0c5cd;margin-top:1px;box-sizing:border-box}
 .radio label.on i{border:5px solid #6b3df5}
+/* 実際のスクショ (12/6 夕・ふるりの第47回の模擬 = 電撃PT) に輪と番号を重ねる */
+.real{position:relative;margin:0;padding:12px 12px 0}
+.real .pic{position:relative}
+.real img{display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.real .rr{position:absolute;border:3px solid #ffd43b;border-radius:10px;box-shadow:0 0 0 2px rgba(0,0,0,.55);pointer-events:none}
+.real .rr .cn{position:absolute;left:-13px;top:-13px;width:24px;height:24px;border-radius:50%;background:#6b3df5;color:#fff;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 3px rgba(255,255,255,.95)}
+.real .rr .tg{position:absolute;right:-6px;bottom:calc(100% + 6px);white-space:nowrap;background:#15171c;color:#fff;font-size:11px;font-weight:900;border-radius:8px;padding:3px 7px}
+.real figcaption{font-size:12px;line-height:1.55;color:#3a3f46;padding:8px 2px 0}
+.real figcaption b{color:#15171c}
+.real.ng{padding-top:12px}
+.real.ng::after{left:20px;top:20px}
+.real.okm::after{left:20px;top:20px}
+.shots2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.thumbs{display:flex;gap:10px;align-items:flex-start;justify-content:center}
+.thumbs figure{margin:0;width:118px;flex:none}
+.thumbs img{display:block;width:118px;height:auto;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.thumbs figcaption{font-size:10px;font-weight:800;color:#3a3f46;line-height:1.35;padding-top:4px;text-align:center}
+.chg{font-size:13px;line-height:1.7;color:#15171c;background:#fffbe6;border:1px solid #f5d08a;border-left:6px solid #d97706;border-radius:12px;padding:10px 14px;margin:0 0 14px}
 </style></head><body><div class="wrap">
 <h1 class="pg">しりすこPAD 模擬登録の入り口モック — メンバーが自分で登録する</h1>
-<p class="lead">2026-12-06 の案 (第47回の反省: 模擬の登録を運営がぜんぶ行うのは限界)。以前「運営が登録する」にした理由 (システムを扱えないメンバーがいる) はそのままなので、<strong>入口は 1 つ・手順は 3 つ・スクショの撮り方を絵で</strong>。読み取りは今の 📸 模擬の取り込みと同じ AI (変えない)。人名・ボス名・数字はすべて見本です。</p>
+<p class="lead">2026-12-06 の案 (第47回の反省: 模擬の登録を運営がぜんぶ行うのは限界)。以前「運営が登録する」にした理由 (システムを扱えないメンバーがいる) はそのままなので、<strong>入口は 1 つ・手順は 3 つ・スクショの撮り方を絵で</strong>。読み取りは今の 📸 模擬の取り込みと同じ AI (変えない)。撮り方の写真は<strong>実際のスクショ</strong> (第47回の模擬・電撃PT)。そのほかの人名・数字は見本です。</p>
+
+<p class="chg"><b>12/6 夕に直したこと</b>: 撮り方を実際のスクショで描き直した。<b>1 属性に 2 枚要る</b> — 結果画面にはキャラ名が無く、右下の 📊 で開く「戦闘履歴」ではボス名がパネルの裏に隠れるため (前の版は 1 枚に全部写る模式図で、実際の画面と違っていた)。あわせて「5 属性ぶんを一度に選ぶ」をやめて <b>1 属性ずつ 2 枚</b>にした (§2・§7 の ⑦)。</p>
 
 <p class="cap">この案の骨子: ① ホームのヒーローに「📸 スクショから登録する」(メンバー全員に出す・いまは運営だけ) → ② 登録シート = 撮り方 (絵つき) と 📷 の大きなボタンだけ → ③ 読み取り結果を確かめて保存 (読めなかったキャラはその場で選ぶ) → 保存すると運営の 📸 模擬ダメージ表にそのまま並ぶ。運営の 📸 模擬の取り込み (代理登録・直し) は残す。Discord に貼る逃げ道も残す。</p>
 
@@ -111,7 +131,7 @@ h2.sec{font-size:18px;font-weight:900;color:#15171c;margin:36px 0 8px;padding-to
     <div class="hero">
       <div class="kick">第48回 · 前日 · いちばん急ぐこと</div>
       <div class="ttl">📸 模擬を登録しよう <span style="font-size:12px;font-weight:800;color:#c9b8ff">0 / 5 属性</span></div>
-      <div class="why">模擬戦の結果のスクショを選ぶだけ。読み取った属性・ダメージ・5 キャラを確かめて保存すると、あなたの火力が凸プランに入ります (30 秒)。</div>
+      <div class="why">模擬戦の<b>結果画面</b>と<b>戦闘履歴</b>のスクショ 2 枚を選ぶだけ。読み取った属性・ダメージ・5 キャラを確かめて保存すると、あなたの火力が凸プランに入ります (1 属性 30 秒)。</div>
       <button class="btn">📸 スクショから登録する</button>
       <div class="note" style="color:#aab2c0">うまくいかないときは Discord に貼ってください (運営が登録します)</div>
     </div>
@@ -142,31 +162,32 @@ h2.sec{font-size:18px;font-weight:900;color:#15171c;margin:36px 0 8px;padding-to
 </div>
 
 <h2 class="sec" id="s2">2. 登録シート — 手順は 3 つだけ</h2>
-<p class="cap">ボタンを押すと出るシート。<strong>①撮り方 (絵つき・畳める) → ②📷 スクショを選ぶ → ③確かめて保存</strong>。入力欄は 1 つも無い (ダメージもキャラも読み取りから)。5 属性ぶんのスクショを一度に選んでよい (1 枚 = 1 属性・1 枚ずつ確かめる)。右は PC で開いたときの ② (貼り付け・落とすでも読める = いまの 📸 と同じ `_FILE_DROPS`)。</p>
+<p class="cap">ボタンを押すと出るシート。<strong>①撮り方 (絵つき・畳める) → ②📷 スクショを選ぶ → ③確かめて保存</strong>。入力欄は 1 つも無い (ダメージもキャラも読み取りから)。<strong>1 属性 = 2 枚 (結果画面 + 戦闘履歴)</strong> を一緒に選び、1 属性ずつ確かめる (2 枚の順番は問わない = いまの読み取りが 2 枚を突き合わせる `mergeOcrAttackResults`)。右は PC で開いたときの ② (貼り付け・落とすでも読める = いまの 📸 と同じ `_FILE_DROPS`)。</p>
 <div class="phones">
-<div class="frame"><div class="ph" style="height:760px">
+<div class="frame"><div class="ph" style="height:930px">
   <div class="top"><div class="logo">📸 自分の模擬を登録する</div><div class="me">閉じる</div></div>
   <div class="body">
     <div class="note" style="padding:0 4px">今回 (第48回) の模擬 · <b style="color:#15171c">0 / 5 属性</b> · 灼熱 · 電撃 · 風圧 · 鉄甲 · 水冷</div>
     <div class="card">
       <div class="step"><div class="no">1</div><div class="tx">
         <b>撮り方を確かめる</b>
-        <ul class="pts">
-          <li><span class="ic">名</span><span><b style="color:#15171c">キャラ名の先頭が読めるスクショ</b>にしてください。PAD はアイコンではなく<b style="color:#15171c">名前の文字</b>でキャラを判別します (途中で切れていても先頭が読めれば直せます)。</span></li>
-          <li><span class="ic">TD</span><span><b style="color:#15171c">TOTAL DAMAGE の数字</b>が入っていること。</span></li>
-          <li><span class="ic">B</span><span>上の<b style="color:#15171c">ボス名</b>が入っていること (属性はボス名から決めます)。</span></li>
-        </ul>
-        <div style="display:flex;gap:8px;align-items:center">
-          <div class="shotwrap" style="max-width:150px"><div class="shot okm" style="border-radius:8px"><div class="boss" style="top:14px;font-size:9px">サイレン</div><div class="tdl" style="top:30px;font-size:6px">TOTAL DAMAGE</div><div class="tdv" style="top:38px;font-size:11px">9,673,613,117</div><div class="pts5" style="bottom:5px;gap:3px"><div class="pt" style="width:22px"><div class="fc" style="width:16px;height:18px"></div><div class="nm" style="font-size:4.5px;width:24px">紅蓮:ブラ</div></div><div class="pt" style="width:22px"><div class="fc" style="width:16px;height:18px"></div><div class="nm" style="font-size:4.5px;width:24px">リトルマー</div></div><div class="pt" style="width:22px"><div class="fc" style="width:16px;height:18px"></div><div class="nm" style="font-size:4.5px;width:24px">ラピ:レッ</div></div><div class="pt" style="width:22px"><div class="fc" style="width:16px;height:18px"></div><div class="nm" style="font-size:4.5px;width:24px">クラウン</div></div><div class="pt" style="width:22px"><div class="fc" style="width:16px;height:18px"></div><div class="nm" style="font-size:4.5px;width:24px">アニス:ス</div></div></div></div></div>
-          <div class="note" style="flex:1">模擬戦の<b style="color:#15171c">結果画面</b>を、画面ぜんぶそのまま (拡大・切り抜きしない)。<br><span class="lnk">くわしい撮り方と NG 例を見る ▸</span></div>
+        <div class="thumbs">
+          <figure><img src="mock-entry-img/result.jpg" alt="結果画面の例"><figcaption>① 結果画面<br>(ボス名・TOTAL DAMAGE)</figcaption></figure>
+          <div style="align-self:center;font-size:18px;font-weight:900;color:#6b3df5">→<div style="font-size:10px">📊</div></div>
+          <figure><img src="mock-entry-img/history.jpg" alt="戦闘履歴の例"><figcaption>② 戦闘履歴<br>(5 人の名前)</figcaption></figure>
         </div>
+        <ul class="pts">
+          <li><span class="ic">2</span><span><b style="color:#15171c">1 属性に 2 枚</b>。結果画面を撮ったら、右下の <b style="color:#15171c">📊</b> を押して出る「戦闘履歴」も撮る。</span></li>
+          <li><span class="ic">名</span><span>PAD は<b style="color:#15171c">名前の文字</b>でキャラを判別します。「アニス：スパー」のように切れていても先頭が読めれば大丈夫。</span></li>
+          <li><span class="ic">全</span><span>画面ぜんぶそのまま (拡大・切り抜きしない)。 <span class="lnk">くわしい撮り方と NG 例を見る ▸</span></span></li>
+        </ul>
       </div></div>
     </div>
     <div class="card">
       <div class="step"><div class="no">2</div><div class="tx">
         <b>スクショを選ぶ</b>
-        <button class="btn ink" style="font-size:15px;padding:16px">📷 スクショを選ぶ</button>
-        <div class="note">写真から選びます。<b style="color:#15171c">5 属性ぶんを一度に選んで OK</b> (1 枚 = 1 属性)。1 枚ずつ読み取って確かめます。</div>
+        <button class="btn ink" style="font-size:15px;padding:16px">📷 スクショを 2 枚選ぶ</button>
+        <div class="note">写真から<b style="color:#15171c">結果画面と戦闘履歴の 2 枚</b>を一緒に選びます (順番はどちらでも)。1 属性ずつ — 保存したら次の属性の 2 枚へ。</div>
       </div></div>
     </div>
     <div class="card" style="opacity:.55">
@@ -182,94 +203,76 @@ h2.sec{font-size:18px;font-weight:900;color:#15171c;margin:36px 0 8px;padding-to
   <div class="card" style="border:2px dashed #6b3df5;background:#faf8ff;align-items:center;padding:28px 14px">
     <div style="font-size:28px">📷</div>
     <div style="font-size:14px;font-weight:900;color:#15171c">ここにスクショを落とす / 貼り付け (Ctrl+V)</div>
-    <div class="note">または <span class="lnk">ファイルを選ぶ</span> — 5 枚まとめて OK</div>
+    <div class="note">または <span class="lnk">ファイルを選ぶ</span> — 結果画面と戦闘履歴の 2 枚 (1 属性ぶん)</div>
   </div>
   <div class="note" style="margin-top:10px">PC (900px〜): いまの 📸 模擬の取り込みと同じ受け口。スマホは左の ② のボタンだけ。</div>
 </div></div>
 </div>
 
-<h2 class="sec" id="s3">3. 撮り方 — 読み取りに要るもの 3 つ (絵つき)</h2>
-<p class="cap">シートの「くわしい撮り方と NG 例を見る」とヘルプの章に、この絵をそのまま置く。読み取りの AI が見るのは <strong>①ボス名 (→ 属性) ②TOTAL DAMAGE の数字 ③5 人のキャラ名 (文字)</strong>。<strong>アイコンの絵だけではキャラを決められない</strong> — 名前の先頭の数文字が読めれば、途中で切れていても (「紅蓮:ブラックシ…」) 正式名に直して登録される。Discord に貼るときも同じ撮り方でよい。</p>
+<h2 class="sec" id="s3">3. 撮り方 — 2 枚で 3 つ (実際のスクショ)</h2>
+<p class="cap">シートの「くわしい撮り方と NG 例を見る」とヘルプの章に、この写真をそのまま置く。読み取りの AI が見るのは <strong>①ボス名 (→ 属性) ②TOTAL DAMAGE の数字 ③5 人のキャラ名 (文字)</strong>。<strong>1 枚には収まらない</strong> — 結果画面にはキャラ名が無く、戦闘履歴ではボス名がパネルの裏に隠れる。だから 2 枚。2 枚は読み取りが突き合わせて 1 つの模擬にする (いまの運営の 📸 も同じ)。Discord に貼るときも同じ 2 枚でよい。</p>
 <div class="two">
-<div>
-  <div class="shotwrap okm"><div class="shot">
-    <div class="hdr">UNION RAID · 模擬戦</div>
-    <div class="ok">OPERATION COMPLETE</div>
-    <div class="boss">Ⅱ サイレン</div>
-    <div class="hp"><i></i></div>
-    <div class="tdl">TOTAL DAMAGE</div>
-    <div class="tdv">9,673,613,117</div>
-    <div class="pts5">
-      <div class="pt"><div class="fc"><i>Ⅲ</i></div><div class="nm">紅蓮:ブラックシャドウ</div></div>
-      <div class="pt"><div class="fc"><i>Ⅱ</i></div><div class="nm">リトルマーメイド</div></div>
-      <div class="pt"><div class="fc"><i>Ⅲ</i></div><div class="nm">ラピ:レッドフード</div></div>
-      <div class="pt"><div class="fc"><i>Ⅰ</i></div><div class="nm">クラウン</div></div>
-      <div class="pt"><div class="fc"><i>Ⅱ</i></div><div class="nm">アニス:スター</div></div>
-    </div>
-    <div class="ring" style="left:36%;right:36%;top:28px;height:28px"></div><div class="cn" style="left:calc(36% - 30px);top:30px">1</div>
-    <div class="ring" style="left:30%;right:30%;top:70px;height:48px"></div><div class="cn" style="left:calc(30% - 30px);top:82px">2</div>
-    <div class="ring" style="left:8%;right:8%;bottom:6px;height:22px"></div><div class="cn" style="left:calc(8% - 30px);bottom:5px">3</div>
-  </div></div>
-  <p class="note" style="margin:8px 0 0">○ 良い例 — 結果画面を画面ぜんぶそのまま。横画面でも縦画面でもよい。</p>
+<div class="shots2">
+  <figure class="real okm">
+    <div class="pic"><img src="mock-entry-img/result.jpg" alt="結果画面 (シニスター・TOTAL DAMAGE 25,865,531,810)">
+    <div class="rr" style="left:4%;top:65.8%;width:44%;height:5.2%"><span class="cn">1</span></div>
+    <div class="rr" style="left:3%;top:77.6%;width:91%;height:7.4%"><span class="cn">2</span></div>
+    <div class="rr" style="left:84.5%;top:92.2%;width:12.5%;height:6%"><span class="tg">ここを押す</span></div></div>
+    <figcaption><b>1 枚目 = 結果画面</b> (模擬戦が終わった画面)。① ボス名 ② TOTAL DAMAGE が入る。右下の <b>📊</b> を押すと 2 枚目の画面になる。</figcaption>
+  </figure>
+  <figure class="real okm">
+    <div class="pic"><img src="mock-entry-img/history.jpg" alt="戦闘履歴 (シンデレラ・アニス：スパー・アニス：スター・メイデン：アイ・ナユタ)">
+    <div class="rr" style="left:27.6%;top:28.4%;width:30.4%;height:43.6%"><span class="cn">3</span></div></div>
+    <figcaption><b>2 枚目 = 戦闘履歴</b> (📊 を押した画面)。③ 5 人の名前が入る。閉じずにそのまま撮る。</figcaption>
+  </figure>
 </div>
 <div>
   <ul class="pts" style="gap:12px">
-    <li><span class="ic" style="width:26px;height:26px;border-radius:50%;background:#6b3df5;color:#fff;font-size:13px">1</span><span style="font-size:13px;line-height:1.65"><b style="color:#15171c">ボス名</b> — 上の「Ⅱ サイレン」。ここから<b style="color:#15171c">属性 (電撃PT)</b> を決めます。ローマ数字 (Ⅰ〜Ⅴ) は読まなくてよい。</span></li>
-    <li><span class="ic" style="width:26px;height:26px;border-radius:50%;background:#6b3df5;color:#fff;font-size:13px">2</span><span style="font-size:13px;line-height:1.65"><b style="color:#15171c">TOTAL DAMAGE の数字</b> — 「9,673,613,117」が <b style="color:#15171c">9.67B</b> として入ります。</span></li>
-    <li><span class="ic" style="width:26px;height:26px;border-radius:50%;background:#6b3df5;color:#fff;font-size:13px">3</span><span style="font-size:13px;line-height:1.65"><b style="color:#15171c">5 人のキャラ名 (文字)</b> — アイコンの下の名前。<b style="color:#b3261e">名前が写っていないとキャラは入りません</b>。先頭が読めれば途中で切れていても (「紅蓮:ブラックシ…」) 正式名に直します。</span></li>
+    <li><span class="ic" style="width:26px;height:26px;border-radius:50%;background:#6b3df5;color:#fff;font-size:13px">1</span><span style="font-size:13px;line-height:1.65"><b style="color:#15171c">ボス名</b> — 「シニスター」。ここから<b style="color:#15171c">属性 (電撃PT)</b> を決めます。</span></li>
+    <li><span class="ic" style="width:26px;height:26px;border-radius:50%;background:#6b3df5;color:#fff;font-size:13px">2</span><span style="font-size:13px;line-height:1.65"><b style="color:#15171c">TOTAL DAMAGE の数字</b> — 「25,865,531,810」が <b style="color:#15171c">25.87B</b> として入ります (上の HP REMAINING ではない)。</span></li>
+    <li><span class="ic" style="width:26px;height:26px;border-radius:50%;background:#6b3df5;color:#fff;font-size:13px">3</span><span style="font-size:13px;line-height:1.65"><b style="color:#15171c">5 人のキャラ名 (文字)</b> — 戦闘履歴の名前。<b style="color:#b3261e">名前が写っていないとキャラは入りません</b>。先頭が読めれば切れていても正式名に直します:<br>
+      「アニス：スパー」→ <b style="color:#15171c">アニス:スパークリングサマー</b> / 「メイデン：アイ」→ <b style="color:#15171c">メイデン:アイスローズ</b></span></li>
   </ul>
-  <div class="warn" style="margin-top:12px">⚠ よくある失敗: 下が切れて名前が無い / 拡大しすぎて名前が画面の外 / 戦闘中の画面 (結果画面ではない) — 下の NG 例</div>
+  <div class="warn" style="margin-top:12px"><span>⚠ この例のように <b>アニス:スター と アニス:スパークリングサマー</b> は顔が似ている。アイコンだけだと読み違えやすいので、名前の文字が要る。</span></div>
+  <div class="warn" style="margin-top:8px">⚠ よくある失敗: 結果画面だけ (戦闘履歴を撮っていない) / 戦闘履歴だけ / 拡大・切り抜きで名前が画面の外 — 下の NG 例</div>
 </div>
 </div>
 
 <div class="ex" style="margin-top:16px">
   <div class="one">
-    <h4>NG ① 下が切れている</h4>
-    <div class="shotwrap ng"><div style="height:190px;overflow:hidden;border-radius:12px"><div class="shot" style="border-radius:0;height:300px;aspect-ratio:auto">
-      <div class="ok">OPERATION COMPLETE</div><div class="boss">Ⅱ サイレン</div><div class="hp"><i></i></div><div class="tdl">TOTAL DAMAGE</div><div class="tdv">9,673,613,117</div>
-      <div class="pts5" style="bottom:auto;top:150px"><div class="pt"><div class="fc"></div><div class="nm">紅蓮:ブラックシャドウ</div></div><div class="pt"><div class="fc"></div><div class="nm">リトルマーメイド</div></div><div class="pt"><div class="fc"></div><div class="nm">ラピ:レッドフード</div></div><div class="pt"><div class="fc"></div><div class="nm">クラウン</div></div><div class="pt"><div class="fc"></div><div class="nm">アニス:スター</div></div></div>
-    </div></div></div>
-    <p>アイコンの上半分だけで<b>名前が写っていない</b>。キャラが 1 人も入らず、保存前に 5 人ぜんぶ選ぶことになる。</p>
+    <h4>NG ① 結果画面だけ</h4>
+    <figure class="real ng" style="padding:0;max-width:200px;margin:0 auto"><img src="mock-entry-img/result.jpg" alt="結果画面だけ"></figure>
+    <p>ボスとダメージは入るが、結果画面には<b>キャラ名が無い</b>。キャラが 1 人も入らず、保存前に 5 人ぜんぶ選ぶことになる → 📊 を押して戦闘履歴も撮る。</p>
   </div>
   <div class="one">
-    <h4>NG ② 拡大・切り抜き</h4>
-    <div class="shotwrap ng"><div style="aspect-ratio:16/9;overflow:hidden;border-radius:12px"><div class="shot" style="transform:scale(1.9);transform-origin:50% 42%;border-radius:0">
-      <div class="ok">OPERATION COMPLETE</div><div class="boss">Ⅱ サイレン</div><div class="hp"><i></i></div><div class="tdl">TOTAL DAMAGE</div><div class="tdv">9,673,613,117</div>
-      <div class="pts5"><div class="pt"><div class="fc"></div><div class="nm">紅蓮:ブラックシャドウ</div></div><div class="pt"><div class="fc"></div><div class="nm">リトルマーメイド</div></div><div class="pt"><div class="fc"></div><div class="nm">ラピ:レッドフード</div></div><div class="pt"><div class="fc"></div><div class="nm">クラウン</div></div><div class="pt"><div class="fc"></div><div class="nm">アニス:スター</div></div></div>
-    </div></div></div>
-    <p>数字は読めても<b>名前が画面の外</b>。画面ぜんぶをそのまま撮る (小さくても文字は読めます)。</p>
+    <h4>NG ② 戦闘履歴だけ</h4>
+    <figure class="real ng" style="padding:0;max-width:200px;margin:0 auto"><img src="mock-entry-img/history.jpg" alt="戦闘履歴だけ"></figure>
+    <p>キャラは入るが、<b>ボス名がパネルの裏</b>で属性が決まらない (下に TOTAL DAMAGE が透けて見えても、薄くて読み違えやすい)。結果画面も撮る。</p>
   </div>
   <div class="one">
-    <h4>NG ③ 戦闘中の画面</h4>
-    <div class="shotwrap ng"><div class="shot">
-      <div class="hdr">02:13</div>
-      <div class="boss" style="top:12px;font-size:12px">サイレン</div>
-      <div class="hp" style="top:34px;left:10%;right:10%"><i style="width:48%"></i></div>
-      <div style="position:absolute;left:0;right:0;top:46px;text-align:center;font-size:9px;color:#aab2c0;font-weight:800">52,118,204,113 / 99,856,279,200</div>
-      <div style="position:absolute;right:14px;bottom:14px;display:flex;gap:6px"><div style="width:30px;height:30px;border-radius:50%;background:#394259"></div><div style="width:30px;height:30px;border-radius:50%;background:#394259"></div><div style="width:40px;height:40px;border-radius:50%;background:#6b3df5"></div></div>
-      <div style="position:absolute;left:14px;bottom:14px;font-size:9px;color:#aab2c0;font-weight:800">DAMAGE 4,120,336,900</div>
-    </div></div>
-    <p><b>TOTAL DAMAGE が無い</b> (戦闘中の与ダメは途中の値)。戦闘が終わった「OPERATION COMPLETE」の画面で。</p>
+    <h4>NG ③ 拡大・切り抜き</h4>
+    <figure class="real ng" style="padding:0;max-width:120px;margin:0 auto"><img src="mock-entry-img/ng-cut.jpg" alt="名前が切れた戦闘履歴"></figure>
+    <p>アイコンだけで<b>名前が画面の外</b>。似た顔のキャラを取り違える。画面ぜんぶをそのまま撮る (小さくても文字は読めます)。</p>
   </div>
 </div>
 
 <h2 class="sec" id="s4">4. 読み取り結果を確かめて保存 (③)</h2>
-<p class="cap">いまの `myDmgPreviewModal` (運営の 📸 と同じ画面) を本人用に。変えるのは 3 つ: <strong>読めなかったキャラは「？」で止めて本人に選ばせる</strong> (5 人そろうまで保存しない — 「同じキャラは 1 日 1 回」の判定に欠けが出るため) / 保存先 (編成①②③) は<strong>見せずに自動</strong> (空いている枠へ・同じ編成なら上書き = いまの `defaultSlot`) / 「🔒 この編成で予約する」は出さない (予約は運営)。左 = 1 人読めなかった / 右 = 押して選んだあと。</p>
+<p class="cap">いまの `myDmgPreviewModal` (運営の 📸 と同じ画面) を本人用に。変えるのは 3 つ: <strong>読めなかったキャラは「？」で止めて本人に選ばせる</strong> (5 人そろうまで保存しない — 「同じキャラは 1 日 1 回」の判定に欠けが出るため) / 保存先 (編成①②③) は<strong>見せずに自動</strong> (空いている枠へ・同じ編成なら上書き = いまの `defaultSlot`) / 「🔒 この編成で予約する」は出さない (予約は運営)。左 = 1 人読めなかった (例: 戦闘履歴が少し切れていた) / 右 = 押して選んだあと。数字とキャラは上の実際のスクショ 2 枚を読んだ場合。</p>
 <div class="phones">
 <div class="frame"><div class="ph" style="height:760px">
-  <div class="top"><div class="logo">📷 読み取り結果 <span style="font-size:11px;color:#6a717b;font-weight:800">1 / 2 枚目</span></div><div class="me">閉じる</div></div>
+  <div class="top"><div class="logo">📷 読み取り結果 <span style="font-size:11px;color:#6a717b;font-weight:800">2 枚を読みました</span></div><div class="me">閉じる</div></div>
   <div class="body">
     <div class="card" style="background:#faf8ff;border-color:#e9e3ff">
-      <div style="display:flex;align-items:center;gap:10px"><span class="pill a-elec" style="font-size:12px;padding:5px 11px">電撃PT</span><div><div style="font-size:12px;font-weight:800;color:#6a717b">B2 サイレン に行く編成</div><div style="font-size:22px;font-weight:900;color:#15171c;font-variant-numeric:tabular-nums">9.67<span style="font-size:12px;margin-left:2px">B</span> <span class="lnk" style="font-size:11px">✏️</span></div></div></div>
+      <div style="display:flex;align-items:center;gap:10px"><span class="pill a-elec" style="font-size:12px;padding:5px 11px">電撃PT</span><div><div style="font-size:12px;font-weight:800;color:#6a717b">B1 シニスター に行く編成</div><div style="font-size:22px;font-weight:900;color:#15171c;font-variant-numeric:tabular-nums">25.87<span style="font-size:12px;margin-left:2px">B</span> <span class="lnk" style="font-size:11px">✏️</span></div></div></div>
     </div>
     <div class="card">
       <h3>認識した編成 5 キャラ <small>押すと直せます</small></h3>
       <div style="display:flex;gap:6px;justify-content:space-between">
-        <div class="tile"><div class="chip">紅<span class="b">Ⅲ</span></div><div class="nm">紅蓮:ブラックシャドウ</div></div>
-        <div class="tile"><div class="chip">リ<span class="b">Ⅱ</span></div><div class="nm">リトルマーメイド</div></div>
-        <div class="tile"><div class="chip">ラ<span class="b">Ⅲ</span></div><div class="nm">ラピ:レッドフード</div></div>
+        <div class="tile"><div class="chip">シ<span class="b">Ⅲ</span></div><div class="nm">シンデレラ</div></div>
+        <div class="tile"><div class="chip">ア<span class="b">Ⅲ</span></div><div class="nm">アニス:スパークリングサマー</div></div>
+        <div class="tile"><div class="chip">ア<span class="b">Ⅰ</span></div><div class="nm">アニス:スター</div></div>
         <div class="tile"><div class="chip q">？</div><div class="nm" style="color:#b3261e">読めず → 選ぶ</div></div>
-        <div class="tile"><div class="chip">ア<span class="b">Ⅱ</span></div><div class="nm">アニス:スター</div></div>
+        <div class="tile"><div class="chip">ナ<span class="b">Ⅱ</span></div><div class="nm">ナユタ</div></div>
       </div>
       <div class="warn">⚠ 1 人読めませんでした。「？」を押して選んでから保存します (よく使うキャラが上に出ます)。</div>
     </div>
@@ -278,25 +281,25 @@ h2.sec{font-size:18px;font-weight:900;color:#15171c;margin:36px 0 8px;padding-to
   </div>
 </div></div>
 <div class="frame"><div class="ph" style="height:760px">
-  <div class="top"><div class="logo">📷 読み取り結果 <span style="font-size:11px;color:#6a717b;font-weight:800">1 / 2 枚目</span></div><div class="me">閉じる</div></div>
+  <div class="top"><div class="logo">📷 読み取り結果 <span style="font-size:11px;color:#6a717b;font-weight:800">2 枚を読みました</span></div><div class="me">閉じる</div></div>
   <div class="body">
     <div class="card" style="background:#faf8ff;border-color:#e9e3ff">
-      <div style="display:flex;align-items:center;gap:10px"><span class="pill a-elec" style="font-size:12px;padding:5px 11px">電撃PT</span><div><div style="font-size:12px;font-weight:800;color:#6a717b">B2 サイレン に行く編成</div><div style="font-size:22px;font-weight:900;color:#15171c;font-variant-numeric:tabular-nums">9.67<span style="font-size:12px;margin-left:2px">B</span> <span class="lnk" style="font-size:11px">✏️</span></div></div></div>
+      <div style="display:flex;align-items:center;gap:10px"><span class="pill a-elec" style="font-size:12px;padding:5px 11px">電撃PT</span><div><div style="font-size:12px;font-weight:800;color:#6a717b">B1 シニスター に行く編成</div><div style="font-size:22px;font-weight:900;color:#15171c;font-variant-numeric:tabular-nums">25.87<span style="font-size:12px;margin-left:2px">B</span> <span class="lnk" style="font-size:11px">✏️</span></div></div></div>
     </div>
     <div class="card">
       <h3>認識した編成 5 キャラ <small>押すと直せます</small></h3>
       <div style="display:flex;gap:6px;justify-content:space-between">
-        <div class="tile"><div class="chip">紅<span class="b">Ⅲ</span></div><div class="nm">紅蓮:ブラックシャドウ</div></div>
-        <div class="tile"><div class="chip">リ<span class="b">Ⅱ</span></div><div class="nm">リトルマーメイド</div></div>
-        <div class="tile"><div class="chip">ラ<span class="b">Ⅲ</span></div><div class="nm">ラピ:レッドフード</div></div>
-        <div class="tile"><div class="chip" style="box-shadow:0 0 0 2px #6b3df5">ク<span class="b">Ⅰ</span></div><div class="nm">クラウン</div></div>
-        <div class="tile"><div class="chip">ア<span class="b">Ⅱ</span></div><div class="nm">アニス:スター</div></div>
+        <div class="tile"><div class="chip">シ<span class="b">Ⅲ</span></div><div class="nm">シンデレラ</div></div>
+        <div class="tile"><div class="chip">ア<span class="b">Ⅲ</span></div><div class="nm">アニス:スパークリングサマー</div></div>
+        <div class="tile"><div class="chip">ア<span class="b">Ⅰ</span></div><div class="nm">アニス:スター</div></div>
+        <div class="tile"><div class="chip" style="box-shadow:0 0 0 2px #6b3df5">メ<span class="b">Ⅲ</span></div><div class="nm">メイデン:アイスローズ</div></div>
+        <div class="tile"><div class="chip">ナ<span class="b">Ⅱ</span></div><div class="nm">ナユタ</div></div>
       </div>
       <div class="note">✓ 5 人そろいました</div>
     </div>
     <div class="note" style="padding:0 4px">保存先は自動 (空いている枠へ・同じ編成なら上書き)。保存すると運営に届きます。</div>
     <div style="display:flex;gap:8px"><button class="btn ink" style="flex:1">保存する</button><button class="btn sub" style="flex:none;width:96px">撮り直す</button></div>
-    <div class="note" style="text-align:center">保存したら 2 枚目 (灼熱PT) へ</div>
+    <div class="note" style="text-align:center">保存したら次の属性へ (📷 でまた 2 枚)</div>
   </div>
 </div></div>
 </div>
@@ -325,7 +328,7 @@ h2.sec{font-size:18px;font-weight:900;color:#15171c;margin:36px 0 8px;padding-to
     <ul>
       <li><strong>📸 模擬の取り込み・✏️ まとめて入力・模擬ダメージ表はそのまま</strong>。メンバーが自分で保存した行も同じ表 (player_damages) に入るので、表にそのまま並ぶ (被りの赤枠・〆・未完のみ も同じ)。</li>
       <li>代理登録 (Discord に貼った人のぶん) と直しは今までどおり運営の 📸 でできる。本人が直したあとに運営が上書きすることもできる (後勝ち・活動ログに誰が)。</li>
-      <li>読み取りの AI は同じ (1 回 ≈ $0.003〜0.005)。32 人 × 5 枚で $1 以下。本人の端末でも同じ写しの仕組み (同じ画像は読み直さない)。</li>
+      <li>読み取りの AI は同じ (1 回 ≈ $0.003〜0.005)。32 人 × 5 属性 × 2 枚 = 320 回で $1〜1.6。本人の端末でも同じ写しの仕組み (同じ画像は読み直さない)。</li>
       <li>「読めなかったキャラは本人が選ぶ」ので、運営が後から名前を直す手間が減る。</li>
     </ul>
   </div>
@@ -376,6 +379,7 @@ h2.sec{font-size:18px;font-weight:900;color:#15171c;margin:36px 0 8px;padding-to
     <li><strong>本人が直す・消す</strong>を許すか (おすすめ: 許す。運営が登録した行も含めて自分のぶんだけ)。</li>
     <li><strong>Discord に貼る逃げ道</strong>は残す (おすすめ: 残す。案内の順は「まず自分で → 無理なら Discord」)。</li>
     <li>(6) の (a) (b) は、入口を決めたあと<strong>それぞれモック → 承認 → 実装</strong>の順でよいか。</li>
+    <li><strong>スクショは 1 属性ずつ 2 枚</strong> (結果画面 + 戦闘履歴) で選ぶ (おすすめ)。5 属性ぶん 10 枚をまとめて選べるようにすると、どの結果画面とどの戦闘履歴が組かを撮った順で決めることになり、1 枚抜ける・順番が入れ替わると以降が全部ずれる。<span style="color:#6a717b">(12/6 夕に追加)</span></li>
   </ol>
 </div>
 </div></body></html>
