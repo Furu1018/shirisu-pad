@@ -1571,11 +1571,13 @@ window.supabaseAddAttack = async function ({ seasonId, playerId, attackDate, bos
 // ✓ の行 (source あり) は 61 の undo_attack_done で消す: この ✓ で減らした HP (hp_applied_raw) を戻す — 🎯 で合わせたあと・レベルが変わったあとは戻さない。
 //   戻り値 = { hp: { restored, after, note } | null } (数字の報告は従来どおり null)
 window.supabaseDeleteAttack = async function (attackId, opts = {}) {
-    const loadOld = (cols) => supabase.from('attacks').select(cols).eq('id', attackId).single();
+    // maybeSingle: ほかの運営が先に消していたら行が無い → 例外にせず「もう消えていた」(deleted: false・note 'gone') で返す (Codex 監査 2026-12-07)
+    const loadOld = (cols) => supabase.from('attacks').select(cols).eq('id', attackId).maybeSingle();
     let { data: old, error: oErr } = await loadOld('damage_raw, season_id, boss_number, source, hp_applied_raw');
     if (oErr && _isMissingColumnErr(oErr, 'hp_applied_raw')) ({ data: old, error: oErr } = await loadOld('damage_raw, season_id, boss_number, source'));
     if (oErr && _isMissingColumnErr(oErr, 'source')) ({ data: old, error: oErr } = await loadOld('damage_raw, season_id, boss_number'));
     if (oErr) throw oErr;
+    if (!old) return { hp: { restored: 0, after: null, note: 'gone' }, deleted: false };
     if (old?.source) {
         const { data, error } = await supabase.rpc('undo_attack_done', { p_attack_id: attackId, p_actor: opts.actorName || null });
         if (!error) {

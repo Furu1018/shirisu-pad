@@ -305,6 +305,12 @@ test('✓ の確かめ (mark_attack_done / undo_attack_done・61 の写し): 使
     // 名前の編集では HP の鮮度 (updated_at) を進めない (61 の UPDATE OF remaining_hp_raw, total_hp_raw・Codex 監査 2026-12-07)
     await sb.from('bosses').update({ name: '名前だけ直す' }).eq('boss_number', 4);
     assert.equal((await boss(4)).updated_at, OLD, '名前の編集で HP の鮮度を進めた (✓ の HP が既定 OFF になる)');
+    // HP の列と updated_at を一緒に書いても、トリガが上書きする (SQL の BEFORE UPDATE OF と同じ・Codex 再監査 2026-12-07)
+    await sb.from('bosses').update({ remaining_hp_raw: 100e9, updated_at: '2000-01-01T00:00:00.000Z' }).eq('boss_number', 4);
+    const b4 = await boss(4);
+    assert.ok(b4.updated_at !== '2000-01-01T00:00:00.000Z' && b4.updated_at !== OLD, 'HP の更新で書いた updated_at がそのまま残った (SQL はトリガがいまの時刻にする)');
+    await sb.from('bosses').update({ updated_at: OLD }).eq('boss_number', 4);   // 元に戻す (updated_at だけの更新は書いた値のまま)
+    assert.equal((await boss(4)).updated_at, OLD);
     // 変更あり: 使ったキャラ・実際のダメージ 25B・HP を 25B 減らす (soft = updated_at は 🎯 のまま)
     let r = await sb.rpc('mark_attack_done', args({ p_characters: ['a', 'b', 'c', 'd', 'x'], p_damage_raw: 25e9, p_hp_mode: 'sub', p_hp_raw: 25e9 }));
     assert.deepEqual(clean(r.data).hp, { mode: 'sub', applied: 25e9, after: 75e9, note: null });
@@ -758,6 +764,10 @@ test('本物のクライアント: ✓ の確かめ (61・2026-12-07) — 使っ
     assert.deepEqual([res.deleted, res.hp.restored, res.hp.note], [true, 12e9, null]);
     assert.equal(DB().bosses.find(b => b.season_id === S && b.boss_number === boss.boss_number).remaining_hp_raw, rem0, '取り消しで HP を戻していない');
     assert.ok(!DB().attacks.some(a => a.plan_key === 'pm-61'));
+    // ほかの運営が先に取り消していた (行が無い) → 例外にせず「もう消えていた」(Codex 監査 2026-12-07: .single() が行なしで落ちていた)
+    const again = await W.supabaseDeleteAttack(row.id, { actorName: OPS_NAME });
+    assert.deepEqual([again.deleted, again.hp.note, again.hp.restored], [false, 'gone', 0], '先に取り消されていた ✓ の取り消しで落ちる / 戻したと言う');
+    assert.equal(DB().bosses.find(b => b.season_id === S && b.boss_number === boss.boss_number).remaining_hp_raw, rem0, '2 回目の取り消しで HP をまた戻した');
 });
 test('本物のクライアント: ✓ の確かめ — SQL 61 が無い DB (PGRST202) では足した 3 つを外して 56 の 12 引数で呼び直す (キャラは記録・HP は動かさない) / ほかの失敗は呼び直さない', async () => {
     const SC = await imp('js/supabase-client.js');

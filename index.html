@@ -18911,10 +18911,10 @@
             if (!(await padConfirm(`${playerName} の ${attackNumber}凸目 を削除しますか？`, { ok: '削除する', danger: true }))) return;
             const msg = document.getElementById('opsAttacksMessage');
             try {
-                await window.supabaseDeleteAttack(attackId);
+                const res = await window.supabaseDeleteAttack(attackId);
                 // 削除はHPを戻す。通知は出ないが _raidSeen を追随させる (差分の取りこぼし防止)
                 _checkRaidEvents().catch(() => { /* noop */ });
-                msg.textContent = `🗑️ ${playerName} の ${attackNumber}凸目 を削除しました`;
+                msg.textContent = res && res.deleted === false ? `${playerName} の ${attackNumber}凸目 はもう削除されていました` : `🗑️ ${playerName} の ${attackNumber}凸目 を削除しました`;
                 msg.style.color = 'var(--ok)';
                 opsStore.invalidate();
                 await reloadOpsAttacksList();

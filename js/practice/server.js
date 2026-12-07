@@ -248,8 +248,10 @@ export function createPracticeClient(opts = {}) {
         const NEW = { ...row };
         for (const [k, v] of Object.entries(patch || {})) if (v !== undefined) NEW[k] = clone(v);
         // 61: ✓ の見込み (soft) は bosses の updated_at を進めない・bosses は HP の列を書く更新だけ (UPDATE OF remaining_hp_raw, total_hp_raw = 名前の編集では進めない)
-        const touchIt = !sc.touchOn || Object.keys(patch || {}).some(k => sc.touchOn.includes(k));
-        if (sc.touch && touchIt && !ctx.soft && !(patch && sc.touch in patch)) NEW[sc.touch] = nowIso();
+        //   bosses の HP の更新は、updated_at を一緒に書いてもトリガが上書きする (SQL と同じ: soft = 前の値・ほか = いま)。updated_at だけの更新はトリガが動かない (書いた値のまま)
+        if (sc.touchOn) {
+            if (Object.keys(patch || {}).some(k => sc.touchOn.includes(k))) NEW[sc.touch] = ctx.soft ? row[sc.touch] : nowIso();
+        } else if (sc.touch && !ctx.soft && !(patch && sc.touch in patch)) NEW[sc.touch] = nowIso();
         if (table === 'plan_reservations') resvBefore('update', NEW, row, { rpc: !!ctx.rpc, setCols: Object.keys(patch || {}) });
         // 56 trg_published_plans_no_rewrite: 配信の中身 (id・シーズン・plan) は書き換えさせない (凍結 frozen_at / frozen_by だけ)
         if (table === 'published_plans' && (!eqv(NEW.id, row.id) || !eqv(NEW.season_id, row.season_id) || JSON.stringify(NEW.plan) !== JSON.stringify(row.plan))) {
