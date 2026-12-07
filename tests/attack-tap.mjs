@@ -128,8 +128,8 @@ await test('② 予定どおり: 予定の 5 人・ダメージ無し・HP は�
     await t.api._tpsCommit('plan');
     assert.equal(t.mark.length, 1);
     const c = t.mark[0].choice;
-    assert.deepEqual([c.kind, c.characters, c.damageRaw, c.hpMode, c.hpRaw, c.note, c.planTeam, c.level, c.bossNumber, c.slot],
-        ['plan', T('ABCDE'), null, 'sub', 30e9, '', T('ABCDE'), 1, 1, 1]);
+    assert.deepEqual([c.kind, c.characters, c.damageRaw, c.hpMode, c.hpRaw, c.note, c.planTeam, c.planDmgB, c.level, c.bossNumber, c.slot],
+        ['plan', T('ABCDE'), null, 'sub', 30e9, '', T('ABCDE'), 30, 1, 1, 1]);   // planDmgB = シートで見せた予定のダメージ (決定し直しで変わっていたら記録しない)
     assert.equal(t.mark[0].planKey, KEY(7, 1));
     assert.ok(!t.open, '記録できたのに閉じない');
 });
@@ -157,6 +157,16 @@ await test('③ 予定のダメージで HP が 0 → 撃破したかを聞く�
     s.api._tpsKill(true);
     await s.api._tpsCommit('plan');
     assert.equal(s.mark[0].choice.hpMode, 'kill');
+    // 「撃破した」を選んだあとにダメージを小さく直したら、撃破のまま (HP 0) にしない — 聞き直す (Codex 監査 2026-12-07)
+    const d = makeEnv({ bosses: [{ boss_number: 1, remaining_hp_raw: 25e9, total_hp_raw: 100e9, updated_at: '2026-12-06T23:00:00.000Z' }] });
+    d.api._opsTapOpen(KEY(7, 1));
+    d.api._tpsEdit();
+    d.api._tpsSetDmg('60');
+    d.api._tpsKill(true);
+    d.api._tpsSetDmg('10');
+    assert.equal(d.api._tps.kill, null, 'ダメージを直しても「撃破した」が残る');
+    await d.api._tpsCommit('edit');
+    assert.deepEqual([d.mark[0].choice.hpMode, d.mark[0].choice.hpRaw], ['sub', 10e9], '小さく直したダメージで 0 にした (撃破の通知が飛ぶ)');
 });
 
 await test('④ 🎯 でこのブロックに入ってから HP を合わせていたら「減らさない」が既定 + 注意 / 減らすに戻せる', async () => {
@@ -259,6 +269,19 @@ await test('⑧ 記録に失敗したら閉じずに理由 / 記録中は閉じ�
     assert.equal(b.mark.length, 1, '記録中に二重に押せた');
     release(); await p;
     assert.ok(!b.open && !b.api._tps.busy);
+    // 記録中に運営 OFF でシートが閉じられ (世代が進む)、別の札を開き直した → 古い記録の終わりが新しいシートを閉じない・失敗を書かない
+    const o = makeEnv();
+    let rel2; o.markGate = () => new Promise(r => { rel2 = r; });
+    o.markResult = { ok: false, err: '古い記録の失敗' };
+    o.api._opsTapOpen(KEY(7, 1));
+    const p2 = o.api._tpsCommit('plan');
+    await flush();
+    o.api._tps.gen++; o.g.document.getElementById('opsTapModal').classList.remove('open');   // 運営 OFF の受け口と同じ (index.html の _tps.gen++ と閉じる)
+    o.api._opsTapOpen(KEY(7, 3, 1, dp.keyOf(BLOCKS[3])));
+    assert.ok(o.open && !o.api._tps.busy, '(前提) 開き直したシートは記録中ではない');
+    rel2(); await p2;
+    assert.ok(o.open && !/古い記録の失敗/.test(o.box('tpsAct')), '古い記録の終わりが、開き直した別のシートに失敗を書いた / 閉じた');
+    assert.equal(o.api._tps.e.bossNumber, 3);
     // 閉じたあとに届いたキャラ選び
     const c = makeEnv();
     c.api._opsTapOpen(KEY(7, 1)); c.api._tpsEdit(); c.api._tpsPick(0);

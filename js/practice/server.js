@@ -10,7 +10,7 @@
 //   - plan_reservations のトリガー (39 残凸の枠 / 39 状態は RPC 経由のみ・承認後は中身を変えない / 47 📌 と約束の枠)
 //   - RPC: report_attack (40) / reservation_set_status (47) / mark_attack_done (56 ✓ 凸しました・61 使ったキャラ・ダメージ・HP) / undo_attack_done (61 ✓ の取り消し) /
 //          publish_decided_plan (56 ✅ 決定の配信)
-//   - トリガー: 61 bosses の updated_at は ✓ の見込みで減らしたとき (soft) は進めない
+//   - トリガー: 61 bosses の updated_at は HP の列を書く更新でだけ進める・✓ の見込みで減らしたとき (soft) は進めない
 //   - トリガー: 56 決定のあるシーズンに従来の配信 (plan.decided の無い行) を入れさせない
 //   揃えないもの (承知のうえ): CHECK 制約の大半・外部キーの存在確認・player_damages の levels 畳み直し (31。新しいクライアントは常に揃えて送る)
 // ★ 使える問い合わせの口は BUILDER_METHODS が唯一。js/supabase-client.js がここに無い口を使ったら
@@ -37,7 +37,7 @@ export const SCHEMA = {
             excluded_at: null, excluded_by: null, excluded_reason: null } },
     seasons: { pk: ['id'], required: ['month_key', 'hard_date'], serial: 'id', uniques: [{ cols: ['month_key'] }],
         defaults: { current_level: 1, union_rank: null, is_active: false, metadata: () => ({}), created_at: NOW, is_test: false } },
-    bosses: { pk: ['season_id', 'boss_number'], required: ['season_id', 'boss_number', 'boss_code', 'attribute', 'weakness', 'tier'], touch: 'updated_at', uniques: [{ cols: ['season_id', 'boss_code'] }],
+    bosses: { pk: ['season_id', 'boss_number'], required: ['season_id', 'boss_number', 'boss_code', 'attribute', 'weakness', 'tier'], touch: 'updated_at', touchOn: ['remaining_hp_raw', 'total_hp_raw'], uniques: [{ cols: ['season_id', 'boss_code'] }],
         defaults: { name: null, total_hp_raw: 0, remaining_hp_raw: 0, updated_at: NOW } },
     player_sync_levels: { pk: ['season_id', 'player_id'], required: ['season_id', 'player_id'], defaults: { sync_level: 0 } },
     attacks: { pk: ['id'], required: ['season_id', 'player_id', 'attack_date', 'attack_number'], serial: 'id',
@@ -247,7 +247,9 @@ export function createPracticeClient(opts = {}) {
         if (sc.appendOnly) throw check('予約の履歴は書き換え・削除できません (append-only)');
         const NEW = { ...row };
         for (const [k, v] of Object.entries(patch || {})) if (v !== undefined) NEW[k] = clone(v);
-        if (sc.touch && !ctx.soft && !(patch && sc.touch in patch)) NEW[sc.touch] = nowIso();   // 61: ✓ の見込み (soft) は bosses の updated_at を進めない
+        // 61: ✓ の見込み (soft) は bosses の updated_at を進めない・bosses は HP の列を書く更新だけ (UPDATE OF remaining_hp_raw, total_hp_raw = 名前の編集では進めない)
+        const touchIt = !sc.touchOn || Object.keys(patch || {}).some(k => sc.touchOn.includes(k));
+        if (sc.touch && touchIt && !ctx.soft && !(patch && sc.touch in patch)) NEW[sc.touch] = nowIso();
         if (table === 'plan_reservations') resvBefore('update', NEW, row, { rpc: !!ctx.rpc, setCols: Object.keys(patch || {}) });
         // 56 trg_published_plans_no_rewrite: 配信の中身 (id・シーズン・plan) は書き換えさせない (凍結 frozen_at / frozen_by だけ)
         if (table === 'published_plans' && (!eqv(NEW.id, row.id) || !eqv(NEW.season_id, row.season_id) || JSON.stringify(NEW.plan) !== JSON.stringify(row.plan))) {

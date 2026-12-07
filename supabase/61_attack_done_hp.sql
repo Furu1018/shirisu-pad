@@ -8,7 +8,7 @@
 -- 前提: supabase/56_attack_done_tap.sql (mark_attack_done)・20_bosses_updated_at.sql (bosses.updated_at)
 --
 --   attacks.hp_applied_raw  この ✓ でボスの HP を実際に減らした量 (取り消すときに戻す量)。NULL / 0 = 動かしていない
---   bosses の updated_at    ★ ✓ の見込みで減らしたときは進めない (HP の鮮度「HP更新 ○分前」は 🎯 で画像から合わせた時刻のまま)。
+--   bosses の updated_at    ★ HP の列を書く更新でだけ進める (名前の編集では進めない)。✓ の見込みで減らしたときも進めない (HP の鮮度「HP更新 ○分前」は 🎯 で画像から合わせた時刻のまま)。
 --                           pad.hp_soft = 'on' の印を立てたトランザクションの中の更新だけ。撃破 (0 にする) は事実なので進める
 --   mark_attack_done        引数を 3 つ足した (p_damage_raw / p_hp_mode / p_hp_raw)。56 の 12 引数の版は消す
 --                           (残すと 12 個の名前で呼んだときに 2 つが当てはまり、PostgREST がどちらも選べなくなる)。
@@ -33,9 +33,12 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+-- ★ HP の列 (remaining_hp_raw / total_hp_raw) を書く更新でだけ進める (UPDATE OF = SET に含まれていれば値が同じでも = 🎯 で「変わらない」を合わせた時刻も鮮度になる)。
+--   ボス名の編集 (supabaseUpdateBossName・26 / 27 の名前) では進めない — 進めると「🎯 で HP を合わせた」と読まれ、✓ の HP の既定が OFF になり、
+--   予定とのずれ (planGap) がその前の見込みの減りを「🎯 で確定済み」と数えた (Codex 監査 2026-12-07)
 DROP TRIGGER IF EXISTS trg_bosses_updated_at ON bosses;
 CREATE TRIGGER trg_bosses_updated_at
-BEFORE UPDATE ON bosses
+BEFORE UPDATE OF remaining_hp_raw, total_hp_raw ON bosses
 FOR EACH ROW EXECUTE FUNCTION bosses_set_updated_at();
 
 DROP FUNCTION IF EXISTS mark_attack_done(BIGINT, BIGINT, DATE, INT, TEXT, INT, JSONB, BIGINT, TEXT, TEXT, BIGINT, TEXT);

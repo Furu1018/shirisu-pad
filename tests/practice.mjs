@@ -302,6 +302,9 @@ test('✓ の確かめ (mark_attack_done / undo_attack_done・61 の写し): 使
     const args = (o = {}) => ({ p_season_id: 1, p_player_id: 10, p_attack_date: '2026-10-03', p_boss_number: 1, p_boss_code: 'B1', p_level: 1, p_characters: ['a', 'b', 'c', 'd', 'e'],
         p_planned_damage_raw: 30e9, p_plan_key: 'k1', p_source: 'ops_tap', ...o });
     const boss = async (n) => (await sb.from('bosses').select('remaining_hp_raw, updated_at').eq('boss_number', n).single()).data;
+    // 名前の編集では HP の鮮度 (updated_at) を進めない (61 の UPDATE OF remaining_hp_raw, total_hp_raw・Codex 監査 2026-12-07)
+    await sb.from('bosses').update({ name: '名前だけ直す' }).eq('boss_number', 4);
+    assert.equal((await boss(4)).updated_at, OLD, '名前の編集で HP の鮮度を進めた (✓ の HP が既定 OFF になる)');
     // 変更あり: 使ったキャラ・実際のダメージ 25B・HP を 25B 減らす (soft = updated_at は 🎯 のまま)
     let r = await sb.rpc('mark_attack_done', args({ p_characters: ['a', 'b', 'c', 'd', 'x'], p_damage_raw: 25e9, p_hp_mode: 'sub', p_hp_raw: 25e9 }));
     assert.deepEqual(clean(r.data).hp, { mode: 'sub', applied: 25e9, after: 75e9, note: null });
@@ -755,6 +758,44 @@ test('本物のクライアント: ✓ の確かめ (61・2026-12-07) — 使っ
     assert.deepEqual([res.deleted, res.hp.restored, res.hp.note], [true, 12e9, null]);
     assert.equal(DB().bosses.find(b => b.season_id === S && b.boss_number === boss.boss_number).remaining_hp_raw, rem0, '取り消しで HP を戻していない');
     assert.ok(!DB().attacks.some(a => a.plan_key === 'pm-61'));
+});
+test('本物のクライアント: ✓ の確かめ — SQL 61 が無い DB (PGRST202) では足した 3 つを外して 56 の 12 引数で呼び直す (キャラは記録・HP は動かさない) / ほかの失敗は呼び直さない', async () => {
+    const SC = await imp('js/supabase-client.js');
+    const S = IDS.season;
+    const season = DB().seasons.find(x => x.id === S);
+    const lv = Number(season.current_level) || 1;
+    const used = new Set(DB().attacks.filter(a => a.season_id === S).map(a => a.player_id));
+    const pl = DB().players.find(x => !x.archived && !used.has(x.id));
+    const boss = DB().bosses.find(b => b.season_id === S && Number(b.remaining_hp_raw) > 30e9);
+    const rem0 = Number(boss.remaining_hp_raw);
+    const orig = SC.supabase.rpc;
+    const calls = [];
+    let fail = { code: 'PGRST202', message: 'Could not find the function public.mark_attack_done(p_actor, p_attack_date, p_boss_code, p_boss_number, p_characters, p_damage_raw, p_hp_mode, p_hp_raw) in the schema cache' };
+    SC.supabase.rpc = (name, args = {}) => {
+        if (name === 'mark_attack_done') {
+            calls.push(Object.keys(args));
+            if ('p_hp_mode' in args || 'p_damage_raw' in args) return Promise.resolve({ data: null, error: fail, status: 404 });
+        }
+        return orig.call(SC.supabase, name, args);
+    };
+    try {
+        const arg = { seasonId: S, playerId: pl.id, attackDate: season.hard_date, bossNumber: boss.boss_number, bossCode: boss.boss_code, level: lv,
+            characters: ['a', 'b', 'c', 'd', 'x'], plannedDamageRaw: 20e9, planKey: 'pm-no61', damageRaw: 12e9, hpMode: 'sub', hpRaw: 12e9 };
+        const r = await W.supabaseMarkAttackDone(arg, { byOps: true, actorName: OPS_NAME });
+        assert.equal(calls.length, 2, '61 が無いのに呼び直さない');
+        assert.ok(!calls[1].includes('p_hp_mode') && !calls[1].includes('p_damage_raw') && !calls[1].includes('p_hp_raw'), '呼び直しに足した引数が残っている');
+        assert.equal(r.hp.note, 'no61', '61 が無いことを画面に返さない (「ダメージと HP は記録していません」)');
+        const row = DB().attacks.find(a => a.plan_key === 'pm-no61');
+        assert.deepEqual([row.characters, row.damage_raw, row.hp_applied_raw], [['a', 'b', 'c', 'd', 'x'], 0, null], '呼び直しでキャラを記録していない');
+        assert.equal(DB().bosses.find(b => b.season_id === S && b.boss_number === boss.boss_number).remaining_hp_raw, rem0);
+        await W.supabaseDeleteAttack(row.id, { actorName: OPS_NAME });
+        // 意味のある拒否 (3 凸済みなど) は呼び直さない (呼び直すと HP を伴わない ✓ が入る)
+        calls.length = 0;
+        fail = { code: 'P0001', message: '既に3凸済みです' };
+        await assert.rejects(W.supabaseMarkAttackDone({ ...arg, planKey: 'pm-no61b' }, { byOps: true, actorName: OPS_NAME }), (e) => /既に3凸済みです/.test(e?.message || ''));
+        assert.equal(calls.length, 1, '61 の拒否を 56 の呼び方でやり直した');
+        assert.ok(!DB().attacks.some(a => a.plan_key === 'pm-no61b'));
+    } finally { SC.supabase.rpc = orig; }
 });
 // ★ 2026-10-07: 通知の宛先は js/domain/notifyPolicy.js が決め、送る関数 (sendPushNotification) が必ず通す。
 //   本物の関数を偽のサーバ相手に動かして、**実際に誰へ送ったか** (Edge Function に渡した playerIds) を見る

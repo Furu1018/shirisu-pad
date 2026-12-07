@@ -18602,7 +18602,7 @@
         }
         function _tpsHpToggle() { if (_tps.busy) return; _tps.hpOn = !_tps.hpOn; _tps.kill = null; _tpsSync(); }
         function _tpsKill(v) { if (_tps.busy) return; _tps.kill = v === true ? true : v === false ? false : null; _tpsSync(); }
-        function _tpsSetDmg(v) { _tps.dmgText = String(v == null ? '' : v); if (_tps.kill === false) _tps.kill = null; _tpsSync(); }   // ダメージを変えたら「撃破していない」は聞き直す
+        function _tpsSetDmg(v) { _tps.dmgText = String(v == null ? '' : v); _tps.kill = null; _tpsSync(); }   // ダメージを変えたら撃破したかは聞き直す (「撃破した」のまま小さいダメージに直すと 0 にしてしまう: Codex 監査)
         function _tpsEdit() {
             if (_tps.busy || !_tps.e) return;
             _tps.mode = 'edit'; _tps.err = '';
@@ -18697,7 +18697,7 @@
             const hp = at.hpPlan({ boss: c.boss, seasonLevel: c.seasonLevel, level: e.level, dmgRaw: dmg > 0 ? dmg : planRaw, hpOn: _tps.hpOn, kill: _tps.kill });
             if (_tps.hpOn && hp.ask) { _tpsSync(); return; }
             const choice = { kind: edit ? 'edit' : 'plan', characters: chars, damageRaw: dmg > 0 ? dmg : null, hpMode: hp.mode, hpRaw: hp.mode === 'sub' ? hp.amountRaw : null, note,
-                planTeam: e.team, level: e.level, bossNumber: e.bossNumber, slot: e.loadoutSlot };
+                planTeam: e.team, planDmgB: Number(e.dmgB) || 0, level: e.level, bossNumber: e.bossNumber, slot: e.loadoutSlot };
             const gen = _tps.gen;
             _tps.busy = true; _tps.err = '';
             _tpsRender();
@@ -18733,7 +18733,8 @@
             // シートで見せた予定と同じ凸か (同じレベル・ボス・編成枠・5 人)。決定し直しで中身が変わっていたら、見せていない予定に記録しない
             const samePlan = (x) => Number(x.level) === Number(choice.level) && Number(x.bossNumber) === Number(choice.bossNumber)
                 && Number(x.loadoutSlot || 1) === Number(choice.slot || 1)
-                && (x.team || []).map(_tpsCanon).filter(Boolean).join('|') === (choice.planTeam || []).filter(Boolean).join('|');
+                && (x.team || []).map(_tpsCanon).filter(Boolean).join('|') === (choice.planTeam || []).filter(Boolean).join('|')
+                && Math.round((Number(x.dmgB) || 0) * 100) === Math.round((Number(choice.planDmgB) || 0) * 100);   // 予定のダメージも (見せたダメージで HP を減らし、別の予定値を記録しない: Codex 監査)
             _atkTap.busy.add(planKey);
             if (btn) btn.disabled = true;
             let out = { ok: false, err: '' };
@@ -18744,18 +18745,25 @@
                 if (!season?.id || String(season.id) !== String(seasonId)) return { ok: false, err: 'シーズンが変わりました。画面を開き直してください' };
                 // 押した時点の決定で確かめる: 別の運営が決定し直していたら、その凸がいまの決定にあるかを見る (古い表示のまま押すと、
                 //   いまの決定に無い鍵の行が入り、取り消せないうえ同じ人の凸が 2 行になった: S5 レビュー TP-3)
-                let rowsNow = null;
-                try { rowsNow = await window.supabaseGetPublishedPlans(); } catch (_) { rowsNow = null; }
-                if (gen !== _atkTap.gen || !_opsMode) return out;
-                if (!Array.isArray(rowsNow)) return { ok: false, err: '⚠️ 決定を読めないため止めました。もう一度お試しください' };
-                const decNow = dp.currentDecided(rowsNow.filter(r => r && Number(r.season_id) === Number(seasonId)));
-                if (!decNow) return { ok: false, err: '⚠️ 決定が見つかりません。表示を更新してください' };
-                if (Number(decNow.id) !== Number(pubId)) {
-                    const eNow = dp.timetable({ blocks: rbd.blocksOfSeason(season), plan: decNow.plan, viewerId: null, nowIdx: -1 }).flatMap(r => r.entries).find(x => x.planKey === planKey);
-                    if (!eNow) return { ok: false, err: '別の運営が決定し直し、この凸はいまの決定にありません。閉じて表示を更新してください' };
-                    e = eNow;
-                }
-                if (!samePlan(e)) return { ok: false, err: '決定し直しで、この凸の予定 (編成・レベル) が変わりました。閉じて札を押し直してください' };
+                // 押した時点の決定で確かめる。答えを待つ確認 (padConfirm) のあとにも、もう一度確かめる (待つ間に決定し直されることがある: Codex 監査 2026-12-07)
+                const verify = async () => {
+                    let rowsNow = null;
+                    try { rowsNow = await window.supabaseGetPublishedPlans(); } catch (_) { rowsNow = null; }
+                    if (gen !== _atkTap.gen || !_opsMode) return { stop: out };
+                    if (!Array.isArray(rowsNow)) return { stop: { ok: false, err: '⚠️ 決定を読めないため止めました。もう一度お試しください' } };
+                    const decNow = dp.currentDecided(rowsNow.filter(r => r && Number(r.season_id) === Number(seasonId)));
+                    if (!decNow) return { stop: { ok: false, err: '⚠️ 決定が見つかりません。表示を更新してください' } };
+                    let eNow = e;
+                    if (Number(decNow.id) !== Number(pubId)) {
+                        eNow = dp.timetable({ blocks: rbd.blocksOfSeason(season), plan: decNow.plan, viewerId: null, nowIdx: -1 }).flatMap(r => r.entries).find(x => x.planKey === planKey);
+                        if (!eNow) return { stop: { ok: false, err: '別の運営が決定し直し、この凸はいまの決定にありません。閉じて表示を更新してください' } };
+                    }
+                    if (!samePlan(eNow)) return { stop: { ok: false, err: '決定し直しで、この凸の予定 (編成・レベル・ダメージ) が変わりました。閉じて札を押し直してください' } };
+                    return { e: eNow, pubId: decNow.id };
+                };
+                let vr = await verify();
+                if (vr.stop) return vr.stop;
+                e = vr.e; pubId = vr.pubId;
                 const b = (ctx.bosses || []).find(x => Number(x.boss_number) === Number(e.bossNumber));
                 // 押した時点のその人の凸で確かめる (画面の盤面は古いかもしれない: S4 レビュー [12])
                 let fresh = null;
@@ -18764,9 +18772,13 @@
                 if (!Array.isArray(fresh)) return { ok: false, err: '⚠️ その人の凸を読めないため止めました。もう一度お試しください' };
                 if (fresh.some(x => x.plan_key === planKey)) return { ok: false, err: 'この凸はもう ✓ が付いています (閉じてください)' };
                 const lvOk = (x) => Number(x.level || 1) === Number(e.level) || (Number(e.level) >= 4 && Number(e.bossNumber) === 5 && Number(x.level || 1) === 3);
-                if (fresh.some(x => !x.plan_key && Number(x.boss_number) === Number(e.bossNumber) && lvOk(x))
-                    && !(await padConfirm(`${e.memberName || ''} さんは B${e.bossNumber} (Lv${e.level >= 4 ? 4 : e.level}) をもう数字で報告しています。\n\n別の凸として ✓ を付けますか？ (同じ凸なら「キャンセル」)`, { ok: '別の凸として ✓' }))) return out;
-                if (gen !== _atkTap.gen || !_opsMode) return out;   // 答えを待つ間に運営 OFF・シーズンの切り替え
+                if (fresh.some(x => !x.plan_key && Number(x.boss_number) === Number(e.bossNumber) && lvOk(x))) {
+                    if (!(await padConfirm(`${e.memberName || ''} さんは B${e.bossNumber} (Lv${e.level >= 4 ? 4 : e.level}) をもう数字で報告しています。\n\n別の凸として ✓ を付けますか？ (同じ凸なら「キャンセル」)`, { ok: '別の凸として ✓' }))) return out;
+                    if (gen !== _atkTap.gen || !_opsMode) return out;   // 答えを待つ間に運営 OFF・シーズンの切り替え
+                    vr = await verify();   // 答えを待つ間に決定し直された
+                    if (vr.stop) return vr.stop;
+                    e = vr.e; pubId = vr.pubId;
+                }
                 const r = await window.supabaseMarkAttackDone({ seasonId: season.id, playerId: e.memberId, attackDate: season.hard_date, bossNumber: e.bossNumber, bossCode: b?.boss_code || null,
                     level: e.level, characters: (choice.characters || []).filter(Boolean), plannedDamageRaw: e.dmgB * 1e9, planKey, reservationId: e.reservationId,
                     damageRaw: choice.damageRaw, hpMode: choice.hpMode, hpRaw: choice.hpRaw }, { byOps: true, actorName: me?.name || null, changeNote: choice.note || '' });
