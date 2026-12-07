@@ -345,7 +345,7 @@ const runScene = async (tab, scene) => {
                 if (a === 'piece') {
                     const pressed = await ev(`(() => { const b = document.querySelector('#opsBuild .obt:not(.off):not(.ng)'); if (!b) return false; b.click(); return true; })()`);
                     if (!pressed) { active = 'ピースが無い (押せない)'; }
-                    else { await settle(); if (!(await ev(`(() => { const vis = (e) => !!e && e.getClientRects().length > 0 && e.getBoundingClientRect().height > 0 && getComputedStyle(e).visibility !== 'hidden'; return vis(document.querySelector('#opsBuild .obt.sel')) && vis(document.querySelector('#obGuide .obg-h')); })()`))) active = '押したのにピースが選ばれない / ガイドが見えない'; }
+                    else { await settle(); if (!(await ev(`(() => { const vis = (e) => !!e && e.getClientRects().length > 0 && e.getBoundingClientRect().height > 0 && getComputedStyle(e).visibility !== 'hidden'; return vis(document.querySelector('#opsBuild .obt.sel')) && vis(document.querySelector('#obGuide .obg-h')) && vis(document.querySelector('#obGuide .obg-today')) && /^残り \\d 凸/.test(document.querySelector('#obGuide .obg-today .k')?.textContent || '') && /凸済み: /.test(document.querySelector('#obGuide .obg-today')?.textContent || ''); })()`))) active = '押したのにピースが選ばれない / ガイド (「きょう」の 残り N 凸・凸済み) が見えない'; }
                 } else if (a === 'done') {
                     // ✓ 3 凸済みの 1 行 (2026-12-08): 置き場のいちばん上の人を、練習の偽のサーバ (このページのメモリだけ) で 3 凸済みにして盤面を読み直す →
                     //   その人の札が消えて置き場の上に「✓ 3 凸済みの N 人は出していません」が出る。押して名前を開き、開いた中身が見えていること
@@ -354,9 +354,15 @@ const runScene = async (tab, scene) => {
                         for (let i = have; i < 3; i++) P.db.insert('attacks', { season_id: s.season.id, player_id: Number(pid), attack_date: s.season.hard_date, attack_number: i + 1, boss_number: 1 + i, damage_raw: 1e9, reported_at: new Date(Date.now() - (3 - i) * 36e5).toISOString() });
                         opsStore.invalidate(); await opsStore.load(); renderOpsBuild();
                         if (document.querySelector('#opsBuild .obt[data-ob-piece^="' + pid + ':"]')) return false;
-                        const d = document.querySelector('#opsBuild details.ob-done'); if (!d) return false; d.querySelector('summary').click(); return true; })()`);
+                        const d = document.querySelector('#opsBuild details.ob-done'); if (!d) return false; d.querySelector('summary').click(); const me = (opsStore.get().players || []).find(x => String(x.id) === pid); return (me && me.name) || false; })()`);
                     if (!ok) active = '3 凸済みの人の札が消えない / 1 行が出ない';
-                    else { await settle(); if (!(await ev(`(() => { const p = document.querySelector('#opsBuild details.ob-done[open] > p'); return !!p && p.getClientRects().length > 0 && p.getBoundingClientRect().height > 0; })()`))) active = '3 凸済みの 1 行を開けない'; }
+                    else {
+                        await settle();
+                        // 開いた中に 3 凸済みにした本人の名前 / 描き直しても開いたまま (toggle を受けて _ob.doneOpen に覚えている: Codex 監査 e5e47eb F)
+                        const open = `(() => { const p = document.querySelector('#opsBuild details.ob-done[open] > p'); return !!p && p.getClientRects().length > 0 && p.getBoundingClientRect().height > 0 && p.textContent.includes(${JSON.stringify(ok)}); })()`;
+                        if (!(await ev(open))) active = '3 凸済みの 1 行を開けない / 本人の名前が無い';
+                        else { await ev('renderOpsBuild()'); await settle(); if (!(await ev(open))) active = '描き直すと 3 凸済みの 1 行が閉じる'; }
+                    }
                 } else if (a === 'open') {
                     // 畳まれているカードを全部開く (見出しを押す = 運営が開くのと同じ)。開いたあとに畳まれたカードが残っていれば失敗
                     const n = await ev(`(() => { const hs = [...document.querySelectorAll('.tab-content.active .ops-card.ops-closed > .ops-card-head')].filter(h => h.getClientRects().length); hs.forEach(h => h.click()); return hs.length; })()`);

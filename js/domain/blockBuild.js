@@ -346,9 +346,16 @@
             const chars = Array.isArray(a.characters) ? a.characters.filter(Boolean).map(String) : [];
             let slot = null, same = null;
             if (chars.length && attr) {   // 属性 (ボス) が分からない凸は比べようがない = 分からない (「模擬と違う」と言わない)
+                // ★ 「模擬と違う」と言うのは、凸の 5 キャラがそろっていて、どの模擬とも食い違うときだけ (Codex 監査 e5e47eb C)。
+                //   欠けた記録 (読み取りが 1〜4 人) や欠けた模擬は、片方がもう片方に含まれれば「同じかもしれない」— その候補が 1 つなら その枠 (same:null)、決まらなければ分からない
+                const set = new Set(chars), full = set.size >= 5;
+                const los = (Array.isArray(lo[attr]) ? lo[attr] : []).filter(l => l && Array.isArray(l.team) && l.team.filter(Boolean).length);
                 const k = keyOf(chars);
-                const hit = (Array.isArray(lo[attr]) ? lo[attr] : []).find(l => l && keyOf(l.team) === k);
-                if (hit) { slot = Number(hit.slot) || 1; same = true; } else same = false;
+                const hit = full ? los.find(l => keyOf(l.team) === k) : null;
+                const fits = los.filter(l => { const t = new Set(l.team.filter(Boolean).map(String)); return [...set].every(c => t.has(c)) || [...t].every(c => set.has(c)); });
+                if (hit) { slot = Number(hit.slot) || 1; same = true; }
+                else if (fits.length === 1) slot = Number(fits[0].slot) || 1;
+                else if (full && !fits.some(l => new Set(l.team.filter(Boolean).map(String)).size < 5)) same = false;
             } else if (!chars.length) {
                 const m = /\|S(\d+)$/.exec(String(a.plan_key || ''));
                 if (m) slot = Number(m[1]);

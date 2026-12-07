@@ -13737,6 +13737,15 @@ console.log('\n🧱 凸プランを組む (blockBuild・シンプル化 S2):');
         // ボスが分からない凸 (盤面に無いボス番号) は比べようがない = same:null (「模擬と違う 5 キャラ」と言わない)・キャラがあれば鍵の枠も見ない
         const u9 = bb.todayLine({ player: { id: 3, loadoutsByAttr: player.loadoutsByAttr, attacks: [{ boss_number: 9, characters: ['a', 'b', 'c', 'd', 'e'], source: 'ops_tap', plan_key: '5-8|L1|B9|3|S2' }] }, bosses, blocks, tray: [] }).used[0];
         assert.deepEqual([u9.attr, u9.slot, u9.same], [null, null, null], `ボスが分からない凸を「模擬と違う」と言った: ${JSON.stringify(u9)}`);
+        // ★ 「模擬と違う」は 5 キャラそろった凸がどの模擬とも食い違うときだけ (Codex 監査 e5e47eb C): 欠けた記録・欠けた模擬は、含み合う候補が 1 つならその枠 (same:null)・決まらなければ分からない
+        const one = (chars, lo2 = player.loadoutsByAttr) => { const u = bb.todayLine({ player: { id: 5, loadoutsByAttr: lo2, attacks: [{ boss_number: 1, characters: chars }] }, bosses, blocks, tray: [] }).used[0]; return [u.slot, u.same]; };
+        assert.deepEqual(one(['a', 'b', 'c']), [1, null], '読み取りが 3 人の凸 (編成① に含まれる) を「模擬と違う」と言った / 枠を言わない');
+        assert.deepEqual(one(['a', 'f']), [null, null], '編成① と ② にまたがる欠けた記録で、枠を決めた / 違うと言った');
+        assert.deepEqual(one(['a', 'b', 'c', 'x', 'y']), [null, false], '5 キャラそろって、どの (欠けていない) 模擬とも違うのに「違う」と言わない');
+        assert.deepEqual(one(['a', 'b', 'c', 'd', 'e'], { iron: [{ slot: 2, dmgB: 9, team: ['a', 'b', 'c'] }] }), [2, null], '模擬のほうが欠けている (3 人) とき「違う」と言った / 枠を言わない');
+        assert.deepEqual(one(['a', 'b', 'c', 'x', 'y'], { iron: [{ slot: 1, dmgB: 9, team: ['a', 'b', 'c'] }, { slot: 2, dmgB: 9, team: ['a', 'x'] }] }), [null, null], '欠けた模擬が 2 つ当てはまるのに枠を決めた / 違うと言った');
+        assert.deepEqual(one(['p', 'q', 'r', 's', 't'], { iron: [{ slot: 1, dmgB: 8, team: [] }] }), [null, false], 'キャラの無い模擬を「同じかもしれない」に数えた');
+        assert.deepEqual(one(['a', 'b', 'c'], { iron: [{ slot: 2, dmgB: 9, team: ['c', 'b', 'a'] }] }), [2, null], '欠けた記録と欠けた模擬が同じ 3 人のとき「同じ (5 キャラ)」と言い切った (same は 5 キャラそろったときだけ)');
         // 始まりの盤面 (attackCount に手前の予定が入っている) を渡されても、残りは実際の凸で数える
         const r2 = bb.todayLine({ player: { id: 4, attackCount: 2, attacks: [{ boss_number: 1, characters: [] }, { boss_number: 1, characters: [], predicted: true }] }, bosses, blocks, tray: [] });
         assert.deepEqual([r2.done, r2.remaining], [1, 2], `予定の凸を済んだ数に入れた: ${JSON.stringify(r2)}`);
@@ -14455,6 +14464,9 @@ console.log('\n▶︎ 凸プランを組む 画面の配線 (シンプル化 S2)
         assert.ok(/doneOpen: false,/.test(html) && /if \(d && d\.matches && d\.matches\('\[data-ob-done\]'\)\) _ob\.doneOpen = !!d\.open;/.test(html), '開け閉めを描き直しで保たない');
         assert.ok(!/localStorage[^\n]*doneOpen|doneOpen[^\n]*localStorage/.test(html), '開け閉めを端末に覚えている (覚えない決まり)');
         assert.ok(/\(ctx\.trayDone \|\| \[\]\)\.length \? '<p class="ob-note">このブロックに出られる人は、みんな 3 凸を済ませています<\/p>'/.test(html), '全員 3 凸済みのときに「模擬がありません」と言う');
+        // 3 凸済みの人の駒が盤に残っている (札は無い) ときに駒を押したら、「模擬が見つかりません」でなく 3 凸済みと言う
+        const pk = fn('function _obPeek(key)', 'function _obSelect(key)');
+        assert.ok(/const dn = \(ctx\.trayDone \|\| \[\]\)\.find\(d => String\(d\.memberId\) === String\(key\)\.split\(':'\)\[0\]\);/.test(pk) && /showNotification\(dn \? `\$\{dn\.name\} は 3 凸を済ませています/.test(pk), '3 凸済みの人の駒を押すと「模擬が見つかりません」と言う');
         const g = fn('function _obGuideHtml(ctx, key)', '// 置き先: ここに置くとどうなるか');
         assert.ok(/const me = \(ctx\.board\?\.players \|\| \[\]\)\.find\(/.test(g) && /bb\.todayLine\(\{ player: me, bosses: ctx\.board\?\.bosses \|\| \[\], blocks, tray: ctx\.tray \}\)/.test(g), '「きょう」を実際の盤面で引いていない (予定の凸を「使った」に数える)');
         const css = html.replace(/\r\n/g, '\n');
@@ -16190,7 +16202,7 @@ console.log('\n⏱ 再編成時間 (第46回の反省 ⑥・2026-11-02 ふるり
         const client = _fs2b.readFileSync(new URL('../js/supabase-client.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
         assert.ok(/window\.supabaseUpdateAttackCharacters = async function \(attackId, characters, \{ actorName = null, playerId = null, note = '' \} = \{\}\) \{/.test(client) && /\.update\(\{ characters: cleaned \}\)\.eq\('id', attackId\)/.test(client) && /supabaseLogActivity\?\.\('attack_tap', /.test(client), '使用キャラの更新 (活動ログつき) が無い');
         assert.ok(/この編成のキャラは、きょうもう使っています \(同じキャラは 1 日 1 回\) — 🧭 下のガイドに、どの凸と被るかと直し方/.test(html), '使えない知らせがガイドを案内していない');
-        assert.ok(/\.ob-guide > \.obg-s-used \{ grid-column: 1 \/ -1; \}/.test(html), 'PC の 3 列で被る凸の区画の置き場が無い');
+        assert.ok(/\.ob-guide > \.obg-s-used \{ grid-column: 1 \/ -1; grid-row: 5; \}/.test(html), 'PC の 3 列で被る凸の区画の置き場が無い (全幅・最後の段 = 🗓 きょうの段で 1 段下がった)');
     });
     test('★ 実行: 🧱 組む — 過ぎたブロックに残った仮置きの一覧 (2026-12-05 ふるり「上振れで凸る必要が無くなった人のピースを外す方法がない」) / きょうの凸の数', () => {
         const src = html.slice(html.indexOf('        function _obPastPinsHtml(ctx, snap) {'), html.indexOf('        function renderOpsBuild() {'));

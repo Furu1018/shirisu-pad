@@ -3078,7 +3078,7 @@
             .ob-guide > .obg-s-blk { grid-column: 1; grid-row: 4; overflow-y: auto; overflow-x: hidden; margin-inline: -4px; padding-inline: 4px; }
             .ob-guide > .obg-s-mates { grid-column: 2; grid-row: 3 / 5; overflow-y: auto; overflow-x: hidden; margin-inline: -4px; padding-inline: 4px; }
             .ob-guide > .obg-sum { grid-column: 3; grid-row: 3 / 5; overflow-y: auto; overflow-x: hidden; margin-inline: -4px; padding-inline: 4px; }
-            .ob-guide > .obg-s-used { grid-column: 1 / -1; }   /* 被っている凸 (2026-12-05) は全幅 */
+            .ob-guide > .obg-s-used { grid-column: 1 / -1; grid-row: 5; }   /* 被っている凸 (2026-12-05) は全幅の最後の段 (auto)。高さは 4 段目 (1fr = 動かす区画) が譲る — 区画は中でスクロールする (Codex 監査 e5e47eb E: 段を書いておく) */
         }
         .obg-used { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 6px; font-size: 11.5px; font-weight: 800; color: var(--t-ink); }
         .obg-used .why { color: var(--bad); font-weight: 900; }
@@ -17975,7 +17975,12 @@
         function _obPeek(key) {
             const snap = opsStore.get(); const ctx = snap ? _obCtx(snap) : null;
             if (!ctx) return;
-            if (!ctx.tray.some(x => x.key === key)) { showNotification('この駒の模擬が見つかりません (模擬を消した・別の編成に変えた)。外すときは ✕'); return; }
+            if (!ctx.tray.some(x => x.key === key)) {
+                // 3 凸済みの人の札は置き場に出さない (2026-12-08) — その人の駒が盤に残っていたら (前のブロックで予定より多く凸した など)、模擬が無いとは言わない
+                const dn = (ctx.trayDone || []).find(d => String(d.memberId) === String(key).split(':')[0]);
+                showNotification(dn ? `${dn.name} は 3 凸を済ませています${dn.planned ? ' (手前のブロックの予定を含めて)' : ''}。この駒は凸になりません。外すときは ✕` : 'この駒の模擬が見つかりません (模擬を消した・別の編成に変えた)。外すときは ✕');
+                return;
+            }
             const v = _ob.view;
             _ob.view = (v && v.key === key && v.idx === ctx.idx) ? null : { key, idx: ctx.idx };
             renderOpsBuild();
