@@ -32,7 +32,8 @@ const DONE = {
         'member:390:click=#myMocksFold+need=#myMocksList .mym-btn', 'member:320:click=#myMocksFold+fit=#myMocksList .mym-row',
         'member:1366:mymtop+rows12', 'member:900:mymtop+rows12', 'member:1366:mocks=0+rows12', 'member&start=report:1366:mymday+rows12', 'member&start=report:900:rows12'],
     // 🧱 組む (2026-11-17): 前日は「このブロックのみ」の段が開いている (PC 幅の見出しは 1 行 = hit40 が効く) / 当日は盤に駒・置いた札・やり直す。:piece = ピースを押して 🧭 ガイドを出した所
-    'ops/組む': ['ops-eve:390', 'ops-eve:1366', 'ops-day:390', 'ops-day:1366', 'ops-eve:390:piece', 'ops-day:390:piece', 'ops-day:1366:piece'],
+    //   :done = 置き場の人を 1 人 3 凸済みにして「✓ 3 凸済みの N 人は出していません」を開いた所 (2026-12-08)。done+piece = そのうえでピースを押して 🧭 の「きょう」の 1 行も
+    'ops/組む': ['ops-eve:390', 'ops-eve:1366', 'ops-day:390', 'ops-day:1366', 'ops-eve:390:piece', 'ops-day:390:piece', 'ops-day:1366:piece', 'ops-day:390:done', 'ops-day:1366:done+piece'],
     // 👥 メンバー (段階 3・2026-11-26): 👥 状況 / 📸 模擬 の切り替えで 1 枚ずつ。前日は 📸 模擬 / 当日は 👥 状況 から開く。1 人 1 行 (押すと開く) は前日・当日・320px・PC (2 列) で測る
     'ops/メンバー': ['ops-eve:390', 'ops-day:390', 'ops-day:1366',
         'ops-eve:390:click=[onclick="setOpsMv(\'status\')"]+need=#opsMbRows .dc-mb-row.one+gone=#opsSecMockIntake .mk-tbl', 'ops-eve:390:click=[onclick="setOpsMv(\'status\')"]+click=#opsMbRows .dc-mb-who+need=#opsMbRows .dc-mb-row.open .mb1-det', 'ops-day:390:click=#opsMbRows .dc-mb-who+need=#opsMbRows .dc-mb-row.open .mb1-det',
@@ -345,6 +346,17 @@ const runScene = async (tab, scene) => {
                     const pressed = await ev(`(() => { const b = document.querySelector('#opsBuild .obt:not(.off):not(.ng)'); if (!b) return false; b.click(); return true; })()`);
                     if (!pressed) { active = 'ピースが無い (押せない)'; }
                     else { await settle(); if (!(await ev(`(() => { const vis = (e) => !!e && e.getClientRects().length > 0 && e.getBoundingClientRect().height > 0 && getComputedStyle(e).visibility !== 'hidden'; return vis(document.querySelector('#opsBuild .obt.sel')) && vis(document.querySelector('#obGuide .obg-h')); })()`))) active = '押したのにピースが選ばれない / ガイドが見えない'; }
+                } else if (a === 'done') {
+                    // ✓ 3 凸済みの 1 行 (2026-12-08): 置き場のいちばん上の人を、練習の偽のサーバ (このページのメモリだけ) で 3 凸済みにして盤面を読み直す →
+                    //   その人の札が消えて置き場の上に「✓ 3 凸済みの N 人は出していません」が出る。押して名前を開き、開いた中身が見えていること
+                    const ok = await ev(`(async () => { const b = document.querySelector('#opsBuild .obt:not(.off):not(.ng)'); const P = window.PAD_PRACTICE; const s = opsStore.get(); if (!b || !P || !P.db || !s || !s.season) return false;
+                        const pid = String(b.dataset.obPiece || '').split(':')[0]; const have = P.db.tables.attacks.filter(x => String(x.season_id) === String(s.season.id) && String(x.player_id) === pid).length;
+                        for (let i = have; i < 3; i++) P.db.insert('attacks', { season_id: s.season.id, player_id: Number(pid), attack_date: s.season.hard_date, attack_number: i + 1, boss_number: 1 + i, damage_raw: 1e9, reported_at: new Date(Date.now() - (3 - i) * 36e5).toISOString() });
+                        opsStore.invalidate(); await opsStore.load(); renderOpsBuild();
+                        if (document.querySelector('#opsBuild .obt[data-ob-piece^="' + pid + ':"]')) return false;
+                        const d = document.querySelector('#opsBuild details.ob-done'); if (!d) return false; d.querySelector('summary').click(); return true; })()`);
+                    if (!ok) active = '3 凸済みの人の札が消えない / 1 行が出ない';
+                    else { await settle(); if (!(await ev(`(() => { const p = document.querySelector('#opsBuild details.ob-done[open] > p'); return !!p && p.getClientRects().length > 0 && p.getBoundingClientRect().height > 0; })()`))) active = '3 凸済みの 1 行を開けない'; }
                 } else if (a === 'open') {
                     // 畳まれているカードを全部開く (見出しを押す = 運営が開くのと同じ)。開いたあとに畳まれたカードが残っていれば失敗
                     const n = await ev(`(() => { const hs = [...document.querySelectorAll('.tab-content.active .ops-card.ops-closed > .ops-card-head')].filter(h => h.getClientRects().length); hs.forEach(h => h.click()); return hs.length; })()`);
@@ -541,6 +553,18 @@ const runScene = async (tab, scene) => {
             else if (same < 3) label += ' (20 秒待っても中身が落ち着かない)';
             else if (body.n < (sheetSel ? 3 : 20) || body.loading) label += ` (中身が出ていない: 文字のある部品 ${body.n} 個・読み込み中 ${body.loading} 個)`;
             else v = await ev(CHECK(sheetSel));
+            // SHOT=フォルダ を付けると、検査した画面を PNG で残す (目で確かめる用・落ちる / 通るには関係しない)。SHOT_SEL = 写す部品 (既定はタブの中身 / 開いたシート)
+            if (v && process.env.SHOT) {
+                try {
+                    const sel = process.env.SHOT_SEL || sheetSel || '.tab-content.active';
+                    const r = await ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e || !e.getClientRects().length) return null; const b = e.getBoundingClientRect(); return { x: b.left + scrollX, y: b.top + scrollY, w: b.width, h: Math.min(b.height, 6000) }; })()`);
+                    if (r && r.w > 0 && r.h > 0) {
+                        const shot = await S('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: r.x, y: r.y, width: r.w, height: r.h, scale: 1 } });
+                        fs.mkdirSync(process.env.SHOT, { recursive: true });
+                        fs.writeFileSync(path.join(process.env.SHOT, `${tab}_${scene}`.replace(/[\\/:*?"<>|+@]/g, '_') + '.png'), Buffer.from(shot.data, 'base64'));
+                    }
+                } catch (_) { /* 写せなくても検査は変えない */ }
+            }
         } catch (e) { label += ' (検査が動かない: ' + String(e.message || e).slice(0, 120) + ')'; openFail = true; }
         await send('Target.closeTarget', { targetId });
         return { v, label, openFail };

@@ -1,0 +1,165 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>組むの置き場モック</title>
+<meta name="claude:search" content="しりすこPAD の運営画面「🧱 組む」のピース置き場を見直すモック。3 凸を済ませた人のピースを置き場に出さない案と、ピースを押したときに、その人の残り凸ときょう使った編成を 1 行で出す案を、スマホの画面の絵で並べる。いまの画面との比べと、決めてほしいこと 4 つを載せた設計図。">
+<style>
+/* VOICE: 運営が当日に使う道具の説明。落ち着いて、変わる所と決めることがすぐ分かる
+   IDEA: 本物の PAD の 🧱 組む (白いカード・札・🧭 ガイド) をスマホの枠に並べた設計図
+   PICTURE: いま → 案 (3 凸済みを出さない) → 案 (押した人の 1 行) → 案 (模擬と違う 5 人で凸した人)
+   COLOUR and TYPE: PAD と同じ (白・黒・紫の誘導・属性色・赤 = 置けない)。端末のフォント
+   LAYOUT: 上に 4 画面、下に「変えないこと」と「決めてほしいこと」 */
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif;color:#3a3f46;background:#f3f4f6;-webkit-font-smoothing:antialiased;overflow-x:clip}
+.wrap{max-width:1640px;margin:0 auto;padding:24px 16px 60px}
+h1{font-size:26px;font-weight:900;color:#15171c;margin:0 0 6px;line-height:1.3;text-wrap:balance}
+.lead{font-size:15px;line-height:1.75;margin:0 0 18px;max-width:920px}
+h2{font-size:18px;font-weight:900;color:#15171c;margin:30px 0 8px;padding-top:10px;border-top:1px solid #e3e6eb}
+.cap{font-size:14px;line-height:1.75;background:#fff;border:1px solid #e3e6eb;border-left:6px solid #6b3df5;border-radius:12px;padding:12px 14px;margin:0 0 14px;max-width:1100px}
+.cap.ask{border-left-color:#d97706}
+.cap ol,.cap ul{margin:6px 0 0;padding-left:22px}.cap li{margin:4px 0}
+.rec{display:inline-block;font-size:11px;font-weight:900;color:#fff;background:#6b3df5;border-radius:999px;padding:1px 8px;margin-left:4px}
+.phones{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
+.pcol{display:flex;flex-direction:column;gap:8px;width:372px;max-width:100%}
+.lb{font-size:14px;font-weight:900;color:#15171c;display:flex;gap:8px;align-items:center}
+.lb .no{flex:none;width:26px;height:26px;border-radius:50%;background:#6b3df5;color:#fff;font-size:13px;display:flex;align-items:center;justify-content:center}
+.lb .no.now{background:#6a717b}
+.ds{font-size:13px;line-height:1.6;color:#4a5058;margin:0}
+.ph{background:#f3f4f6;border:1px solid #d7dbe3;border-radius:28px;overflow:hidden;padding:12px 10px 14px;display:flex;flex-direction:column;gap:10px}
+.ph .top{display:flex;align-items:center;justify-content:space-between;padding:2px 6px}
+.ph .top b{font-size:15px;font-weight:900;color:#15171c}
+.ph .top span{font-size:12px;font-weight:800;background:#fff;border:1px solid #e3e6eb;border-radius:999px;padding:4px 10px}
+.card{background:#fff;border:1px solid #e3e6eb;border-radius:18px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.blks{display:flex;gap:4px}
+.blk{flex:1;border-radius:10px;background:#eef0f3;padding:5px 2px;text-align:center;font-size:11px;font-weight:900;color:#15171c;line-height:1.3}
+.blk small{display:block;font-size:10px;font-weight:800;color:#6a717b}
+.blk.on{background:#15171c;color:#fff}.blk.on small{color:#c9cdd4}.blk.past{opacity:.45}
+.tray{border:1px solid #e3e6eb;border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.tray-h{font-size:12px;font-weight:900;color:#15171c}.tray-h span{font-weight:700;color:#6a717b;font-size:11px}
+.done-line{font-size:12px;font-weight:800;color:#0d7a40;background:#e7f8ef;border-radius:8px;padding:6px 8px;display:flex;justify-content:space-between;gap:6px;align-items:center}
+.done-line u{text-decoration:none;color:#4a5058;font-weight:700}
+.tl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.t{display:flex;flex-direction:column;justify-content:center;gap:1px;padding:4px 7px;min-height:40px;border-radius:8px;border:1.5px solid #d7dbe3;background:#fff;font-size:11px;font-weight:700;color:#15171c}
+.t .l1{display:flex;align-items:center;gap:5px}.t .l1 b{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t .d{margin-left:auto;font-size:14px;font-weight:900;font-variant-numeric:tabular-nums}
+.t .l2{font-size:11px;color:#6a717b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t .l2 .r{color:#5b2fd6;font-weight:900}
+.t.off{opacity:.4}.t.sel{border-color:#6b3df5;box-shadow:0 0 0 2px #ece6ff}
+.t.gone{outline:2px dashed #e5484d;outline-offset:1px}
+.pt{padding:0 6px;border-radius:999px;font-size:11px;font-weight:900;color:#fff}
+.a-fire{background:#e5484d}.a-water{background:#2f80ed}.a-elec{background:#8b5cf6}.a-iron{background:#d97706}.a-wind{background:#18a35a}
+.guide{border:1px solid #e3e6eb;border-radius:14px;padding:9px;font-size:12px;color:#3a3f46;display:flex;flex-direction:column;gap:7px}
+.gh{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px;font-weight:900;color:#15171c}
+.gh .dm{font-size:16px;font-variant-numeric:tabular-nums}.gh .left{font-size:11px;font-weight:800;color:#6a717b}
+.today{background:#f4f0ff;border:1.5px solid #6b3df5;border-radius:10px;padding:7px 9px;display:flex;flex-direction:column;gap:3px}
+.today .k{font-size:14px;font-weight:900;color:#15171c}
+.today .k em{font-style:normal;font-size:12px;font-weight:800;color:#5b2fd6;margin-left:6px}
+.today .u{font-size:12px;line-height:1.55;color:#3a3f46}
+.today .u b{color:#15171c}.today .u .tap{color:#0d7a40;font-weight:900}.today .u .ocr{color:#2f6fd6;font-weight:900}.today .u .diff{color:#8a4b00;font-weight:900}
+.gs{border-top:1px solid #eef0f3;padding-top:6px;color:#6a717b}
+.gs b{color:#3a3f46}
+.same{opacity:.45}
+.tag-new{display:inline-block;font-size:10px;font-weight:900;color:#fff;background:#6b3df5;border-radius:999px;padding:0 6px;margin-left:4px;vertical-align:middle}
+table{border-collapse:collapse;font-size:13px;background:#fff;border:1px solid #e3e6eb;border-radius:12px;overflow:hidden;max-width:1100px;width:100%}
+td,th{padding:8px 10px;border-bottom:1px solid #eef0f3;text-align:left;vertical-align:top;line-height:1.6}th{background:#f7f8fa;font-weight:900;color:#15171c;white-space:nowrap}
+.scroll{overflow-x:auto}
+@media (max-width:600px){.pcol{width:100%}h1{font-size:22px}}
+</style></head><body><div class="wrap">
+<h1>🧱 組む のピース置き場 — 3 凸済みの人を出さない / 押した人の「残り凸ときょう使った編成」を 1 行</h1>
+<p class="lead">ふるりさん (12/6 第47回の反省)「本番の 🧱 組む で凸が終わった人を候補に出さない・選んだ人が何凸残っていて、どの模擬の構成を使ったかをシンプルに」。運営の画面だけの変更です (メンバーの画面は変わりません)。</p>
+
+<div class="phones">
+<!-- ① いま -->
+<div class="pcol"><div class="lb"><span class="no now">今</span>いま — 3 凸済みの人も「凸なし」で並ぶ</div>
+<p class="ds">こむぎさん (3 凸済み) は登録した模擬の数だけ灰色の札が残ります。5 属性登録した人なら 5 枚。押すと「置ける凸がありません」と言われるだけです。</p>
+<div class="ph"><div class="top"><b>🧱 組む</b><span>当日 · 13:40</span></div>
+<div class="card"><div class="blks"><div class="blk past">A<small>朝</small></div><div class="blk past">B<small>午前</small></div><div class="blk on">C<small>午後</small></div><div class="blk">D<small>夕方</small></div><div class="blk">E<small>夜</small></div><div class="blk">F<small>深夜</small></div></div>
+<div class="tray"><div class="tray-h">この時間帯に出られる人の模擬 <span>8 人・置ける 6</span></div>
+<div class="tl">
+<div class="t"><div class="l1"><span class="pt a-fire">B3</span><b>しらたま</b><span class="d">32.4B</span></div><div class="l2"><span class="r">このブロックで最後</span></div></div>
+<div class="t"><div class="l1"><span class="pt a-iron">B1</span><b>ミケ</b><span class="d">29.1B</span></div><div class="l2">ほか: D 夕方</div></div>
+<div class="t off gone"><div class="l1"><span class="pt a-fire">B3</span><b>こむぎ</b><span class="d">30.2B</span></div><div class="l2">凸なし</div></div>
+<div class="t off gone"><div class="l1"><span class="pt a-iron">B1</span><b>こむぎ</b><span class="d">27.5B</span></div><div class="l2">凸なし</div></div>
+<div class="t off gone"><div class="l1"><span class="pt a-elec">B2</span><b>こむぎ</b><span class="d">25.8B</span></div><div class="l2">凸なし</div></div>
+<div class="t off gone"><div class="l1"><span class="pt a-wind">B4</span><b>こむぎ</b><span class="d">24.0B</span></div><div class="l2">凸なし</div></div>
+<div class="t off gone"><div class="l1"><span class="pt a-water">B5</span><b>こむぎ</b><span class="d">31.6B</span></div><div class="l2">凸なし</div></div>
+<div class="t off gone"><div class="l1"><span class="pt a-iron">B1</span><b>おはぎ</b><span class="d">28.8B</span></div><div class="l2">凸なし</div></div>
+<div class="t off gone"><div class="l1"><span class="pt a-water">B5</span><b>おはぎ</b><span class="d">30.9B</span></div><div class="l2">凸なし</div></div>
+<div class="t off"><div class="l1"><span class="pt a-elec">B2</span><b>ハチ</b><span class="d">29.5B</span></div><div class="l2">キャラ使用済み</div></div>
+<div class="t"><div class="l1"><span class="pt a-water">B5</span><b>ハチ</b><span class="d">33.0B</span></div><div class="l2">ほか: E 夜</div></div>
+<div class="t"><div class="l1"><span class="pt a-wind">B4</span><b>ルナ</b><span class="d">26.7B</span></div><div class="l2">ほか: D 夕方・E 夜</div></div>
+</div></div></div></div>
+<p class="ds">赤い点線 = 3 凸を済ませた人の札 (この案で出さなくなるもの)。</p></div>
+
+<!-- ② 案: 3 凸済みは出さない -->
+<div class="pcol"><div class="lb"><span class="no">1</span>案 — 3 凸を済ませた人は出さない</div>
+<p class="ds">置き場の上に「✓ 3 凸済み 2 人は出していません」の 1 行。押すと名前が開きます (誰を外したかが分かる)。キャラ使用済みなど、まだ凸の残っている人の札は今までどおり。</p>
+<div class="ph"><div class="top"><b>🧱 組む</b><span>当日 · 13:40</span></div>
+<div class="card"><div class="blks"><div class="blk past">A<small>朝</small></div><div class="blk past">B<small>午前</small></div><div class="blk on">C<small>午後</small></div><div class="blk">D<small>夕方</small></div><div class="blk">E<small>夜</small></div><div class="blk">F<small>深夜</small></div></div>
+<div class="tray"><div class="tray-h">この時間帯に出られる人の模擬 <span>6 人・置ける 6</span></div>
+<div class="done-line">✓ 3 凸済みの 2 人は出していません<u>こむぎ・おはぎ ▾</u></div>
+<div class="tl">
+<div class="t"><div class="l1"><span class="pt a-fire">B3</span><b>しらたま</b><span class="d">32.4B</span></div><div class="l2"><span class="r">このブロックで最後</span></div></div>
+<div class="t"><div class="l1"><span class="pt a-iron">B1</span><b>ミケ</b><span class="d">29.1B</span></div><div class="l2">ほか: D 夕方</div></div>
+<div class="t off"><div class="l1"><span class="pt a-elec">B2</span><b>ハチ</b><span class="d">29.5B</span></div><div class="l2">キャラ使用済み</div></div>
+<div class="t"><div class="l1"><span class="pt a-water">B5</span><b>ハチ</b><span class="d">33.0B</span></div><div class="l2">ほか: E 夜</div></div>
+<div class="t"><div class="l1"><span class="pt a-wind">B4</span><b>ルナ</b><span class="d">26.7B</span></div><div class="l2">ほか: D 夕方・E 夜</div></div>
+<div class="t"><div class="l1"><span class="pt a-elec">B2</span><b>ルナ</b><span class="d">22.3B</span></div><div class="l2">ほか: D 夕方・E 夜</div></div>
+</div></div></div></div>
+<p class="ds">12 枚 → 6 枚。いちばん上の数 (「8 人」→「6 人」) も、出している人だけを数えます。</p></div>
+
+<!-- ③ 案: 押した人の 1 行 -->
+<div class="pcol"><div class="lb"><span class="no">2</span>案 — ピースを押すと、その人の「きょう」を 1 行</div>
+<p class="ds">🧭 ガイドのいちばん上に、残り凸と、きょう使った編成 (✓ / 📥 で記録した凸) と、置いた駒をまとめて出します。下の詳しい区画は今のまま (薄くしてある所)。</p>
+<div class="ph"><div class="top"><b>🧭 ピースのガイド</b><span>C 午後</span></div>
+<div class="card"><div class="guide">
+<div class="gh">しらたま<span class="pt a-fire">灼熱PT</span><span class="dm">32.4B</span></div>
+<div class="today"><div class="k">残り 2 凸<em>このブロックで置ける 1</em><span class="tag-new">新</span></div>
+<div class="u">凸済み: A 朝 <b>鉄甲PT 編成①</b> 28.1B <span class="tap">✓</span></div>
+<div class="u">置いた: <b>水冷PT 編成①</b> — D 夕方 (📌)</div></div>
+<div class="gs same">B3 アルトアイゼン: あと 12.0B → 置くと 撃破 ✓ 余り 20.4B</div>
+<div class="gs same"><b>出られるブロック</b> — このブロックで最後 · A B <u>C</u> D</div>
+<div class="gs same"><b>この編成を使うと、ほかの編成は</b> — ○ 残る 風圧PT 24.0B</div>
+<div class="gs same"><b>しらたま の残り 1 凸の合計</b> — この編成を使う 32.4B</div>
+</div></div></div>
+<p class="ds">「凸済み」は、もう済ませた凸の記録です (ピースではありません。ピース置き場に並ぶのは模擬だけ)。凸の 5 キャラが模擬のどの編成と同じかで言います。✓ = 運営の ✓ 凸の記録 / 📥 = 結果の取り込み。「このブロックで置ける」は凸数の希望・後ろのブロックに置いた分を引いた数で、残りと同じなら出しません。</p></div>
+
+<!-- ④ 案: 模擬と違う 5 人 -->
+<div class="pcol"><div class="lb"><span class="no">3</span>案 — 模擬と違う 5 キャラで凸した人</div>
+<p class="ds">済ませた凸の 5 キャラがどの模擬とも同じでないときは「模擬と違う 5 キャラ」と言います (12/8 ふるり: 「5 人」は分かりにくい・頭は「凸済み: ブロック」)。押しているのはハチさんの水冷の模擬のピースで、「凸済み」の 2 行は B 午前までに済ませた凸の記録です。キャラ使用済みで使えない札の理由がここで分かります (直し方は今のガイドの「被っている凸」のまま)。</p>
+<div class="ph"><div class="top"><b>🧭 ピースのガイド</b><span>C 午後</span></div>
+<div class="card"><div class="guide">
+<div class="gh">ハチ<span class="pt a-water">水冷PT</span><span class="dm">33.0B</span></div>
+<div class="today"><div class="k">残り 1 凸<span class="tag-new">新</span></div>
+<div class="u">凸済み: A 朝 <b>電撃PT 編成①</b> 29.5B <span class="tap">✓</span></div>
+<div class="u">凸済み: B 午前 <b>鉄甲PT</b> 26.2B <span class="ocr">📥</span> <span class="diff">(模擬と違う 5 キャラ)</span></div>
+<div class="u">置いた: なし</div></div>
+<div class="gs same">B5 ブラックスミス (HP 無限) に置けます</div>
+<div class="gs same"><b>この編成を使うと、ほかの編成は</b> — キャラ使用済み 電撃PT 29.5B</div>
+</div></div></div>
+<p class="ds">3 凸を済ませた人は置き場に出ないので、この 1 行が出るのは「まだ凸が残っている人」だけです。</p></div>
+</div>
+
+<h2>変えないこと</h2>
+<div class="cap"><ul>
+<li>置けるかの判定 (残り凸・キャラ被り・相手のボス) · 🧮 残りを自動で組む · ✅ 決定 · 並べ替えと絞り込み · 盤の駒の詳細と ✕ は今のまま。</li>
+<li>3 凸を済ませた人が盤に置いたままの駒 (過ぎたブロック) は、今までどおり 🧱 組む の頭の「⚠ 過ぎたブロックに残った仮置き」から外せます。</li>
+<li>人ごとの凸の数は今までどおり 👥 状況の札 (3凸 ✓ / 残 N) と、🧱 組む の頭の「きょうの凸」の 1 行でも見られます。</li>
+</ul></div>
+
+<h2>決めてほしいこと (おすすめ付き)</h2>
+<div class="cap ask"><ol>
+<li><b>3 凸を済ませた人の札</b>: 出さない + 置き場の上に「✓ 3 凸済み N 人は出していません ▾ (押すと名前)」<span class="rec">おすすめ</span> / 出さない (1 行も無し) / 下にまとめて畳む</li>
+<li><b>3 凸は済んでいないが、このブロックで置ける凸が 0 の人</b> (凸数の希望を使い切った・後ろのブロックに駒を置いた): 今までどおり灰色の「凸なし」で出す<span class="rec">おすすめ</span> (後ろの駒を外せば置けるので、居ることが分かるほうがよい) / これも出さない</li>
+<li><b>押した人の 1 行の場所</b>: 🧭 ガイドのいちばん上<span class="rec">おすすめ</span> (押したときだけ・置き場の高さは変わらない) / 置き場の札にも「残 2」を出す (全員ぶん・札が 2 行から 3 行になる)</li>
+<li><b>「凸済み」の言い方</b>: 凸の 5 キャラが模擬のどれかと同じなら「凸済み: A 朝 鉄甲PT 編成①」、違えば「凸済み: B 午前 鉄甲PT … (模擬と違う 5 キャラ)」+ ✓ / 📥<span class="rec">おすすめ</span> / 属性とブロックだけ (編成は言わない) — <b>決定: おすすめ。12/8 に「使った」→「凸済み: ブロック」・「5 人」→「5 キャラ」に直した</b></li>
+</ol></div>
+
+<h2>作るときの中身 (Opus 向け)</h2>
+<div class="scroll"><table>
+<tr><th>場所</th><th>変えること</th></tr>
+<tr><td>js/domain/blockBuild.js <code>trayPieces</code></td><td>3 凸を済ませた人 (その日の凸が 3 つ = <code>attackCount</code> ≥ 3) は札を作らず、<code>doneOut</code> (名前) に数える。残りが 0 でも 3 凸済みでない人 (凸数の希望・後ろの駒) は今までどおり札を出す (2. でおすすめを採るなら)。</td></tr>
+<tr><td>js/domain/blockBuild.js (新) <code>todayLine</code></td><td>その人のきょうの凸 (盤面の <code>players[].attacks</code>) を ブロック (<code>inBlockOf</code>)・属性 (ボスの弱点)・編成 (✓ は plan_key の S&lt;n&gt; / 📥 は 5 人が同じ模擬の枠・どれとも違えば「違う 5 人」)・✓ / 📥 に分け、置いた駒 (<code>placedIdx</code>) と残り凸 (3 − 済み)・このブロックで置ける数 (pieceGuide の left) をまとめる。見せるだけ。</td></tr>
+<tr><td>index.html <code>_obTrayTiles</code> / 置き場の見出し</td><td>「✓ 3 凸済み N 人は出していません ▾」の 1 行 (押すと名前・開け閉めは端末に覚えない)。見出しの人数は出している人だけ。</td></tr>
+<tr><td>index.html <code>_obGuideHtml</code></td><td>見出しのすぐ下に <code>todayLine</code> の 1 行 (今の「このブロックであと置ける凸 N」の札はこの行に入れる)。下の区画は変えない。</td></tr>
+<tr><td>確かめ</td><td>run-tests (trayPieces の 3 凸済み・todayLine の 編成の当て方 / 違う 5 人 / ✓ と 📥) · tests/ops-build-guide.mjs (ガイドの 1 行・置き場の 1 行) · 物差し ops/組む · 練習の通し (運営編・当日) · 変異 · Codex · push。release-notes は無し (運営だけ)。</td></tr>
+</table></div>
+</div></body></html>

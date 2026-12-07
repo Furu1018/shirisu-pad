@@ -13698,6 +13698,51 @@ console.log('\n🧱 凸プランを組む (blockBuild・シンプル化 S2):');
             { id: 4, name: '未登録', attackCount: 0, attacks: [], availableSlots: [], loadoutsByAttr: { iron: [{ slot: 1, dmgB: 99, team: [] }] } },
             { id: 5, name: '凸数つき', attackCount: 0, attacks: [], availableSlots: [...H(5, 8), ...H(17, 20)], blockCounts: { '17-20': 2 }, loadoutsByAttr: { wind: [{ slot: 1, dmgB: 20, team: [] }] } },
         ] });
+    test('★ 3 凸済みは置き場に出さない (2026-12-08 ふるり「本番の 🧱 組む で凸が終わった人を候補に出さない」): trayPieces は札を作らず trayDone に名前 / 手前のブロックの予定で 3 凸も (planned) / 置ける凸が 0 でも 3 凸済みでない人は今までどおり出す', () => {
+        const b = mkBoard(100);
+        b.players[0].attackCount = 3; b.players[0].attacks = [1, 2, 3].map(() => ({ boss_number: 1, characters: ['zz'] }));   // 朝だけ: 実際に 3 凸
+        b.players[1].attackCount = 3; b.players[1].attacks = [{ boss_number: 2, characters: ['y1'] }, { boss_number: 2, characters: ['y2'] }, { boss_number: 2, characters: ['y3'], predicted: true }];   // 朝昼: 予定を含めて 3 凸
+        b.players.push({ id: 6, name: '模擬なし', attackCount: 3, attacks: [], availableSlots: H(5, 8), loadoutsByAttr: {} });   // 3 凸でも札の無い人は数えない
+        b.players.push({ id: 7, name: '書庫', archived: true, attackCount: 3, attacks: [], availableSlots: H(5, 8), loadoutsByAttr: { iron: [{ slot: 1, dmgB: 9, team: [] }] } });
+        const pcs = bb.trayPieces({ board: b, blocks, idx: 0, bossOrder: W });
+        assert.deepEqual(pcs.map(p => p.name), [], '3 凸済みの人の札を作った');
+        assert.deepEqual(bb.trayDone({ board: b, blocks, idx: 0 }).map(d => [d.name, d.planned]), [['朝だけ', false], ['朝昼', true]], '出さなかった人の名前 / 予定で 3 凸の印 / 模擬なし・書庫を数えた');
+        assert.deepEqual(bb.trayDone({ board: { ...b, players: [...b.players].reverse() }, blocks, idx: 0 }).map(d => d.name), ['朝だけ', '朝昼'], '名前の順でない (盤面の並びのまま)');
+        const ren = { ...b, players: b.players.map((p, i) => (i === 0 ? { ...p, name: 'ん' } : i === 1 ? { ...p, name: 'あ' } : p)) };   // 名前の順と id の順を逆に
+        assert.deepEqual(bb.trayDone({ board: ren, blocks, idx: 0 }).map(d => d.name), ['あ', 'ん'], '名前の順でない (id の順)');
+        assert.deepEqual(bb.trayDone({ board: b, blocks, idx: 3 }).map(d => d.name), [], '出られないブロックの人を数えた');
+        assert.deepEqual(bb.trayDone({ board: b, blocks, idx: 99 }), [], '無いブロック');
+        // 3 凸済みでないが置ける凸が 0 (後ろのブロックに置いた分) の人は札を出す (ふるり 12/8: 外せば置ける)
+        const later = bb.trayPieces({ board: mkBoard(100), blocks, idx: 0, bossOrder: W, laterUse: new Map([['1', 3]]) });
+        assert.deepEqual(later.filter(p => p.name === '朝だけ').map(p => p.remaining), [0, 0], '後ろに置いて残りが 0 の人の札を消した');
+        assert.deepEqual(bb.trayDone({ board: mkBoard(100), blocks, idx: 0 }), [], '3 凸済みでない人を数えた');
+    });
+    test('★ 🧭 todayLine (2026-12-08 ふるり「選んだ人が何凸残っていて、どの模擬の構成を使ったかをシンプルに」): 実際の凸だけ・模擬のどの枠と同じか / 違う 5 人 / キャラなしは ✓ の鍵の枠 / ✓ と 📥 / ブロック / 置いた駒', () => {
+        const bosses = mkBoard(100).bosses;   // B1 iron / B2 electric / B3 fire / B4 wind / B5 water
+        const player = { id: 9, name: 'しらたま', attackCount: 3,
+            loadoutsByAttr: { iron: [{ slot: 1, dmgB: 28, team: ['a', 'b', 'c', 'd', 'e'] }, { slot: 2, dmgB: 20, team: ['f', 'g', 'h', 'i', 'j'] }], fire: [{ slot: 1, dmgB: 30, team: ['k', 'l', 'm', 'n', 'o'] }] },
+            attacks: [
+                { boss_number: 3, characters: ['p', 'q', 'r', 's', 't'], source: null, damage_raw: 26.2e9, reported_at: '2026-10-31T02:30:00Z' },          // 📥 B 午前 (11:30 JST)・違う 5 人
+                { boss_number: 1, characters: ['e', 'd', 'c', 'b', 'a'], source: 'ops_tap', damage_raw: 0, plan_key: '5-8|L1|B1|9|S1' },                   // ✓ 朝・編成① (並びが違っても同じ顔ぶれ)
+                { boss_number: 1, characters: [], source: 'tap', damage_raw: 0, plan_key: '13-16|L1|B1|9|S2' },                                           // ✓ 午後・キャラなし → 鍵の枠 S2
+                { boss_number: 3, characters: ['k', 'l', 'm', 'n', 'o'], predicted: true, reported_at: '2026-10-31T08:00:00Z' },                          // 予定 → 数えない
+            ] };
+        const tray = [{ memberId: 9, attr: 'fire', slot: 1, placedIdx: 4, pinId: 31 }, { memberId: 9, attr: 'iron', slot: 2, placedIdx: 3, pinId: null },
+            { memberId: 9, attr: 'iron', slot: 1, placedIdx: null }, { memberId: 1, attr: 'iron', slot: 1, placedIdx: 0, pinId: 5 }];
+        const t = bb.todayLine({ player, bosses, blocks, tray });
+        assert.deepEqual([t.done, t.remaining], [3, 0], '予定の凸を数えた / 残り');
+        assert.deepEqual(t.used.map(u => [u.attr, u.slot, u.same, u.via, u.blockIdx, Math.round(u.dmgB * 10) / 10]), [
+            ['iron', 1, true, 'tap', 0, 0], ['fire', null, false, 'report', 1, 26.2], ['iron', 2, null, 'tap', 2, 0]], '使った編成の当て方 / ✓ と 📥 / ブロック / ブロックの順');
+        assert.deepEqual(t.placed, [{ attr: 'iron', slot: 2, blockIdx: 3, pinned: false }, { attr: 'fire', slot: 1, blockIdx: 4, pinned: true }], '置いた駒 (この人だけ・ブロックの順・📌 か 🧮 か)');
+        // ボスが分からない凸 (盤面に無いボス番号) は比べようがない = same:null (「模擬と違う 5 キャラ」と言わない)・キャラがあれば鍵の枠も見ない
+        const u9 = bb.todayLine({ player: { id: 3, loadoutsByAttr: player.loadoutsByAttr, attacks: [{ boss_number: 9, characters: ['a', 'b', 'c', 'd', 'e'], source: 'ops_tap', plan_key: '5-8|L1|B9|3|S2' }] }, bosses, blocks, tray: [] }).used[0];
+        assert.deepEqual([u9.attr, u9.slot, u9.same], [null, null, null], `ボスが分からない凸を「模擬と違う」と言った: ${JSON.stringify(u9)}`);
+        // 始まりの盤面 (attackCount に手前の予定が入っている) を渡されても、残りは実際の凸で数える
+        const r2 = bb.todayLine({ player: { id: 4, attackCount: 2, attacks: [{ boss_number: 1, characters: [] }, { boss_number: 1, characters: [], predicted: true }] }, bosses, blocks, tray: [] });
+        assert.deepEqual([r2.done, r2.remaining], [1, 2], `予定の凸を済んだ数に入れた: ${JSON.stringify(r2)}`);
+        assert.deepEqual(bb.todayLine({ player: { id: 2, attacks: [] }, bosses, blocks, tray: [] }), { done: 0, remaining: 3, used: [], placed: [] }, 'まだ凸していない人');
+        assert.deepEqual(bb.todayLine({}), { done: 0, remaining: 3, used: [], placed: [] }, '何も無くても落ちない');
+    });
     test('★ trayPieces: そのブロックに出られる人だけ / 🔒 = そこしか出られない人が先 / ほかのブロック名 / 時間未登録は出さない / 凸数を言った人はそのブロックだけ / 残り凸 / 被り', () => {
         const pcs = bb.trayPieces({ board: mkBoard(100), blocks, idx: 0, bossOrder: W });
         // ほかのブロックは短い名前 (short = 「C 午後」・名前は任意なので name から組まない: 2026-11-02 ②)
@@ -13814,7 +13859,8 @@ console.log('\n🧱 凸プランを組む (blockBuild・シンプル化 S2):');
         assert.deepEqual([lk3[0].people[0].state, lk3[0].people[0].placed], ['placed', [{ bossNumber: 1, dmgB: 30 }]]);
         const spent = mkBoard(100); spent.players[2].attackCount = 3; spent.players[2].attacks = [1, 2, 3].map(() => ({ boss_number: 5, characters: [] }));
         const ov4 = bb.overview({ board: spent, blocks, planOf: () => null, hpOf });
-        assert.equal(bb.lockOutlook({ ov: ov4, blocks, trayOf: trayOfFor(spent, ov4) })[4].people[0].state, 'none', '3 凸済みの人を置ける見込みにした');
+        // 3 凸済みの人は置き場に出さない (2026-12-08 ふるり) → 「このブロックのみ」の段にも載らない (以前は「残り凸なし」で載っていた)
+        assert.deepEqual(bb.lockOutlook({ ov: ov4, blocks, trayOf: trayOfFor(spent, ov4) })[4].people, [], '3 凸済みの人を段に載せた (置き場に出さない人)');
         // 朝が過ぎた (first = 1): 午後の朝昼は「このブロックで最後 (ほかは済)」として載る
         const ov5 = bb.overview({ board, blocks, first: 1, planOf: () => null, hpOf });
         const lk5 = bb.lockOutlook({ ov: ov5, blocks, first: 1, trayOf: trayOfFor(board, ov5, 1) });
@@ -14400,6 +14446,20 @@ console.log('\n▶︎ 凸プランを組む 画面の配線 (シンプル化 S2)
         const hp = lockHtml(L3([{ attr: 'fire', why: 'placedElsewhere', placedIdx: 4 }, { attr: 'wind', why: 'placedElsewhere', placedIdx: 1 }]), blocks, 3, pt);
         assert.deepEqual([...hp.matchAll(/data-ob-blk="(\d+)"/g)].map(m => m[1]), ['4'], '置いたままのブロックへの近道 / 過ぎたブロックへの近道');
     });
+    test('★ 3 凸済みを出さない・🗓 きょうの 1 行 の配線 (2026-12-08 ふるり): _obCtx が置き場と同じ始まりの盤面で trayDone を作る / 1 行は置き場の道具の上 / 開け閉めは描き直しで保つ (端末に覚えない) / 空の置き場の言い方 / ガイドは実際の盤面 (ctx.board) で todayLine を引く / PC は「きょう」を全幅の 2 段目に', () => {
+        const cx = fn('function _obCtx(snap)', 'function _obDeadText(');
+        assert.ok(/const trayDone = \(ov\[idx\] && !ov\[idx\]\.past && ov\[idx\]\.startBoard && bb\.trayDone\) \? bb\.trayDone\(\{ board: ov\[idx\]\.startBoard, blocks, idx \}\) : \[\];/.test(cx)
+            && /return \{ blocks, first, ov, idx, tray, trayDone, lock,[^\n]*board: snap \};/.test(cx), 'trayDone を置き場と同じ盤面で作っていない / ctx に渡していない');
+        const r = fn('function renderOpsBuild()', 'function _obDecideRange(');
+        assert.ok(/\$\{_obDoneHtml\(ctx\)\}\$\{toolsHtml\}<div class="ob-tray-list" id="obTrayList">/.test(r), '1 行が置き場の道具の上にない');
+        assert.ok(/doneOpen: false,/.test(html) && /if \(d && d\.matches && d\.matches\('\[data-ob-done\]'\)\) _ob\.doneOpen = !!d\.open;/.test(html), '開け閉めを描き直しで保たない');
+        assert.ok(!/localStorage[^\n]*doneOpen|doneOpen[^\n]*localStorage/.test(html), '開け閉めを端末に覚えている (覚えない決まり)');
+        assert.ok(/\(ctx\.trayDone \|\| \[\]\)\.length \? '<p class="ob-note">このブロックに出られる人は、みんな 3 凸を済ませています<\/p>'/.test(html), '全員 3 凸済みのときに「模擬がありません」と言う');
+        const g = fn('function _obGuideHtml(ctx, key)', '// 置き先: ここに置くとどうなるか');
+        assert.ok(/const me = \(ctx\.board\?\.players \|\| \[\]\)\.find\(/.test(g) && /bb\.todayLine\(\{ player: me, bosses: ctx\.board\?\.bosses \|\| \[\], blocks, tray: ctx\.tray \}\)/.test(g), '「きょう」を実際の盤面で引いていない (予定の凸を「使った」に数える)');
+        const css = html.replace(/\r\n/g, '\n');
+        assert.ok(/\.ob-guide > \.obg-today \{ grid-column: 1 \/ -1; grid-row: 2; flex-direction: row; flex-wrap: wrap;/.test(css) && /\.ob-guide > \.obg-s-drop \{ grid-column: 1; grid-row: 3; \}/.test(css), 'PC のガイドで「きょう」が全幅の 2 段目にない');
+    });
     test('★ ② の配線: ボタンに「このブロックのみ N 人」(⚠ は赤) / 段はボタンの下・決定の上 / ピースは文字 (🔒 は使わない)・置けないピースは赤 (いまの盤 = bossState・first) / 段の開け閉めを覚える / 全ブロックのピースは同じ判定 (trayOf)', () => {
         const r = fn('function renderOpsBuild()', 'function _obDecideRange(');
         assert.ok(/const lkHtml = lkTxt \? `<span class="lk\$\{lk\.ng \? ' ng' : ''\}">\$\{lk\.ng \? '⚠ ' : ''\}\$\{lkTxt\}<\/span>` : '';/.test(r) && /lk\.only \? `このブロックのみ \$\{lk\.only\} 人` : ''/.test(r) && /\$\{lkHtml\}\$\{peerOpen\.has\(i\) \?[^\n]*<span class="minis">/.test(r), 'ボタンに人数が無い');
@@ -14407,7 +14467,7 @@ console.log('\n▶︎ 凸プランを組む 画面の配線 (シンプル化 S2)
         assert.ok(!r.includes('🔒 この時間だけ') && !html.includes('🔒 = この時間帯しか出られない人'), '🔒 の印が残っている (Q3: 文字で)');
         assert.ok(/p\.kind === 'only' \? '<span class="rigid">このブロックのみ<\/span>'/.test(r) && /p\.kind === 'lastOnly' \? `<span class="rigid">このブロックで最後/.test(r) && /p\.kind === 'last' \? '<span class="rigid last">このブロックで最後<\/span>'/.test(r), 'ピースの文字');
         assert.ok(/const bs = \(!off && !dropped\) \? window\.blockBuildDomain\.bossState\(\{ ov, idx, first: ctx\.first, attr: p\.attr \}\) : null;/.test(r) && /\$\{ngTxt \? ' ng' : ''\}"/.test(r), '置けないピースを赤にしていない (いまの盤で見る)');
-        assert.ok(/host\.addEventListener\('toggle', \(e\) => \{ const d = e\.target; if \(d && d\.matches && d\.matches\('\[data-ob-lock\]'\)\) _ob\.lockOpen = !!d\.open; \}, true\);/.test(html) && /lockOpen: null,/.test(html), '段の開け閉めを覚えない');
+        assert.ok(/host\.addEventListener\('toggle', \(e\) => \{ const d = e\.target; if \(d && d\.matches && d\.matches\('\[data-ob-lock\]'\)\) _ob\.lockOpen = !!d\.open;/.test(html) && /lockOpen: null,/.test(html), '段の開け閉めを覚えない');
         const cx = fn('function _obCtx(snap)', 'function _obDeadText(');
         assert.ok(/const lock = bb\.lockOutlook \? bb\.lockOutlook\(\{ ov, blocks, first, trayOf: \(i\) => \(i === idx \? tray : trayOf\(i\)\) \}\) : \[\];/.test(cx), '見込みをピース置き場と同じ判定で作っていない');
         // (レビュー) 赤いピースは選ばずに理由を言う・ドラッグできない / 赤は「置けない」だけ (先に置く人の文字は紫)
@@ -16123,7 +16183,7 @@ console.log('\n⏱ 再編成時間 (第46回の反省 ⑥・2026-11-02 ふるり
         assert.ok(/if \(p\.blocked === 'used' && bb\.usedConflicts\) \{/.test(g) && /const confl = bb\.usedConflicts\(\{ piece: p, attacks: me \? \(me\.attacks \|\| \[\]\) : \[\] \}\);/.test(g), 'ガイドが被る凸をドメインで出していない');
         assert.ok(/const isTap = c\.source === 'ops_tap' \|\| c\.source === 'tap';/.test(g) && /const fix = differs \? `<button type="button" class="obg-fix" onclick="_obSyncTapChars\(\$\{c\.id\}\)"/.test(g), '✓ の凸だけ・いまの模擬と違うときだけ「合わせる」が出る形でない');
         assert.ok(/onclick="_opsMockManual\(\$\{Number\(p\.memberId\)\}, '\$\{escapeHtml\(p\.attr\)\}', \$\{Number\(p\.slot\) \|\| 1\}\)"/.test(g), 'この模擬のキャラを直す近道が無い');
-        assert.ok(/return `\$\{head\}<div class="obg-sec obg-s-drop">\$\{dropTxt\}<\/div>\$\{usedHtml\}`/.test(g), '区画がガイドに入っていない');
+        assert.ok(/return `\$\{head\}\$\{todayHtml\}<div class="obg-sec obg-s-drop">\$\{dropTxt\}<\/div>\$\{usedHtml\}`/.test(g), '区画がガイドに入っていない');
         const sy = html.slice(html.indexOf('        async function _obSyncTapChars(attackId) {'), html.indexOf('        function _obGuideHtml(ctx, key) {'));
         assert.ok(/if \(!a \|\| !\(a\.source === 'ops_tap' \|\| a\.source === 'tap'\)\) \{ showNotification\(/.test(sy) && /if \(team\.length !== 5\) \{ showNotification\(/.test(sy), '✓ でない凸・5 人そろわない模擬でも合わせる');
         assert.ok(/const ok = await padConfirm\(/.test(sy) && /if \(!ok\) return;/.test(sy) && /await window\.supabaseUpdateAttackCharacters\(Number\(a\.id\), team, \{ actorName:/.test(sy) && /finally \{ _ob\.busy = false; await _opsReloadBoardCards\(\); \}/.test(sy), '確認なしで更新 / 盤面を取り直さない');

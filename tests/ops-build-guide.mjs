@@ -54,11 +54,12 @@ const mkBoard = (remB = [18.2, 0, 26, 31.5, 9.4]) => ({
             water: [lo(1, 8.0, [])] } },
     ],
 });
-const ctxOf = (board, { placed = new Map(), pins = [], idx = 2, first = 2 } = {}) => {
+const ctxOf = (board, { placed = new Map(), pins = [], pinMap = new Map(), idx = 2, first = 2, withBoard = false } = {}) => {
     const planOf = (i, level, cur) => bb.pinsPlan(bb.blockPins(pins), blocks[i], level, cur.bosses, cur.players);
     const ov = bb.overview({ board, blocks, first, planOf, hpOf: () => 50 });
-    const tray = bb.trayPieces({ board: ov[idx].startBoard, blocks, idx, bossOrder: W, placed, first });
-    return { blocks, first, ov, idx, tray };
+    const tray = bb.trayPieces({ board: ov[idx].startBoard, blocks, idx, bossOrder: W, placed, pins: pinMap, first });
+    // withBoard = 本物の _obCtx と同じく 実際の盤面 (board) と 3 凸済みで出さなかった人 (trayDone) も渡す (🗓 きょうの 1 行・2026-12-08)
+    return withBoard ? { blocks, first, ov, idx, tray, board, trayDone: bb.trayDone({ board: ov[idx].startBoard, blocks, idx }) } : { blocks, first, ov, idx, tray };
 };
 const piece = (ctx, key) => ctx.tray.find(p => p.key === key);
 
@@ -219,6 +220,48 @@ test('ガイドの描画: 相手は押して選んだピース・選べないピ
     const pinE = pin(1, { block_from: blocks[2].from, block_to: blocks[2].to, boss_number: 4, expected_damage_b: 27, characters_snapshot: ['ブラン'] });
     const h3 = G._obGuideHtml(ctxOf(b3, { pins: [pinE], placed: new Map([['1:electric:1', 2]]) }), '1:wind:1');
     assert.ok(h3.includes('⚠ このブロックで置ける凸がありません') && h3.includes('このブロックであと置ける凸 0'), '置ける凸を使い切ったと言っていない');
+});
+test('ガイドの描画: 🗓 押した人の「きょう」(2026-12-08 ふるり「選んだ人が何凸残っていて、どの模擬の構成を使ったかをシンプルに」) — 残り凸・凸済み (ブロック・✓ / 📥・模擬と違う 5 キャラ・ブロックの順)・置いた駒・このブロックで置ける', () => {
+    const b = mkBoard();
+    b.players[0].attackCount = 2;   // こむぎ: ✓ (灼熱の模擬と同じ 5 人・A 朝) + 📥 (風圧・違う 5 人・B 午前 10:30)
+    b.players[0].attacks = [
+        { boss_number: 2, characters: ['x1', 'x2', 'x3', 'x4', 'x5'], source: null, damage_raw: 19.5e9, reported_at: '2026-12-05T01:30:00Z' },
+        { boss_number: 1, characters: ['ナガ', 'アリス', 'レッドフード', 'リター', 'クラウン'], source: 'ops_tap', damage_raw: 24.1e9, plan_key: '5-8|L2|B1|1|S1' },
+    ];
+    const ctx = ctxOf(b, { placed: new Map([['1:water:1', 3], ['1:iron:1', 4]]), pinMap: new Map([['1:iron:1', { blockIdx: 4, id: 7 }]]), withBoard: true });
+    const G = mkGuide({ sel: '1:electric:1', view: null });
+    const h = G._obGuideHtml(ctx, '1:electric:1');
+    const td = (h.match(/<div class="obg-today">[\s\S]*?<\/div><\/div>/) || [''])[0];
+    assert.ok(td.includes('<div class="k">残り 1 凸</div>'), `残り凸が無い / このブロックで置ける数が同じなのに添えた: ${td}`);
+    // 頭は「凸済み: ブロック」(ふるり 12/8: 「使った:」だとピースの一覧に読めた)・違う顔ぶれは「模擬と違う 5 キャラ」
+    const a = td.indexOf('<div class="u">凸済み: A 朝 <b>灼熱PT 編成①</b> 24.1B <span class="via">✓</span></div>'), bi = td.indexOf('<div class="u">凸済み: B 午前 <b>風圧PT</b> 19.5B <span class="via">📥</span> <span class="diff">(模擬と違う 5 キャラ)</span></div>');
+    assert.ok(a >= 0 && bi > a, `凸済みの編成 (同じ顔ぶれ = 編成① / 模擬と違う 5 キャラ・✓ と 📥・ブロックの順) が違う: ${td}`);
+    assert.ok(!/使った:|5 人\)/.test(h), `前の言い方 (使った: / 模擬と違う 5 人) が残っている: ${td}`);
+    assert.ok(td.includes('置いた: <b>水冷PT 編成①</b> — D 夕方 (🧮) / <b>鉄甲PT 編成①</b> — E 夜 (📌)'), `置いた駒 (ブロックの順・🧮 と 📌) が違う: ${td}`);
+    assert.ok(h.indexOf('class="obg-today"') > h.indexOf('class="obg-h"') && h.indexOf('class="obg-today"') < h.indexOf('obg-s-drop'), '「きょう」が見出しのすぐ下にない');
+    assert.ok(!/<span class="obg-left">/.test(h), '見出しに「このブロックであと置ける凸」が残っている (「きょう」に入れた)');
+    // このブロックで置ける数が残りと違う (このブロックに駒を置いた) → 添える / まだ凸していない人
+    const pinE = pin(1, { block_from: blocks[2].from, block_to: blocks[2].to, boss_number: 4, expected_damage_b: 27, characters_snapshot: ['ブラン'] });
+    const c2 = ctxOf(mkBoard(), { pins: [pinE], placed: new Map([['1:electric:1', 2]]), withBoard: true });
+    const h2 = G._obGuideHtml(c2, '1:fire:1');
+    assert.ok(h2.includes('残り 3 凸<em>このブロックで置ける 2</em>') && h2.includes('<div class="u">凸済み: なし</div>') && h2.includes('置いた: <b>電撃PT 編成①</b> — C 午後 (🧮)'), `置ける数の添え / まだ凸していない / 置いた駒: ${h2.match(/<div class="obg-today">[\s\S]*?<\/div><\/div>/)}`);
+    // 名前・属性名はエスケープ (盤面の名前は運営が付ける文字)
+    const bx = mkBoard(); bx.players[0].name = '<b>x'; const hx = G._obGuideHtml(ctxOf(bx, { withBoard: true }), '1:fire:1');
+    assert.ok(!hx.includes('<b>x') && hx.includes('&lt;b&gt;x'), '名前をエスケープしていない');
+    assert.ok(hx.includes('<div class="u">置いた: なし</div>'), '駒が無い人に「置いた: なし」と言わない');
+});
+const DONE_SRC = between('        function _obDoneHtml(ctx) {', '        // 置き場だけを描き直す');
+test('✓ 3 凸済みの 1 行 (2026-12-08 ふるり「凸が終わった人を候補に出さない」): 置き場に出さなかった人の数 / 押すと名前 (予定で 3 凸の人に印・エスケープ) / 開け閉めは描き直しで保つ / 居なければ出さない', () => {
+    const run = (ctx, open) => new Function('_ob', 'escapeHtml', `${DONE_SRC}\nreturn _obDoneHtml;`)({ doneOpen: open }, esc)(ctx);
+    const h = run({ trayDone: [{ memberId: 1, name: 'こむぎ', planned: false }, { memberId: 2, name: '<i>おはぎ', planned: true }] }, false);
+    assert.ok(h.includes('<summary>✓ 3 凸済みの 2 人は出していません</summary>') && h.includes('data-ob-done') && !/ open>/.test(h), `1 行が違う / 既定で開いている: ${h}`);
+    assert.ok(h.includes('こむぎ・&lt;i&gt;おはぎ <small>(手前のブロックの予定で 3 凸)</small>'), `名前 / 予定の印 / エスケープ: ${h}`);
+    assert.ok(/ open>/.test(run({ trayDone: [{ memberId: 1, name: 'a', planned: false }] }, true)), '開いたまま描き直せない');
+    assert.equal(run({ trayDone: [] }, false), ''); assert.equal(run({}, false), '');
+    // 本物の盤面の見本で: 3 凸済みの人は札が無く、1 行に名前が出る
+    const b = mkBoard(); b.players[1].attackCount = 3; b.players[1].attacks = [1, 2, 3].map(() => ({ boss_number: 3, characters: ['q'] }));
+    const ctx = ctxOf(b, { withBoard: true });
+    assert.ok(!ctx.tray.some(p => p.memberId === 2) && ctx.trayDone.map(d => d.name).join() === 'おはぎ', '3 凸済みの人の札が残った / 1 行に名前が無い');
 });
 
 // ============================== ③ 🔄 反映 (index.html から切り出して実行) ==============================

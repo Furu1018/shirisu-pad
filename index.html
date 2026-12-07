@@ -3065,16 +3065,19 @@
             .ob-guide { order: 3; }
         }
         @media (hover: hover) and (pointer: fine) and (min-width: 901px) {
-            .ob-guide { height: 226px; overflow: hidden;
-                display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); column-gap: 14px; align-content: start; }
+            /* 🗓 その人の「きょう」(2026-12-08) を見出しの下の全幅の段 (2 段目) に置くので、区画は 1 段下げ、高さを 226 → 256px に (高さは中身で変えない)。
+               「きょう」は横に並べて 1〜2 行に (縦に 3 行積むと、下の区画 (出られるブロック・合計) が切れる) */
+            .ob-guide { height: 256px; overflow: hidden;
+                display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr); column-gap: 14px; align-content: start; }
             .ob-guide > .obg-h, .ob-guide > .obg-empty { grid-column: 1 / -1; }
+            .ob-guide > .obg-today { grid-column: 1 / -1; grid-row: 2; flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 14px; row-gap: 0; padding: 3px 9px; }
             .ob-guide > .obg-sec { margin-top: 7px; padding-top: 7px; min-height: 0; }
-            .ob-guide > .obg-s-drop { grid-column: 1; grid-row: 2; }
+            .ob-guide > .obg-s-drop { grid-column: 1; grid-row: 3; }
             /* ★ 枠の中で動かす区画は、内側に 4px の余白を持つ (外側へ同じだけ広げるので、並びはずれない)。余白が無いと、端の部品の縁取り
                (いま組んでいるブロックの赤い枠・被るキャラの赤い枠 = outline 2px + 1px) が区画の端で切れる (2026-11-16 ふるり「時間の枠の左端が少しだけ見切れている」) */
-            .ob-guide > .obg-s-blk { grid-column: 1; grid-row: 3; overflow-y: auto; overflow-x: hidden; margin-inline: -4px; padding-inline: 4px; }
-            .ob-guide > .obg-s-mates { grid-column: 2; grid-row: 2 / 4; overflow-y: auto; overflow-x: hidden; margin-inline: -4px; padding-inline: 4px; }
-            .ob-guide > .obg-sum { grid-column: 3; grid-row: 2 / 4; overflow-y: auto; overflow-x: hidden; margin-inline: -4px; padding-inline: 4px; }
+            .ob-guide > .obg-s-blk { grid-column: 1; grid-row: 4; overflow-y: auto; overflow-x: hidden; margin-inline: -4px; padding-inline: 4px; }
+            .ob-guide > .obg-s-mates { grid-column: 2; grid-row: 3 / 5; overflow-y: auto; overflow-x: hidden; margin-inline: -4px; padding-inline: 4px; }
+            .ob-guide > .obg-sum { grid-column: 3; grid-row: 3 / 5; overflow-y: auto; overflow-x: hidden; margin-inline: -4px; padding-inline: 4px; }
             .ob-guide > .obg-s-used { grid-column: 1 / -1; }   /* 被っている凸 (2026-12-05) は全幅 */
         }
         .obg-used { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 6px; font-size: 11.5px; font-weight: 800; color: var(--t-ink); }
@@ -3082,7 +3085,19 @@
         .obg-fix { min-height: 40px; margin-top: 6px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--s2); color: var(--t-ink); font-family: inherit; font-size: 12px; font-weight: 900; cursor: pointer; }
         .obg-fix:disabled { opacity: 0.5; cursor: default; }
         .obg-h { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 14px; font-weight: 900; color: var(--t-ink); }
-        .obg-h .obg-dmg { font-size: 16px; font-variant-numeric: tabular-nums; } .obg-h .obg-left { font-size: 11px; font-weight: 800; color: var(--t-muted); }
+        .obg-h .obg-dmg { font-size: 16px; font-variant-numeric: tabular-nums; }
+        /* 🗓 押した人の「きょう」(2026-12-08 ふるり): 残り凸・凸済み (済んだ凸の編成)・置いた駒 */
+        .obg-today { margin-top: 7px; padding: 6px 9px; border-radius: 8px; border: 1.5px solid var(--ops); background: var(--ops-bg); display: flex; flex-direction: column; gap: 2px; }
+        .obg-today .k { font-size: 14px; font-weight: 900; color: var(--t-ink); }
+        .obg-today .k em { font-style: normal; font-size: 12px; font-weight: 800; color: var(--ops-on); margin-left: 6px; }
+        .obg-today .u { font-size: 12px; line-height: 1.5; color: var(--t-body); } .obg-today .u b { color: var(--t-ink); }
+        .obg-today .diff { color: var(--warn-deep); font-weight: 900; } .obg-today .via { font-weight: 900; }
+        /* ✓ 3 凸を済ませて置き場に出さなかった人 (2026-12-08 ふるり)。押すと名前 */
+        .ob-done { border-radius: 8px; background: var(--ok-bg); color: var(--ok-on); font-size: 12px; font-weight: 800; padding: 0 8px; }
+        .ob-done > summary { min-height: 40px; display: flex; align-items: center; cursor: pointer; list-style: none; }
+        .ob-done > summary::-webkit-details-marker { display: none; }
+        .ob-done > summary::after { content: '▾'; margin-left: auto; padding-left: 8px; } .ob-done[open] > summary::after { content: '▴'; }   /* 押せば開く印 (モックの ▾) */
+        .ob-done > p { margin: 0 0 8px; font-weight: 700; color: var(--t-body); line-height: 1.6; } .ob-done small { font-size: 11px; color: var(--t-muted); }
         .obg-faces { display: inline-flex; gap: 3px; vertical-align: middle; } .obg-face { display: inline-flex; border-radius: 8px; } .obg-face.hit { outline: 2px solid var(--bad); outline-offset: 1px; }
         .obg-noteam { font-size: 11px; font-weight: 700; color: var(--t-muted); }
         .obg-sec { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(var(--ink-rgb), 0.08); font-size: 12px; color: var(--t-body); }
@@ -16704,6 +16719,7 @@
             skip: new Map(),   // ブロックの添字 → 外した駒の鍵 (人:属性:編成) の Set。🧮 で戻さない (端末のメモリだけ・置き直すか やり直す で消える: 2026-10-31 ふるり)
             notifySame: false,   // 「変更なしでも割当のある人に通知する」(2026-11-02 ふるり Q1 のスイッチ・既定 OFF・端末のメモリだけ)
             lockOpen: null,   // 「このブロックのみ / 最後」の段を開いているか (null = 既定で開く・畳んだら覚える・端末のメモリだけ)
+            doneOpen: false,  // 「✓ 3 凸済みの N 人は出していません」の名前を開いているか (2026-12-08・既定は閉じる・端末のメモリだけ = 描き直しでは保つ)
             peers: null, peersSeq: 0, peersSig: null, draftTimer: null, draftSig: null, draftBusy: false, draftAgain: null, openKey: null, openAt: 0 };   // draftAgain = もう一度保存するシーズン (null = 無し)   // ② 📝 ほかの運営の下書きと札 (SQL 60)・自分の下書きを置く
         // 操作の途中でシーズンが変わったら (epoch が進む)、古いシーズンの結果を _ob に書かない (Codex 監査)
         const _obSame = (epoch, sid) => _ob.epoch === epoch && _ob.pinsSeason === sid;
@@ -16987,9 +17003,11 @@
                 return bb.trayPieces({ board: o.startBoard, blocks, idx: i, bossOrder, placed, pins: pinMap, laterUse, first });
             };
             const tray = trayOf(idx);
+            // ✓ 3 凸を済ませて置き場に出さなかった人 (2026-12-08 ふるり「凸が終わった人を候補に出さない」)。trayPieces と同じ始まりの盤面で数える
+            const trayDone = (ov[idx] && !ov[idx].past && ov[idx].startBoard && bb.trayDone) ? bb.trayDone({ board: ov[idx].startBoard, blocks, idx }) : [];
             // 「このブロックのみ / このブロックで最後」の人の見込み (第46回の反省 ②): 全ブロックのピースを同じ判定 (trayOf) で
             const lock = bb.lockOutlook ? bb.lockOutlook({ ov, blocks, first, trayOf: (i) => (i === idx ? tray : trayOf(i)) }) : [];
-            return { blocks, first, ov, idx, tray, lock, pins, planOf, placed, pinMap, bossOrder, board: snap };   // board = 盤面 (🧭 ガイドが被る凸を引く・2026-12-05)
+            return { blocks, first, ov, idx, tray, trayDone, lock, pins, planOf, placed, pinMap, bossOrder, board: snap };   // board = 盤面 (🧭 ガイドが被る凸を引く・2026-12-05)
         }
         // 置けない理由の文 (blockBuildDomain.bossState / lockOutlook の reasons)。attr があれば「灼熱PT の相手 」を頭に付ける
         function _obDeadText(st, blocks, pt, attr) {
@@ -17229,7 +17247,7 @@
                     <div class="ob-wrap"><div class="ob-main"><div class="ob-board">${rows}</div><div class="ob-guide" id="obGuide">${_obGuideHtml(ctx, _obGuideKey(ctx))}</div></div>
                         <div class="ob-tray"><div class="ob-tray-h">この時間帯に出られる人の模擬 <span>${people} 人・置ける ${free}<span id="obTrayShown">${tt.filtered ? ` · 表示 ${tt.shown} / ${tt.total}` : ''}</span></span></div>
                             ${_qh('ob-tray', 'ピースの印と置き方', '「このブロックのみ」「このブロックで最後」の人を先に置きます。赤く塗ったピース (⚠ 置けない) は、いまは置けません (相手のボスがいない・撃破済み)。赤い枠だけのピースは別の編成とキャラが被る印で、置けます。ピースを押してからボスの行を押す (PC はドラッグ)。ピースを押すと 🧭 に詳細が出ます (置いたピースも・外れません)。外すのは盤の駒の ✕。上の並べ替え・絞り込みは見せ方だけです (選んだピースは見えなくなっても選んだまま)')}
-                            ${toolsHtml}<div class="ob-tray-list" id="obTrayList">${tt.html}</div></div></div>
+                            ${_obDoneHtml(ctx)}${toolsHtml}<div class="ob-tray-list" id="obTrayList">${tt.html}</div></div></div>
                 </div>`;
             if (focIn) { const el = document.getElementById(focIn.id); if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(focIn.s, focIn.e); } catch (_) { /* 選べない欄 */ } } }
             _obDelegate(host);
@@ -17492,9 +17510,17 @@
                 return `<button type="button" class="obt${p.key === _ob.sel ? ' sel' : ''}${p.key === viewKey ? ' view' : ''}${off ? ' off' : ''}${dropped ? ' dropped' : ''}${p.dup ? ' dup' : ''}${ngTxt ? ' ng' : ''}" data-ob-piece="${escapeHtml(p.key)}" draggable="${off || ngTxt ? 'false' : 'true'}" title="${escapeHtml(p.name)} ${escapeHtml(pt(p.attr))}PT 編成${SLOT_JP[p.slot] || p.slot} ${p.dmgB.toFixed(1)}B${p.team.length ? ' — ' + escapeHtml(p.team.join('・')) : ''}${p.dup ? ' (別の編成とキャラが被る)' : ''}${ngTxt ? ' — 置けない: ' + escapeHtml(ngTxt) : ''}">`
                     + `<span class="obt-l1"><span class="obt-pt" style="background:${fill};color:${ink};">${bn ? 'B' + bn : escapeHtml(pt(p.attr))}</span><b>${escapeHtml(p.name)}</b>${p.slot > 1 ? `<small>編成${SLOT_JP[p.slot] || p.slot}</small>` : ''}<span class="obt-dmg">${p.dmgB.toFixed(1)}B</span></span>${l2}</button>`;
             }).join('');
-            const empty = !tray.length ? '<p class="ob-note">このブロックに出られる人の模擬がありません (⏰ 参加可能時間と 📸 模擬を先に)</p>'
+            const empty = !tray.length ? ((ctx.trayDone || []).length ? '<p class="ob-note">このブロックに出られる人は、みんな 3 凸を済ませています</p>' : '<p class="ob-note">このブロックに出られる人の模擬がありません (⏰ 参加可能時間と 📸 模擬を先に)</p>')
                 : '<p class="ob-note">絞り込みに合うピースがありません (「✕ 外す」で全部に戻ります)</p>';
             return { html: list.length ? html : empty, shown: list.length, total: tray.length, filtered };
+        }
+        // ✓ 3 凸を済ませた人は置き場に出さない (2026-12-08 ふるり)。誰を外したかは 1 行 (押すと名前)。開け閉めは端末に覚えない (描き直しでは保つ = _ob.doneOpen)。
+        //   planned = 手前のブロックの予定で 3 凸になる人 (まだ凸していない — 後ろのブロックを開いたとき)
+        function _obDoneHtml(ctx) {
+            const done = (ctx && Array.isArray(ctx.trayDone)) ? ctx.trayDone : [];
+            if (!done.length) return '';
+            const names = done.map(d => `${escapeHtml(d.name)}${d.planned ? ' <small>(手前のブロックの予定で 3 凸)</small>' : ''}`).join('・');
+            return `<details class="ob-done" data-ob-done${_ob.doneOpen ? ' open' : ''}><summary>✓ 3 凸済みの ${done.length} 人は出していません</summary><p>${names}</p></details>`;
         }
         // 置き場だけを描き直す (ダメージの欄に打っている間も焦点を動かさない)。置き場が無ければ全体を描く
         function _obTrayRepaint() {
@@ -17570,7 +17596,21 @@
                 ? `<span class="obg-faces">${team.map(c => `<span class="obg-face${hit.includes(c) ? ' hit' : ''}">${_charIconHtml(c, 26)}</span>`).join('')}</span>`
                 : '<span class="obg-noteam">キャラの登録なし</span>';
             const picksTxt = (picks) => picks.map(x => `${pt(x.attr)}${slotTxt(x.slot)}`).join(' + ');
-            const head = `<div class="obg-h"><span>${escapeHtml(p.name)}</span><span class="obt-pt" style="background:${fill};color:${ink};">${escapeHtml(pt(p.attr))}PT${escapeHtml(slotTxt(p.slot))}</span>${faces(p.team, [])}<span class="obg-dmg">${p.dmgB.toFixed(1)}B</span><span class="obg-left">このブロックであと置ける凸 ${g.left}</span></div>`;
+            const head = `<div class="obg-h"><span>${escapeHtml(p.name)}</span><span class="obt-pt" style="background:${fill};color:${ink};">${escapeHtml(pt(p.attr))}PT${escapeHtml(slotTxt(p.slot))}</span>${faces(p.team, [])}<span class="obg-dmg">${p.dmgB.toFixed(1)}B</span></div>`;
+            // 🗓 その人の「きょう」(2026-12-08 ふるり「選んだ人が何凸残っていて、どの模擬の構成を使ったかをシンプルに」): 残り凸 (このブロックで置ける数が違えば添える)・
+            //   凸済み (実際の凸 = ✓ / 📥・5 キャラが模擬のどれと同じか・違えば「模擬と違う 5 キャラ」)・置いた駒 (どのブロック・📌 か 🧮 か)。中身は blockBuildDomain.todayLine。盤面は ctx (実際の凸だけ)
+            const me = (ctx.board?.players || []).find(x => x && String(x.id) === String(p.memberId)) || null;
+            const td = (bb.todayLine && me) ? bb.todayLine({ player: me, bosses: ctx.board?.bosses || [], blocks, tray: ctx.tray }) : null;
+            const bShort = (i) => (i >= 0 && blocks[i]) ? blocks[i].short : 'ブロック不明';
+            // ★ 頭は「凸済み: ブロック」(2026-12-08 ふるり: 「使った:」だとピース (模擬) の一覧に読めた)。済んだ凸の記録であってピースではない。違う顔ぶれは「模擬と違う 5 キャラ」(「5 人」は分かりにくい)
+            const usedTxt = (u) => `凸済み: ${escapeHtml(bShort(u.blockIdx))} <b>${escapeHtml(u.attr ? `${pt(u.attr)}PT` : 'ボス不明')}${u.slot != null && u.same !== false ? ` 編成${SLOT_JP[u.slot] || u.slot}` : ''}</b>`
+                + `${u.dmgB > 0 ? ` ${u.dmgB.toFixed(1)}B` : ''} ${u.via === 'tap' ? '<span class="via">✓</span>' : '<span class="via">📥</span>'}${u.same === false ? ' <span class="diff">(模擬と違う 5 キャラ)</span>' : ''}`;
+            const placedTxt = td && td.placed.length ? td.placed.map(x => `<b>${escapeHtml(pt(x.attr))}PT 編成${SLOT_JP[x.slot] || x.slot}</b> — ${escapeHtml(bShort(x.blockIdx))} (${x.pinned ? '📌' : '🧮'})`).join(' / ') : 'なし';
+            const todayHtml = td
+                ? `<div class="obg-today"><div class="k">残り ${td.remaining} 凸${g.left !== td.remaining ? `<em>このブロックで置ける ${g.left}</em>` : ''}</div>`
+                    + (td.used.length ? td.used.map(u => `<div class="u">${usedTxt(u)}</div>`).join('') : '<div class="u">凸済み: なし</div>')
+                    + `<div class="u">置いた: ${placedTxt}</div></div>`
+                : `<div class="obg-today"><div class="k">このブロックであと置ける凸 ${g.left}</div></div>`;
             // 置き先: ここに置くとどうなるか / 置けない理由 (文は盤・ピースと同じ _obDeadText)
             let dropTxt;
             if (p.placedIdx != null) dropTxt = `<span class="obg-drop">${escapeHtml(blocks[p.placedIdx]?.short || '別のブロック')} に置いてあります</span>`;
@@ -17624,7 +17664,7 @@
                 + `いちばん高い組み合わせ: <b>${t.best.sumB.toFixed(1)}B</b> <small>(${escapeHtml(picksTxt(t.best.picks))})</small><br>`
                 + (t.diffB < -0.05 ? `<span class="d">差 ${t.diffB.toFixed(1)}B — この人だけで見ると、別の編成のほうが出ます</span>` : '<span class="z">差なし — この編成はいちばん高い組み合わせに入っています</span>') + '</div>';
             // ★ 区画に名前を付ける (PC では 3 列に並べる: CSS の .obg-s-drop / .obg-s-blk / .obg-s-mates / .obg-sum)
-            return `${head}<div class="obg-sec obg-s-drop">${dropTxt}</div>${usedHtml}`
+            return `${head}${todayHtml}<div class="obg-sec obg-s-drop">${dropTxt}</div>${usedHtml}`
                 + `<div class="obg-sec obg-s-blk"><div class="obg-lb">出られるブロック${kindTxt}</div><div class="obg-blks" style="--obg-n:${blocks.length};">${tiles}</div><div class="obg-noteam" style="margin-top:4px;">${availNote}</div></div>`
                 + `<div class="obg-sec obg-s-mates"><div class="obg-lb">${p.placedIdx != null ? 'この編成を置いたので、ほかの編成は' : 'この編成を使うと、ほかの編成は'}</div>${mates}</div>${sum}`;
         }
@@ -17902,7 +17942,7 @@
                 if (row) { if (!_ob.sel) { showNotification('先に右 (下) のピースを押してください'); return; } _obPlace(Number(row.dataset.obBoss)); }
             });
             // 「このブロックのみ / 最後」の段の開け閉めを覚える (30 秒ごとの描き直しで戻さない)。toggle は泡立たないので捕捉で受ける
-            host.addEventListener('toggle', (e) => { const d = e.target; if (d && d.matches && d.matches('[data-ob-lock]')) _ob.lockOpen = !!d.open; }, true);
+            host.addEventListener('toggle', (e) => { const d = e.target; if (d && d.matches && d.matches('[data-ob-lock]')) _ob.lockOpen = !!d.open; if (d && d.matches && d.matches('[data-ob-done]')) _ob.doneOpen = !!d.open; }, true);
             host.addEventListener('dragstart', (e) => { if (_ob.busy) { e.preventDefault(); return; } const pc = e.target.closest('[data-ob-piece]'); if (!pc) return; _ob.selSeq = (_ob.selSeq || 0) + 1; _ob.sel = pc.dataset.obPiece; try { e.dataTransfer.setData('text/plain', 'ob:' + pc.dataset.obPiece); } catch (_) { /* 古いブラウザ */ } });
             // 🧭 ドラッグしている間は、下端に貼り付いたガイドを透かしてポインタを通す (CSS の .ob-dragging)。ガイドが盤の下の行に重なっていても、その行へ落とせる (Codex 監査 b7cba66)。
             //   外すのは 3 通り: dragend (掴んだピースがまだ在るとき)・drop (落として描き直すと、消えたピースの dragend はここまで届かない)・次に動かしたポインタ (ドラッグの間は mouseover が出ない = 取りこぼしの保険)

@@ -300,6 +300,69 @@
         });
     }
 
+    /** 始まりの盤面で 3 凸を済ませたか (実際の凸 + 手前のブロックの予定 (predicted)) */
+    const doneAtStart = (p) => (Number(p && p.attackCount) || (Array.isArray(p && p.attacks) ? p.attacks.length : 0)) >= 3;
+    /** その人の模擬にピースになるもの (ダメージのある編成) があるか — trayPieces が札を作る人と同じ物差し */
+    const hasPieces = (p) => {
+        const lo = p && p.loadoutsByAttr && typeof p.loadoutsByAttr === 'object' ? p.loadoutsByAttr : {};
+        return Object.keys(lo).some(attr => (Array.isArray(lo[attr]) ? lo[attr] : []).some(l => l && Number(l.dmgB) > 0));
+    };
+    /**
+     * 置き場に出さなかった「3 凸を済ませた人」(2026-12-08 ふるり)。trayPieces と同じ人 (このブロックに出られる・模擬のピースがある・書庫でない・今回は難しいでない) のうち、
+     *   ブロックの始まりの盤面で 3 凸の人。planned = 3 凸のうちに手前のブロックの予定 (predicted = まだ凸していない) を含む
+     * @param {{ board:{players}, blocks:Object[], idx:number }} a  board = trayPieces と同じ始まりの盤面
+     * @returns {Array<{ memberId, name:string, planned:boolean }>} 名前の順
+     */
+    function trayDone({ board, blocks, idx } = {}) {
+        const bl = Array.isArray(blocks) ? blocks : [];
+        if (!bl[idx]) return [];
+        const out = [];
+        for (const p of (board && Array.isArray(board.players) ? board.players : [])) {
+            if (!p || p.unavailableThisSeason || p.archived) continue;
+            if (!availableBlocks(p, bl).includes(idx) || !doneAtStart(p) || !hasPieces(p)) continue;
+            out.push({ memberId: p.id, name: String(p.name || ''), planned: (Array.isArray(p.attacks) ? p.attacks : []).some(a => a && a.predicted) });
+        }
+        return out.sort((a, b) => a.name.localeCompare(b.name, 'ja') || (String(a.memberId) < String(b.memberId) ? -1 : 1));
+    }
+
+    /**
+     * 🧭 押した人の「きょう」(2026-12-08 ふるり「選んだ人が何凸残っていて、どの模擬の構成を使ったかをシンプルに」)。見せるだけ (置けるかの判定は変えない)。
+     *   使った = 実際の凸 (予定 predicted は数えない)。編成は 凸の 5 人が その属性の模擬のどれと同じか (同じ顔ぶれ = その枠) / どれとも違えば same:false (画面は「模擬と違う 5 キャラ」) /
+     *   凸にキャラが記録されていなければ ✓ の鍵 (plan_key の末尾 S<n>) の枠・same:null。via = ✓ (運営の ✓ 凸の記録 = source ops_tap / tap) か 📥 (数字の報告・結果の取り込み)
+     *   置いた = この人の模擬のピースのうち、駒になっているもの (どのブロック・📌 か 🧮 か)。ブロックの順
+     * @param {{ player:Object (盤面の実際の players[] の 1 人), bosses:Object[], blocks:Object[], tray:Object[] (trayPieces の結果) }} a
+     * @returns {{ done:number, remaining:number, used:Array<{ attr:string|null, slot:number|null, same:boolean|null, dmgB:number, blockIdx:number, via:'tap'|'report' }>,
+     *   placed:Array<{ attr:string, slot:number, blockIdx:number, pinned:boolean }> }}
+     */
+    function todayLine({ player, bosses, blocks, tray } = {}) {
+        const bl = Array.isArray(blocks) ? blocks : [];
+        const weak = new Map((Array.isArray(bosses) ? bosses : []).map(b => [Number(b && b.boss_number), String((b && b.weakness) || '').toLowerCase() || null]));
+        const lo = player && player.loadoutsByAttr && typeof player.loadoutsByAttr === 'object' ? player.loadoutsByAttr : {};
+        const keyOf = (t) => [...new Set((Array.isArray(t) ? t : []).filter(Boolean).map(String))].sort().join('|');
+        const real = (Array.isArray(player && player.attacks) ? player.attacks : []).filter(a => a && !a.predicted);
+        const at = (i) => (i < 0 ? 99 : i);
+        const used = real.map(a => {
+            const attr = weak.get(Number(a.boss_number)) || null;
+            const chars = Array.isArray(a.characters) ? a.characters.filter(Boolean).map(String) : [];
+            let slot = null, same = null;
+            if (chars.length && attr) {   // 属性 (ボス) が分からない凸は比べようがない = 分からない (「模擬と違う」と言わない)
+                const k = keyOf(chars);
+                const hit = (Array.isArray(lo[attr]) ? lo[attr] : []).find(l => l && keyOf(l.team) === k);
+                if (hit) { slot = Number(hit.slot) || 1; same = true; } else same = false;
+            } else if (!chars.length) {
+                const m = /\|S(\d+)$/.exec(String(a.plan_key || ''));
+                if (m) slot = Number(m[1]);
+            }
+            return { attr, slot, same, dmgB: (Number(a.damage_raw) || 0) / 1e9, blockIdx: bl.findIndex(b => inBlockOf(a, b)), via: (a.source === 'ops_tap' || a.source === 'tap') ? 'tap' : 'report' };
+        }).sort((x, y) => at(x.blockIdx) - at(y.blockIdx));
+        const placed = (Array.isArray(tray) ? tray : [])
+            .filter(p => p && player && String(p.memberId) === String(player.id) && p.placedIdx != null)
+            .map(p => ({ attr: p.attr, slot: Number(p.slot) || 1, blockIdx: Number(p.placedIdx), pinned: p.pinId != null }))
+            .sort((x, y) => (x.blockIdx - y.blockIdx) || (x.slot - y.slot));
+        const done = Math.min(3, real.length);
+        return { done, remaining: Math.max(0, 3 - done), used, placed };
+    }
+
     function trayPieces({ board, blocks, idx, bossOrder = null, placed = null, pins = null, laterUse = null, first = 0 } = {}) {
         const bl = Array.isArray(blocks) ? blocks : [];
         const blk = bl[idx];
@@ -312,6 +375,10 @@
             if (!p || p.unavailableThisSeason || p.archived) continue;
             const avail = availableBlocks(p, bl);
             if (!avail.includes(idx)) continue;
+            // ★ 3 凸を済ませた人は札を作らない (2026-12-08 ふるり「本番の 🧱 組む で凸が終わった人を候補に出さない」)。始まりの盤面で数える = 手前のブロックの予定で 3 凸になる人も
+            //   (このブロックでは置けない)。名前は trayDone が返す (置き場の上に「✓ 3 凸済み N 人は出していません」)。
+            //   3 凸は済んでいないが置ける凸が 0 の人 (凸数の希望・後ろのブロックに置いた駒) は今までどおり「凸なし」の札で出す (ふるり 12/8: 外せば置けるので居ることが分かるほうがよい)
+            if (doneAtStart(p)) continue;
             // 残り凸 = 1 日の残り (始まりの盤面 = 前のブロックの凸は済んだこと) − 後ろのブロックに置いた数。凸数を言った人は、このブロックの凸数 − このブロックで済んだ数 まで (レビュー)
             const later = laterUse instanceof Map ? (Number(laterUse.get(String(p.id))) || 0) : 0;
             let remaining = Math.max(0, 3 - (Number(p.attackCount) || 0) - later);
@@ -492,5 +559,5 @@
         }) };
     }
 
-    root.blockBuildDomain = { usedConflicts, pinBlockIdx, blockPins, pinsPlan, pinsFingerprint, attacksAt, overview, availableBlocks, inBlockOf, trayPieces, canDrop, hourIdxOfIso, dropPiece, withoutPieces, lockKind, bossState, lockOutlook, pieceGuide, pinChanges, EPS };
+    root.blockBuildDomain = { usedConflicts, pinBlockIdx, blockPins, pinsPlan, pinsFingerprint, attacksAt, overview, availableBlocks, inBlockOf, trayPieces, trayDone, todayLine, canDrop, hourIdxOfIso, dropPiece, withoutPieces, lockKind, bossState, lockOutlook, pieceGuide, pinChanges, EPS };
 })(typeof window !== 'undefined' ? window : globalThis);
