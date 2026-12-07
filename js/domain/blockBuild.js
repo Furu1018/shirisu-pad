@@ -348,7 +348,7 @@
             if (chars.length && attr) {   // 属性 (ボス) が分からない凸は比べようがない = 分からない (「模擬と違う」と言わない)
                 // ★ 「模擬と違う」と言うのは、凸の 5 キャラがそろっていて、どの模擬とも食い違うときだけ (Codex 監査 e5e47eb C)。
                 //   欠けた記録 (読み取りが 1〜4 人) や欠けた模擬は、片方がもう片方に含まれれば「同じかもしれない」— その候補が 1 つなら その枠 (same:null)、決まらなければ分からない
-                const set = new Set(chars), full = set.size >= 5;
+                const set = new Set(chars), full = set.size === 5;   // ちょうど 5 キャラ (6 人以上の壊れた記録は「そろった」としない: Codex 再監査 2db0fe7)
                 const los = (Array.isArray(lo[attr]) ? lo[attr] : []).filter(l => l && Array.isArray(l.team) && l.team.filter(Boolean).length);
                 const k = keyOf(chars);
                 const hit = full ? los.find(l => keyOf(l.team) === k) : null;

@@ -13745,6 +13745,9 @@ console.log('\n🧱 凸プランを組む (blockBuild・シンプル化 S2):');
         assert.deepEqual(one(['a', 'b', 'c', 'd', 'e'], { iron: [{ slot: 2, dmgB: 9, team: ['a', 'b', 'c'] }] }), [2, null], '模擬のほうが欠けている (3 人) とき「違う」と言った / 枠を言わない');
         assert.deepEqual(one(['a', 'b', 'c', 'x', 'y'], { iron: [{ slot: 1, dmgB: 9, team: ['a', 'b', 'c'] }, { slot: 2, dmgB: 9, team: ['a', 'x'] }] }), [null, null], '欠けた模擬が 2 つ当てはまるのに枠を決めた / 違うと言った');
         assert.deepEqual(one(['p', 'q', 'r', 's', 't'], { iron: [{ slot: 1, dmgB: 8, team: [] }] }), [null, false], 'キャラの無い模擬を「同じかもしれない」に数えた');
+        const six = ['a', 'b', 'c', 'd', 'e', 'z'];   // 6 人の壊れた記録は「5 キャラそろった」としない (同じ 6 人の模擬でも same:true にしない / 含む模擬が 1 つなら枠だけ)
+        assert.deepEqual(one(six, { iron: [{ slot: 1, dmgB: 9, team: six }] }), [1, null], '6 人の記録を「5 キャラそろって同じ」と言い切った');
+        assert.deepEqual(one(six), [1, null], '6 人の記録 (編成① を含む) で枠を言わない / 違うと言った');
         assert.deepEqual(one(['a', 'b', 'c'], { iron: [{ slot: 2, dmgB: 9, team: ['c', 'b', 'a'] }] }), [2, null], '欠けた記録と欠けた模擬が同じ 3 人のとき「同じ (5 キャラ)」と言い切った (same は 5 キャラそろったときだけ)');
         // 始まりの盤面 (attackCount に手前の予定が入っている) を渡されても、残りは実際の凸で数える
         const r2 = bb.todayLine({ player: { id: 4, attackCount: 2, attacks: [{ boss_number: 1, characters: [] }, { boss_number: 1, characters: [], predicted: true }] }, bosses, blocks, tray: [] });
