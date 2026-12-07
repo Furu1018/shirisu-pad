@@ -24,7 +24,13 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // 揃え終わったタブ (ここに足す)。開く場面は、そのタブの中身が変わる所を選ぶ (練習の編・途中の課題・幅)
 const DONE = {
-    mypage: ['member:390', 'member&start=schedule:390', 'member&start=report:390', 'ops-eve:390', 'ops-day:390', 'member&start=report:1366', 'ops-day:1366'],
+    mypage: ['member:390', 'member&start=schedule:390', 'member&start=report:390', 'ops-eve:390', 'ops-day:390', 'member&start=report:1366', 'ops-day:1366',
+        //   📸 あなたの模擬 (2026-12-07 上に置くカード): 前日 = プロフィール → 模擬 → ヒーロー (mymtop) / 当日 = ヒーロー → 模擬 (mymday)・段 0 / 段 1 は黒 (mocks=0 / 2)・全部そろった = 大きなボタンなし (mocks=full)・
+        //   一覧を開いた・320px でタイル 5 つが行に収まる・PC (2 列) は上げたとき・戻したときも行が左右に埋まる (rows12 = 6 が独りで残らない)
+        'member:390:mymtop', 'member&start=report:390:mymday', 'member:390:mocks=0+need=#myMocksCard.dc-hero+mymtop', 'member:320:mocks=0+fit=#myMocksBody .mym-tiles',
+        'member:390:mocks=2+need=#myMocksCard.dc-hero', 'member:320:mocks=2+fit=#myMocksBody .mym-steps', 'member:390:mocks=full+gone=#myMocksBody .mym-main',
+        'member:390:click=#myMocksFold+need=#myMocksList .mym-btn', 'member:320:click=#myMocksFold+fit=#myMocksList .mym-row',
+        'member:1366:mymtop+rows12', 'member:900:mymtop+rows12', 'member:1366:mocks=0+rows12', 'member&start=report:1366:mymday+rows12', 'member&start=report:900:rows12'],
     // 🧱 組む (2026-11-17): 前日は「このブロックのみ」の段が開いている (PC 幅の見出しは 1 行 = hit40 が効く) / 当日は盤に駒・置いた札・やり直す。:piece = ピースを押して 🧭 ガイドを出した所
     'ops/組む': ['ops-eve:390', 'ops-eve:1366', 'ops-day:390', 'ops-day:1366', 'ops-eve:390:piece', 'ops-day:390:piece', 'ops-day:1366:piece'],
     // 👥 メンバー (段階 3・2026-11-26): 👥 状況 / 📸 模擬 の切り替えで 1 枚ずつ。前日は 📸 模擬 / 当日は 👥 状況 から開く。1 人 1 行 (押すと開く) は前日・当日・320px・PC (2 列) で測る
@@ -95,11 +101,13 @@ const DONE = {
         'member:390:click=[onclick="openAvatarEditModal()"]+click=[onclick="handleAvatarClear()"]+sheet=#padDialog',
         'member:320:click=[onclick="openAvatarEditModal()"]+click=[onclick="handleAvatarClear()"]+sheet=#padDialog+fit=#padDialog .pad-dlg-btns',
         // 📸 自分の模擬を登録する (2026-12-06): 練習のメンバーは 灼熱だけまだ → 灼熱の 📷 の画面 / 撮り方 (実際の写真) / ✏️ 手で入力 (候補・5 人) / 📘 の「直す」(🗑 のある画面)
-        'member:390:call=openMySelfMock+sheet=#mySelfMockModal+need=#smkBody .smk-big', 'member:320:call=openMySelfMock+sheet=#mySelfMockModal+fit=#smkBody .smk-prog',
-        'member:390:call=openMySelfMock+click=[onclick="_smkToggleHow()"]+sheet=#mySelfMockModal+need=#smkBody .smk-how img',
-        'member:390:call=openMySelfMock+click=[onclick="_smkManual()"]+sheet=#mySelfMockModal+need=#smkDmgInput', 'member:320:call=openMySelfMock+click=[onclick="_smkManual()"]+sheet=#mySelfMockModal+fit=#smkBody .smk-chars',
-        'member:1366:call=openMySelfMock+click=[onclick="_smkManual()"]+sheet=#mySelfMockModal',
-        'member:390:click=#myMocksBody .mym-btn+sheet=#mySelfMockModal+need=#smkBody .mk-del-btn'],
+        //   2026-12-07 から入口はホームの「📸 あなたの模擬」のカード (大きなボタン・タイル・畳んだ一覧の「直す」) — 本物の入口を押して開く
+        'member:390:click=[onclick="_homeOpenSelfMock()"]+sheet=#mySelfMockModal+need=#smkBody .smk-big', 'member:320:click=[onclick="_homeOpenSelfMock()"]+sheet=#mySelfMockModal+fit=#smkBody .smk-prog',
+        'member:390:click=[onclick="_homeOpenSelfMock()"]+click=[onclick="_smkToggleHow()"]+sheet=#mySelfMockModal+need=#smkBody .smk-how img',
+        'member:390:click=[onclick="_homeOpenSelfMock()"]+click=[onclick="_smkManual()"]+sheet=#mySelfMockModal+need=#smkDmgInput', 'member:320:click=[onclick="_homeOpenSelfMock()"]+click=[onclick="_smkManual()"]+sheet=#mySelfMockModal+fit=#smkBody .smk-chars',
+        'member:1366:click=[onclick="_homeOpenSelfMock()"]+click=[onclick="_smkManual()"]+sheet=#mySelfMockModal',
+        'member:390:click=#myMocksBody .mym-tile.b5+sheet=#mySelfMockModal+need=#smkBody .smk-big',
+        'member:390:click=#myMocksFold+click=#myMocksBody .mym-btn+sheet=#mySelfMockModal+need=#smkBody .mk-del-btn'],
     'ranking@シート': ['member:390:click=[onclick^="showPlayerDetails"]+sheet=#playerModal', 'member:320:click=[onclick^="showPlayerDetails"]+sheet=#playerModal', 'member:1366:click=[onclick^="showPlayerDetails"]+sheet=#playerModal'],
     'slv-ranking/fururi@シート': ['member:390:click=[onclick="openFururiHelp()"]+sheet=#fururiHelpModal', 'member:1366:click=[onclick="openFururiHelp()"]+sheet=#fururiHelpModal'],
     //   2 回目 (2026-11-25) = 運営 › 👥 のシート: 疎通確認・一斉送信・送信の確認 (一斉送信に文を入れて送る → 確認のシート)・参加可能時間 (運営の登録)・まとめて入力 (PC は左に人の一覧)・手で入力。
@@ -435,6 +443,43 @@ const runScene = async (tab, scene) => {
                     await settle();
                     // 押したあと、その人のボタンが選ばれていること (描き直したあとの新しいボタンで見る)
                     if (!(await ev(`!!document.querySelector('.gv-who button[onclick="handleGrowthAnaWho(${ok})"][aria-pressed="true"]')`))) { active = 'くらべる相手が選ばれない'; break; }
+                } else if (a.startsWith('mocks=')) {
+                    // 📸 あなたの模擬 の段を作る (2026-12-07): 練習の偽のサーバの「自分」の模擬だけを書き換えて (このページのメモリだけ)、本物の _smkAfterChange で描き直す。
+                    //   0 = 1 つも無い (段 0・黒) / 2 = 2 つだけ (段 1・黒) / full = 5 属性 + ボス 5 の弱点に 2 つ目 (全部そろった)
+                    const mode = a.slice(6);
+                    const n = await ev(`(() => { const P = window.PAD_PRACTICE; const t = P && P.db && P.db.tables; if (!t || !Array.isArray(t.player_damages) || !P.me || typeof _smkAfterChange !== 'function') return -1;
+                        const me = String(P.me.id); const mine = t.player_damages.filter(d => String(d.player_id) === me); if (!mine.length) return -2;
+                        let keep = mine; const mode = ${JSON.stringify(mode)};
+                        if (mode === '0') keep = [];
+                        else if (mode === '2') keep = mine.slice(0, 2);
+                        else if (mode === 'full') {
+                            const season = (t.seasons || []).find(s => s.is_active); const b5 = season && (t.bosses || []).find(b => String(b.season_id) === String(season.id) && Number(b.boss_number) === 5);
+                            if (!b5) return -3;
+                            const mk = (attribute, slot, p, damage_b) => ({ ...mine[0], attribute, slot, damage_b, characters: [1, 2, 3, 4, 5].map(i => p + i), updated_at: new Date().toISOString() });
+                            keep = [...mine.filter(d => !(d.attribute === 'fire' || (d.attribute === b5.weakness && Number(d.slot) === 2))), mk('fire', 1, 'ものさし灼熱', 30.5), mk(b5.weakness, 2, 'ものさし二つ目', 27.2)];
+                        } else return -4;
+                        t.player_damages = t.player_damages.filter(d => String(d.player_id) !== me).concat(keep);
+                        _smkAfterChange(); return keep.length; })()`);
+                    if (n < 0) { active = '練習の模擬を書き換えられない (' + n + ')'; break; }
+                    await settle();
+                } else if (a === 'mymtop' || a === 'mymday') {
+                    // 📸 あなたの模擬 の位置 (2026-12-07): 見た目の順 (上から・同じ行は左から) で、前日 = プロフィール → 模擬 → ヒーロー (出ていれば) → ⏰ / 当日 = プロフィール → ヒーロー → 模擬 → ⏰
+                    const r = await ev(`(() => { const k = (q) => { const e = document.querySelector(q); if (!e || !e.getClientRects().length || !e.getBoundingClientRect().height) return null; const b = e.getBoundingClientRect(); return Math.round(b.top) * 10000 + Math.round(b.left); };
+                        return { p: k('#tab-mypage .dc-profile-card'), m: k('#myMocksCard'), h: k('#myNextActionCard'), a: k('#myAvailStripCard') }; })()`);
+                    const seq = a === 'mymtop' ? ['p', 'm', 'h', 'a'] : ['p', 'h', 'm', 'a'];
+                    if (r.m == null) { active = '模擬のカードが見えない'; break; }
+                    if (a === 'mymday' && r.h == null) { active = '当日なのにヒーローが見えない'; break; }
+                    const got = seq.filter(x => r[x] != null);
+                    if (got.some((x, i) => i && r[x] <= r[got[i - 1]])) { active = '模擬のカードの位置が違う (' + got.map(x => x + '=' + r[x]).join(' ') + ')'; break; }
+                } else if (a === 'rows12') {
+                    // ホームの 2 列 (700px〜): 見えているカードを行ごとに分け、最後の行を除いて左端から右端まで埋まっていること (6 のカードが独りで残らない — 2026-12-07 上の組を order で上げたとき)
+                    const bad = await ev(`(() => { const c = document.querySelector('#tab-mypage > .container'); if (!c) return 'ホームが無い'; const cs = getComputedStyle(c); if (cs.display !== 'grid') return 'グリッドでない';
+                        const cr = c.getBoundingClientRect(); const L = cr.left + parseFloat(cs.paddingLeft), R = cr.right - parseFloat(cs.paddingRight);
+                        const rows = new Map(); [...c.children].filter(e => e.getClientRects().length && e.getBoundingClientRect().height > 0).forEach(e => { const b = e.getBoundingClientRect(); const k = Math.round(b.top); const o = rows.get(k) || { l: Infinity, r: -Infinity, ids: [] }; o.l = Math.min(o.l, b.left); o.r = Math.max(o.r, b.right); o.ids.push(e.id || e.className.split(' ').slice(-1)[0] || e.tagName); rows.set(k, o); });
+                        const list = [...rows.entries()].sort((x, y) => x[0] - y[0]).map(x => x[1]);
+                        for (const o of list.slice(0, -1)) if (o.l > L + 2 || o.r < R - 2) return '行が埋まっていない: ' + o.ids.join(' | ');
+                        return ''; })()`);
+                    if (bad) { active = bad; break; }
                 } else if (a.startsWith('click=')) {
                     // 汎用 (2026-11-21 分析から): 見えていて指で押せる最初の部品を押す (結果まとめ・グラフの切り替え・開閉・モード・シートの入口など)。選択子に ':' と '+' は使えない (場面の区切り)
                     //   押せる = HITTABLE (2026-11-24 Codex 監査: 見えない・押せない入口でもプログラムで押せて通っていた)

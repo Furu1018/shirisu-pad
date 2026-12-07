@@ -1,12 +1,15 @@
 // ============================================================================
-// 本人のホーム「📘 登録された模擬」の実行テスト
+// 本人のホーム「📸 あなたの模擬」(上に置く模擬のカード) と、メンバーのヒーローの実行テスト
 //   node tests/home-mocks.mjs
 // ----------------------------------------------------------------------------
-// index.html から renderMyMocksReadonly を切り出し、依存をスタブして**実際に実行**する。
-// 行の組み立ては js/domain/mockIntake.js (readonlyRows) の本物を使う。
+// index.html から renderMyMocksReadonly (と並び・黒の受け渡し・開け閉めの小さな関数)・renderMyNextAction を切り出し、
+// 依存をスタブして**実際に実行**する。段・数は js/domain/selfMock.js (homeSummary / homePhase)、18 時以降は mockIntake.js (b5SecondOf)、
+// レイド日は opsStage.js (raidDayKey / jstDate)、決定の自分の凸は decidePlan.js (flat) の本物を使う。
 //
 // なぜ要るか: テンプレートリテラルの中の未定義参照は実行しないと出ない (2026-09-07 の本番障害)。
-// 2026-11-16 まではホームの 3 枠 (あなたの3凸) のテストと同じファイル (home-slots.mjs) だった — 3 枠は「従来の画面」と一緒に撤去した。
+// 2026-12-07 (ふるり「レイド当日までは模擬の提出をヒーローカードと同等の優先度で上に」) に作り替えた:
+//   ① ヒーローから模擬を出してこのカードを上に (前日まで = プロフィールの直後 / 当日 3 凸まで = ヒーローの直後)
+//   ③ 「3 凸の組み方 N 通り」 ④ 撮り直しの催促はしない ⑤ 段は 3 凸ぶん → ボス 5 用 2 編成 → 5 属性・ボタンに属性の指定を付けない
 //
 // index.html 側の関数シグネチャや依存を変えたら、ここのスタブも直すこと。
 // ============================================================================
@@ -15,8 +18,10 @@ import path from 'node:path';
 import assert from 'node:assert';
 import { fileURLToPath } from 'node:url';
 
-import '../js/domain/mockIntake.js';     // globalThis.mockIntakeDomain (📘 あなたの模擬の行)
-import '../js/domain/selfMock.js';       // globalThis.selfMockDomain (別の属性どうしの同じキャラ・2026-12-06)
+import '../js/domain/mockIntake.js';     // globalThis.mockIntakeDomain (ボスの順・18 時以降)
+import '../js/domain/selfMock.js';       // globalThis.selfMockDomain (teamsOf / homeSummary / homePhase / crossDups)
+import '../js/domain/opsStage.js';       // globalThis.opsStageDomain (raidDayKey / jstDate)
+import '../js/domain/decidePlan.js';     // globalThis.decidePlanDomain (flat = 決定の自分の凸)
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').replace(/\r\n/g, '\n');
@@ -46,114 +51,390 @@ const ATTRS = [
     { key: 'fire', name: '灼熱' }, { key: 'water', name: '水冷' }, { key: 'electric', name: '電撃' },
     { key: 'iron', name: '鉄甲' }, { key: 'wind', name: '風圧' },
 ];
+// ボスの順 = 風圧 → 鉄甲 → 灼熱 → 電撃 → 水冷 (ボス 5 の弱点 = 水冷)
+const BOSSES = [{ boss_number: 1, weakness: 'wind' }, { boss_number: 2, weakness: 'iron' }, { boss_number: 3, weakness: 'fire' }, { boss_number: 4, weakness: 'electric' }, { boss_number: 5, weakness: 'water' }];
+const HD = '2026-12-12';
+const SEASON = { id: 42, hard_date: HD, is_active: true };
+const T = (iso) => Date.parse(iso);   // JST で書く
+const PRE3 = T('2026-12-09T12:00:00+09:00');     // あと 3 日
+const PRE1 = T('2026-12-11T20:00:00+09:00');     // 明日が本番
+const PRE0 = T('2026-12-12T02:00:00+09:00');     // ハード日の 2 時 = レイド日はまだ (きょう 5 時から本番)
+const DAY = T('2026-12-12T20:00:00+09:00');      // レイド日
+const DAY_LATE = T('2026-12-13T02:00:00+09:00'); // レイド日の翌 2 時 (まだレイド日)
+const AFTER = T('2026-12-13T06:00:00+09:00');    // レイド日のあと
 
 let pass = 0, fail = 0;
 async function test(name, fn) {
     try { await fn(); console.log(`  ✅ ${name}`); pass++; }
     catch (e) { console.error(`  ❌ ${name}\n     ${e.constructor.name}: ${e.message}`); fail++; }
 }
+const esc = (x) => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const noUndef = (out) => assert.ok(!/undefined|NaN|\[object|null</.test(out), `未定義参照: ${out.match(/.{40}(undefined|NaN|\[object|null<).{40}/)?.[0]}`);
+const row = (attribute, slot, characters, damage_b, extra = {}) => ({ attribute, slot, characters, damage_b, ...extra });
+const team = (p) => [1, 2, 3, 4, 5].map(i => `${p}${i}`);
 
-console.log('ホームの 📘 あなたの模擬:\n');
+console.log('ホームの 📸 あなたの模擬 / メンバーのヒーロー:\n');
 
-// ---- 📘 登録された模擬 (🧱 段階 1・2026-10-22): renderMyMocksReadonly を切り出して実際に走らせる ----
-const SRC_MOCKS = cut('        async function renderMyMocksReadonly(identity)');
-function runMocks({ lite = true, load = async () => [], who = { id: 7 }, season = null, avail = null, selfDom = true } = {}) {
-    const els = { myMocksCard: { style: { display: 'none' } }, myMocksBody: { innerHTML: '' }, myMocksMeta: { textContent: '' } };
-    const holder = { who };
+// ---- 模擬のカード: renderMyMocksReadonly と小さな関数を切り出して実際に走らせる ----
+const SRC_MOCKS = [
+    cut('        function _homeRaidPhase(season)'),
+    cut('        function _myMocksPlace(where)'),
+    cut('        function _myMocksSetHero(state, identity)'),
+    cut('        function _myMocksHide(card)'),
+    cut('        function _myMocksToggle()'),
+    cut('        async function renderMyMocksReadonly(identity)'),
+].join('\n');
+function el() {
+    const cls = new Set();
+    return {
+        style: { display: 'none' }, innerHTML: '', textContent: '', hidden: false, dataset: {}, attrs: {},
+        classList: { toggle: (c, on) => { if (on === undefined ? !cls.has(c) : on) cls.add(c); else cls.delete(c); }, remove: (c) => cls.delete(c), add: (c) => cls.add(c), contains: (c) => cls.has(c) },
+        setAttribute(k, v) { this.attrs[k] = v; },
+        _cls: cls,
+    };
+}
+function runMocks({ lite = true, rows = [], ok = true, load = null, who = { id: 7 }, season = SEASON, bosses = BOSSES, avail = ['h20', 'h21'], now = PRE3,
+    pub = null, attacks = null, attacksThrow = false, heroLiteSetup = false } = {}) {
+    const els = { myMocksCard: el(), myMocksBody: el(), myMocksMeta: el(), myMocksTitle: el(), myMocksList: el(), myMocksFold: el() };
+    const body = el();
+    const holder = { who, lite, heroCalls: 0, attackCalls: 0 };
     const env = {
-        window: { mockIntakeDomain: globalThis.mockIntakeDomain, selfMockDomain: selfDom ? globalThis.selfMockDomain : undefined, supabaseLoadPlayerDamages: load,
-            ...(avail ? { supabaseLoadAvailability: avail } : {}) },
-        ...(season ? { ensureActiveSeasonLoaded: season } : {}),
+        window: {
+            mockIntakeDomain: globalThis.mockIntakeDomain, selfMockDomain: globalThis.selfMockDomain, opsStageDomain: globalThis.opsStageDomain, decidePlanDomain: globalThis.decidePlanDomain,
+            supabaseLoadPlayerDamagesChecked: load || (async () => ({ ok, rows })),
+            supabaseLoadAvailability: async () => avail,
+            supabaseLoadMyAttacks: async () => { holder.attackCalls++; if (attacksThrow) throw new Error('通信'); return attacks || []; },
+        },
+        ensureActiveSeasonLoaded: async () => ({ season, bosses: season ? bosses : [] }),
+        Date: { now: () => now },
         PT_ATTRS: ATTRS,
-        document: { getElementById: (id) => els[id] || null },
-        _memberLite: () => lite,
+        document: { getElementById: (id) => els[id] || null, body },
+        _memberLite: () => holder.lite,
         getCurrentIdentity: () => holder.who,
         mockDamageOf: (r) => Number(r.damage_b) || 0,
-        escapeHtml: (x) => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
-        renderTeamSnippet: (team) => `<i class="team">${team.join(',')}</i>`,
-        DC_ATTR_COLORS: Object.fromEntries(ATTRS.map(a => [a.key, '#123456'])), SLOT_JP: { 1: '①', 2: '②' },
-        console: { warn: () => { } }, _myMocksSeq: 0,
+        fuzzyResolveCharacter: (c) => c,
+        escapeHtml: esc,
+        renderTeamSnippet: (t) => `<i class="team">${t.join(',')}</i>`,
+        renderMyNextAction: () => { holder.heroCalls++; },
+        console: { warn: () => { } }, Promise,
+        _myPubState: pub,
+        _myMocksSeq: 0, _myMocksOpen: { pid: null, open: false }, _myMocksHero: null, _heroLiteSetup: heroLiteSetup,
     };
     const keys = Object.keys(env);
-    const fn = new Function(...keys, `${SRC_MOCKS}\nreturn renderMyMocksReadonly;`)(...keys.map(k => env[k]));
-    return { fn, els, holder };
+    const api = new Function(...keys, `${SRC_MOCKS}\nreturn { render: renderMyMocksReadonly, toggle: _myMocksToggle, phase: _homeRaidPhase, st: () => ({ hero: _myMocksHero, open: _myMocksOpen }) };`)(...keys.map(k => env[k]));
+    const out = () => els.myMocksBody.innerHTML;
+    const card = els.myMocksCard;
+    return { ...api, els, body, holder, out, card, black: () => card._cls.has('dc-hero'), place: () => (body._cls.has('mym-pre') ? 'pre' : body._cls.has('mym-day') ? 'day' : null) };
 }
-const MOCK_ROWS = [
-    { attribute: 'wind', slot: 1, characters: ['c', 'd', 'e', 'f', 'g'], damage_b: 28.1 },
-    { attribute: 'wind', slot: 2, characters: ['a', 'b', 'h', 'i', 'j'], damage_b: 21.4 },
-    { attribute: 'water', slot: 1, characters: ['k', 'l', 'm', 'n', 'o'], damage_b: 19.8 },
-];
 
-await test('★ 📘 あなたの模擬: lite のとき 属性ごとの編成を描き、編成ごとに「直す」・無い属性に「＋ スクショから」(2026-12-06・メタは N / 5 属性)', async () => {
-    const t = runMocks({ load: async () => MOCK_ROWS });
-    await t.fn({ id: 7 });
-    assert.equal(t.els.myMocksCard.style.display, '', 'カードが出ていない');
-    const out = t.els.myMocksBody.innerHTML;
-    assert.ok(!/undefined|NaN|\[object/.test(out), `未定義参照: ${out.match(/.{40}(undefined|NaN|\[object).{40}/)?.[0]}`);
-    assert.ok(out.includes('風圧PT') && out.includes('28.1') && out.includes('21.4') && out.includes('1 つ目') && out.includes('2 つ目'), '風圧の 2 編成が出ていない');
-    assert.ok(!out.includes('編成①'), '枠の番号 (編成①) を見せている (メンバーには見せない・決めたこと ③)');
-    assert.ok(out.includes('<i class="team">c,d,e,f,g</i>'), '編成のアイコンが出ていない');
-    assert.equal((out.match(/未登録/g) || []).length, 3, '無い属性 (灼熱・電撃・鉄甲) が「未登録」になっていない');
-    assert.ok(out.includes(`onclick="openMySelfMock('wind', 1)"`) && out.includes(`onclick="openMySelfMock('wind', 2)"`) && out.includes(`onclick="openMySelfMock('water', 1)"`), '編成ごとの「直す」が無い / 開く枠が違う');
-    for (const a of ['fire', 'electric', 'iron']) assert.ok(out.includes(`onclick="openMySelfMock('${a}')"`), `無い属性 ${a} に「＋ スクショから」が無い`);
-    assert.equal((out.match(/>直す</g) || []).length, 3, '「直す」の数が編成の数でない');
-    assert.equal(t.els.myMocksMeta.textContent, '2 / 5 属性');
+// 3 つのキャラ被りなしの編成 (灼熱・鉄甲・水冷 = ボス 5 の弱点に 1 つ)
+const THREE = [row('fire', 1, team('f'), 41.2), row('iron', 1, team('i'), 52.0), row('water', 1, team('w'), 38.5)];
+
+await test('★ 段 0 (前日まで・まだ 1 つも無い): 黒・プロフィールの直後・5 属性のタイルは点線と ＋ (ボスの順)・「📸 スクショから登録する」は属性を付けない・逃げ道の 1 行', async () => {
+    const t = runMocks({ rows: [] });
+    await t.render({ id: 7 });
+    const out = t.out(); noUndef(out);
+    assert.equal(t.card.style.display, '', 'カードが出ていない');
+    assert.ok(t.black(), '段 0 なのに黒でない');
+    assert.equal(t.place(), 'pre', 'プロフィールの直後に上げていない');
+    assert.equal(t.els.myMocksTitle.textContent, '📸 模擬を登録しよう');
+    assert.equal(t.els.myMocksMeta.textContent, 'レイドまで あと 3 日');
+    const pos = ['wind', 'iron', 'fire', 'electric', 'water'].map(a => out.indexOf(`onclick="openMySelfMock('${a}')"`));
+    assert.ok(pos.every((p, i) => p >= 0 && (i === 0 || p > pos[i - 1])), 'タイルがボスの順 (風圧 → 鉄甲 → 灼熱 → 電撃 → 水冷) でない / 押せない');
+    assert.equal((out.match(/class="mym-tile a-\w+ empty"/g) || []).length, 5, '未登録のタイルが 5 つでない');
+    assert.ok(out.includes('<b>B1 風圧</b>') && out.includes('<b>B5 水冷</b>'), 'タイルにボスの番号と属性が無い');
+    assert.ok(out.includes('onclick="_homeOpenSelfMock()">📸 スクショから登録する</button>'), '「📸 スクショから登録する」(属性なし) が無い');
+    assert.ok(out.includes('それも難しければ Discord へ'), '逃げ道の 1 行が無い');
+    assert.ok(!out.includes('mym-steps') && !out.includes('myMocksFold'), '1 つも無いのに段 / 一覧を出している');
+    assert.ok(!/次は/.test(out), '「次は ○○」を付けている (ふるり ⑤)');
+    assert.equal(t.card.dataset.step, 'zero');
+    assert.deepEqual(t.st().hero, { pid: 7, seasonId: 42, black: true }, 'ヒーローに黒を渡していない');
 });
-await test('★ 📘 あなたの模擬: ボスの順に並べる / B5 の弱点に 1 つだけで 18 時以降に出られる人に「＋ 2 編成目」/ 運営が除外した行は出さない / 別の属性の同じキャラはメモ', async () => {
-    const bosses = [{ boss_number: 1, weakness: 'wind' }, { boss_number: 2, weakness: 'iron' }, { boss_number: 3, weakness: 'fire' }, { boss_number: 4, weakness: 'electric' }, { boss_number: 5, weakness: 'water' }];
-    const rows = [
-        { attribute: 'water', slot: 1, characters: ['k', 'l', 'm', 'n', 'o'], damage_b: 19.8 },
-        { attribute: 'fire', slot: 1, characters: ['k', 'p', 'q', 'r', 's'], damage_b: 30 },
-        { attribute: 'iron', slot: 1, characters: ['t', 'u', 'v', 'w', 'x'], damage_b: 99, excluded_at: '2026-12-01T00:00:00Z' },
-    ];
-    const t = runMocks({ load: async () => rows, season: async () => ({ season: { id: 1 }, bosses }), avail: async () => ['h20', 'h21'] });
-    await t.fn({ id: 7 });
-    const out = t.els.myMocksBody.innerHTML;
-    assert.ok(!/undefined|NaN|\[object/.test(out), `未定義参照: ${out.match(/.{40}(undefined|NaN|\[object).{40}/)?.[0]}`);
-    const pos = ['風圧PT', '鉄甲PT', '灼熱PT', '電撃PT', '水冷PT'].map(x => out.indexOf(x));
-    assert.ok(pos.every((p, i) => p >= 0 && (i === 0 || p > pos[i - 1])), 'ボスの順 (風圧 → 鉄甲 → 灼熱 → 電撃 → 水冷) に並んでいない');
-    assert.ok(!out.includes('99.0'), '運営が除外した行を出している');
-    assert.ok(out.includes(`onclick="openMySelfMock('water', 'add')"`) && out.includes('＋ 2 編成目'), 'B5 の弱点の 2 編成目の入口が無い');
-    assert.ok(/メモ: 灼熱と水冷に同じキャラ \(k\)/.test(out), '別の属性の同じキャラのメモが無い');
-    assert.equal(t.els.myMocksMeta.textContent, '2 / 5 属性');
-    // 18 時以降に出られない人には出さない
-    const u = runMocks({ load: async () => rows, season: async () => ({ season: { id: 1 }, bosses }), avail: async () => ['h09'] });
-    await u.fn({ id: 7 });
-    assert.ok(!u.els.myMocksBody.innerHTML.includes('2 編成目'), '18 時以降に出られない人に 2 編成目を出している');
-    // シーズン・参加可能時間が読めなくても描く (並びは属性の既定)
-    const v = runMocks({ load: async () => rows, season: async () => { throw new Error('x'); }, avail: async () => { throw new Error('y'); } });
-    await v.fn({ id: 7 });
-    assert.equal(v.els.myMocksCard.style.display, '', 'シーズンが読めないとカードを出さない');
+
+await test('★ 段 1 (3 凸ぶんに足りない): 黒・見出し「あと N 部隊」・段 ① がいま 2 / 3・「📸 続きを登録する」・登録のあるタイルにダメージと「1 編成」・一覧は畳んで始める', async () => {
+    const t = runMocks({ rows: [row('fire', 1, team('f'), 41.2), row('iron', 1, team('i'), 52.0)] });
+    await t.render({ id: 7 });
+    const out = t.out(); noUndef(out);
+    assert.ok(t.black(), '段 1 なのに黒でない');
+    assert.equal(t.els.myMocksTitle.textContent, '📸 3 凸ぶんまで あと 1 部隊');
+    assert.ok(/data-step="three">① 3 凸ぶん 2 \/ 3</.test(out) && /class="mym-step now" data-step="three"/.test(out), '段 ① がいま (2 / 3) でない');
+    assert.ok(/class="mym-step todo" data-step="b5">② ボス 5 用 2 編成 0 \/ 2</.test(out) && /class="mym-step todo" data-step="five">③ 5 属性 2 \/ 5</.test(out), '② ③ がまだ (todo) でない');
+    assert.ok(out.includes('onclick="_homeOpenSelfMock()">📸 続きを登録する</button>'), '「📸 続きを登録する」が無い');
+    assert.ok(out.includes('<b>B3 灼熱</b><span class="mym-dmg">41.2B</span><span class="mym-sub">1 編成</span>'), '登録のあるタイルにダメージ・編成の数が無い');
+    assert.ok(out.includes(`onclick="openMySelfMock('fire')"`), '登録のあるタイルを押すとその属性のシートへ行かない');
+    assert.ok(/<div id="myMocksList" class="mym-list" hidden>/.test(out) && out.includes('aria-expanded="false"') && out.includes('登録した編成を見る・直す ▾'), '一覧を畳んで始めていない');
+    assert.ok(out.includes(`onclick="openMySelfMock('fire', 1)">直す</button>`) && out.includes(`onclick="openMySelfMock('iron', 1)">直す</button>`), '一覧の「直す」が無い / 開く枠が違う');
+    assert.ok(!out.includes('＋ スクショから') && !out.includes('＋ 2 編成目'), '一覧の中にタイルと同じ意味の ＋ を置いている (ボタンの監査 ①)');
+    assert.ok(!out.includes('foot">スクショが無いとき'), '登録がある人に逃げ道の 1 行を出している (0 件のときだけ)');
 });
-await test('📘 登録された模擬: 模擬タブがあるとき (full / 運営) は出さない / 取れなかった (null) ときは隠す (「未登録」に偽装しない)', async () => {
-    const a = runMocks({ lite: false, load: async () => MOCK_ROWS });
-    await a.fn({ id: 7 });
-    assert.equal(a.els.myMocksCard.style.display, 'none'); assert.equal(a.els.myMocksBody.innerHTML, '');
-    const b = runMocks({ load: async () => null });
-    await b.fn({ id: 7 });
-    assert.equal(b.els.myMocksCard.style.display, 'none', '取れなかったのに出している'); assert.equal(b.els.myMocksBody.innerHTML, '');
-    const c = runMocks({ load: async () => { throw new Error('通信'); } });
-    await c.fn({ id: 7 });
-    assert.equal(c.els.myMocksCard.style.display, 'none', '例外で出している');
-    const d = runMocks();
-    await d.fn(null);
-    assert.equal(d.els.myMocksCard.style.display, 'none');
+
+await test('★ ② がいま (3 凸ぶん済み・18 時以降に出られる・ボス 5 の弱点に 1 つ): 白・3 凸の組み方 N 通り・ボス 5 のタイルに「＋ 2 つ目」(add)・ボタンは属性なし', async () => {
+    const t = runMocks({ rows: THREE });
+    await t.render({ id: 7 });
+    const out = t.out(); noUndef(out);
+    assert.ok(!t.black(), '3 凸ぶんそろったのに黒');
+    assert.equal(t.place(), 'pre');
+    assert.equal(t.els.myMocksTitle.textContent, '📸 あなたの模擬');
+    assert.ok(/class="mym-step done" data-step="three">① 3 凸ぶん ✓</.test(out) && /class="mym-step now" data-step="b5">② ボス 5 用 2 編成 1 \/ 2</.test(out) && /class="mym-step todo" data-step="five">③ 5 属性 3 \/ 5</.test(out), '段が ✓ / いま / まだ になっていない');
+    assert.ok(out.includes('キャラ被りなしで組める 3 凸: <b>1 通り</b>。'), '3 凸の組み方 (N 通り) が無い');
+    assert.ok(out.includes('18 時以降に出られるので、ボス 5 (水冷PT) の編成がもう 1 つあると'), '② の 1 行が無い');
+    assert.ok(out.includes(`onclick="openMySelfMock('water', 'add')"`) && out.includes('<span class="mym-sub">＋ 2 つ目</span>') && /class="mym-tile a-water b5"/.test(out), 'ボス 5 のタイルに「＋ 2 つ目」が無い');
+    assert.ok(out.includes('onclick="_homeOpenSelfMock()">📸 続きを登録する</button>'), '未登録の属性があるのに「続きを登録する」が無い');
+    assert.ok(!/次は|水冷を|水冷PT を登録/.test(out.replace(/18 時以降[^。]*。/, '')), 'ボタン・文に属性の指定がある');
+    assert.equal(t.card.dataset.step, 'b5');
+    assert.deepEqual(t.st().hero, { pid: 7, seasonId: 42, black: false });
 });
-await test('★ 📘 登録された模擬: 待っている間に名乗り直されたら書かない / 追い越された古い取得は捨てる', async () => {
-    // 名乗り直し: 取得の間に別の人になった
-    const t = runMocks({ load: async () => { t.holder.who = { id: 8 }; return MOCK_ROWS; } });
-    await t.fn({ id: 7 });
-    assert.equal(t.els.myMocksCard.style.display, 'none', '別の人の模擬を描いている'); assert.equal(t.els.myMocksBody.innerHTML, '');
-    // 追い越し: 1 回目の取得が遅く、2 回目が先に終わる → 1 回目の結果は捨てる
+
+await test('★ 18 時以降に出られない人は 2 段 (3 凸ぶん → 5 属性)・ボス 5 のタイルに ＋ 2 つ目 を出さない / 時間が無い人も同じ', async () => {
+    for (const avail of [['h09', 'h10'], []]) {
+        const t = runMocks({ rows: THREE, avail });
+        await t.render({ id: 7 });
+        const out = t.out(); noUndef(out);
+        assert.ok(!out.includes('data-step="b5"') && !out.includes('＋ 2 つ目') && !out.includes('18 時以降'), `18 時以降に出られない人 (${avail.join(',') || '時間なし'}) に ② を出している`);
+        assert.ok(/class="mym-step done" data-step="three">① 3 凸ぶん ✓</.test(out) && /class="mym-step now" data-step="five">② 5 属性 3 \/ 5</.test(out), '2 段 (3 凸ぶん → 5 属性) になっていない');
+        assert.ok(out.includes('好きな属性・編成を足すほど、運営が組める形が増えます。'), '③ の 1 行が無い');
+    }
+});
+
+await test('★ 5 属性そろってボス 5 用だけ残る → 「＋ ボス 5 用の 2 編成目を登録する」(add) / 全部そろった → ボタンなし・撮り直しの 1 行だけ (催促しない)', async () => {
+    const five = [...THREE, row('wind', 1, team('n'), 36.9), row('electric', 1, team('e'), 40.3)];
+    const t = runMocks({ rows: five });
+    await t.render({ id: 7 });
+    let out = t.out(); noUndef(out);
+    assert.ok(/class="mym-step now" data-step="b5"/.test(out) && /class="mym-step done" data-step="five">③ 5 属性 ✓</.test(out), '順番どおりでない人: ③ ✓ のまま ② がいま、になっていない');
+    assert.ok(out.includes(`<button type="button" class="mym-main" onclick="openMySelfMock('water', 'add')">＋ ボス 5 用の 2 編成目を登録する</button>`), '5 属性そろって ② だけ残る人のボタンが違う');
+    assert.ok(!out.includes('_homeOpenSelfMock()'), '未登録の属性が無いのに「続きを登録する」を出している');
+    const all = [...five, row('water', 2, team('x'), 33.3)];
+    const u = runMocks({ rows: all });
+    await u.render({ id: 7 });
+    out = u.out(); noUndef(out);
+    assert.ok(!out.includes('class="mym-main"'), '全部そろったのに大きなボタンを出している (ボタンの監査 ③)');
+    assert.ok(out.includes('全部そろっています。育成が進んだら、タイルを押して撮り直すと数字が合います。'), '全部そろった人の 1 行が無い');
+    assert.equal((out.match(/撮り直/g) || []).length, 1, '撮り直しを 2 回以上言っている (催促しない — ふるり ④)');
+    assert.ok(/3 凸: <b>\d+ 通り<\/b>/.test(out), '3 凸の組み方が無い');
+    assert.equal(u.card.dataset.step, 'done');
+    assert.ok(out.includes('<span class="mym-pt a-water">水冷 1</span>') && out.includes('<span class="mym-pt a-water">水冷 2</span>'), '同じ属性の 2 つの編成に番号が無い');
+});
+
+await test('★ 5 属性あるのにキャラが被って 3 凸ぶんに足りない: ① がいま・黒・ボタンは出さず「属性を押して別の編成から」/ キャラの無い編成があれば N 通りを出さない', async () => {
+    const shared = (p) => ['共通', `${p}2`, `${p}3`, `${p}4`, `${p}5`];
+    const rows = ['fire', 'water', 'electric', 'iron', 'wind'].map(a => row(a, 1, shared(a[0]), 30));
+    const t = runMocks({ rows });
+    await t.render({ id: 7 });
+    let out = t.out(); noUndef(out);
+    assert.ok(t.black(), '3 凸ぶんに足りないのに黒でない');
+    assert.ok(/class="mym-step now" data-step="three">① 3 凸ぶん 1 \/ 3</.test(out), '① がいま (1 / 3) でない');
+    assert.ok(!out.includes('class="mym-main"'), '未登録の属性が無いのに大きなボタンを出している (開く先が「全部見ました」になる)');
+    assert.ok(out.includes('キャラが被らない別の編成は、属性を押して「別の編成」から足せます。'), '別の編成の足し方を言っていない');
+    assert.ok(/メモ: [^<]*同じキャラ \(共通\)/.test(out), '別の属性の同じキャラのメモが無い');
+    // キャラの無い編成: squads は「被らない」と数える (3 凸ぶん ✓) が、N 通りは数えられないので出さない
+    const u = runMocks({ rows: [row('fire', 1, [], 41), row('iron', 1, null, 52), row('water', 1, team('w'), 38)] });
+    await u.render({ id: 7 });
+    out = u.out(); noUndef(out);
+    assert.ok(/data-step="three">① 3 凸ぶん ✓</.test(out), 'キャラの無い編成を「被らない」と数えていない (いままでのヒーローと同じ数え方)');
+    assert.ok(!out.includes('通り'), 'キャラの無い編成があるのに 3 凸の組み方を出している (triples は null)');
+    assert.ok(out.includes('<span class="mym-none">編成なし</span>'), '一覧の「編成なし」が無い');
+});
+
+await test('★ 運営が除外した行・ダメージの無い行は数えない / 同じ属性の同じ顔ぶれは 1 つ', async () => {
+    const rows = [row('fire', 1, team('f'), 41.2), row('iron', 1, team('i'), 99, { excluded_at: '2026-12-01T00:00:00Z' }), row('water', 1, team('w'), 0),
+        row('wind', 1, team('n'), 30), row('wind', 2, team('n'), 31)];
+    const t = runMocks({ rows });
+    await t.render({ id: 7 });
+    const out = t.out(); noUndef(out);
+    assert.ok(!out.includes('99.0') && /class="mym-tile a-iron empty"/.test(out) && /class="mym-tile a-water empty"/.test(out), '除外・ダメージ 0 の行を登録として数えている');
+    assert.ok(/data-step="three">① 3 凸ぶん 2 \/ 3</.test(out), '同じ顔ぶれの 2 行を 2 つと数えている');
+    assert.ok(out.includes('<span class="mym-sub">2 編成</span>'), 'タイルの編成の数は行の数 (2 編成) — 直す先は 2 つある');
+});
+
+await test('★ 札: 明日が本番 / きょう 5 時から本番 (ハード日の 0〜4 時) / 当日は n / 5 属性 / ハード日が無ければ n / 5 属性', async () => {
+    const a = runMocks({ rows: THREE, now: PRE1 }); await a.render({ id: 7 });
+    assert.equal(a.els.myMocksMeta.textContent, '明日が本番'); assert.ok(a.els.myMocksMeta._cls.has('soon'));
+    const b = runMocks({ rows: THREE, now: PRE0 }); await b.render({ id: 7 });
+    assert.equal(b.els.myMocksMeta.textContent, 'きょう 5 時から本番'); assert.equal(b.place(), 'pre', 'ハード日の 2 時 (レイド日はまだ) を当日にしている');
+    const c = runMocks({ rows: THREE, now: DAY, attacks: [] }); await c.render({ id: 7 });
+    assert.equal(c.els.myMocksMeta.textContent, '3 / 5 属性'); assert.ok(!c.els.myMocksMeta._cls.has('soon'));
+    const d = runMocks({ rows: THREE, season: { id: 42, hard_date: null } }); await d.render({ id: 7 });
+    assert.equal(d.els.myMocksMeta.textContent, '3 / 5 属性'); assert.equal(d.place(), 'pre', 'ハード日が無いシーズンは前日まで (上に置く)');
+});
+
+await test('★ 当日: 自分の凸が 3 未満 = ヒーローの直後 (白) / 3 凸済み = いままでの位置 / 凸が読めない = 3 未満として上 / 翌 2 時もレイド日 / レイド日のあと・シーズン無し = いままでの位置', async () => {
+    const a = runMocks({ rows: [], now: DAY, attacks: [{ id: 1 }] }); await a.render({ id: 7 });
+    assert.equal(a.place(), 'day'); assert.ok(!a.black(), '当日に模擬のカードが黒 (黒はきょうの凸)');
+    assert.equal(a.holder.attackCalls, 1, '当日の凸を読んでいない');
+    const b = runMocks({ rows: [], now: DAY, attacks: [{ id: 1 }, { id: 2 }, { id: 3 }] }); await b.render({ id: 7 });
+    assert.equal(b.place(), null, '3 凸済みなのに上に置いている'); assert.equal(b.card.style.display, '', '3 凸済みでもカードは出す (いままでの位置)');
+    const c = runMocks({ rows: [], now: DAY, attacksThrow: true }); await c.render({ id: 7 });
+    assert.equal(c.place(), 'day', '凸が読めないときに下げている (3 未満として上)');
+    const d = runMocks({ rows: [], now: DAY_LATE, attacks: [] }); await d.render({ id: 7 });
+    assert.equal(d.place(), 'day', 'レイド日の翌 2 時を当日にしていない');
+    const e = runMocks({ rows: [], now: AFTER }); await e.render({ id: 7 });
+    assert.equal(e.place(), null); assert.ok(!e.black()); assert.equal(e.holder.attackCalls, 0, '当日でないのに凸を読んでいる');
+    // 配信カードが読んだ自分の凸 (人とシーズンが同じ) があればそれを使う
+    const f = runMocks({ rows: [], now: DAY, attacks: [], pub: { viewerId: 7, seasonId: 42, myAttackRows: [{}, {}, {}] } }); await f.render({ id: 7 });
+    assert.equal(f.place(), null, '配信カードの自分の凸 (3 凸) を使っていない'); assert.equal(f.holder.attackCalls, 0);
+    const g = runMocks({ rows: [], now: DAY, attacks: [], pub: { viewerId: 8, seasonId: 42, myAttackRows: [{}, {}, {}] } }); await g.render({ id: 7 });
+    assert.equal(g.place(), 'day', '別の人の配信カードの凸を使っている');
+});
+
+await test('★ シーズン無し: いままでの位置・白・タイルは押せない (div)・大きなボタンも「直す」も無い・「始まっていません」', async () => {
+    const t = runMocks({ rows: THREE, season: null });
+    await t.render({ id: 7 });
+    const out = t.out(); noUndef(out);
+    assert.equal(t.card.style.display, ''); assert.equal(t.place(), null); assert.ok(!t.black());
+    assert.ok(!out.includes('<button type="button" class="mym-tile') && /<div class="mym-tile a-fire"/.test(out), 'シーズンが無いのにタイルを押せる (シートは「始まっていません」だけ)');
+    assert.ok(!out.includes('class="mym-main"') && !out.includes('>直す</button>') && !out.includes('openMySelfMock'), 'シーズンが無いのに押すものを置いている (ボタンの監査 ③)');
+    assert.ok(out.includes('いまはシーズンが始まっていません。'));
+    assert.equal(t.els.myMocksMeta.textContent, '3 / 5 属性');
+});
+
+await test('★ 決定のあと (自分の凸がある): 前日まで「決定は自動では変わりません」/ 当日「あとのブロックを組むときに使います」/ 自分の凸が無い決定・別の人・別のシーズンでは出さない', async () => {
+    const plan = { decided: { blocks: [] }, levels: [{ level: 1, bosses: [{ bossNumber: 1, attacks: [{ memberId: 7, dmgB: 30 }] }] }] };
+    const pub = (o = {}) => ({ viewerId: 7, seasonId: 42, decidedCurrent: true, plan, myAttackRows: [], ...o });
+    const a = runMocks({ rows: THREE, pub: pub() }); await a.render({ id: 7 });
+    assert.ok(a.out().includes('<p class="mym-warn">あなたの凸はもう決まっています。模擬を直した・足したときは、Discord で運営に一言ください (決定は自動では変わりません)。</p>'), '前日の決定のあとの文が無い');
+    const b = runMocks({ rows: THREE, now: DAY, pub: pub() }); await b.render({ id: 7 });
+    assert.ok(b.out().includes('(あとのブロックを組むときに使います)'), '当日の決定のあとの文が無い');
+    const other = { decided: { blocks: [] }, levels: [{ level: 1, bosses: [{ bossNumber: 1, attacks: [{ memberId: 8, dmgB: 30 }] }] }] };
+    for (const p of [pub({ plan: other }), pub({ viewerId: 8 }), pub({ seasonId: 41 }), pub({ decidedCurrent: false })]) {
+        const c = runMocks({ rows: THREE, pub: p }); await c.render({ id: 7 });
+        assert.ok(!c.out().includes('mym-warn'), '自分の凸が無い / 別の人・別のシーズン・従来の配信 なのに決定のあとの文を出している');
+    }
+});
+
+await test('★ 「登録した編成を見る・直す」の開け閉め: 描き直しでは保つ / 人が替わったら閉じる', async () => {
+    const t = runMocks({ rows: THREE });
+    await t.render({ id: 7 });
+    t.toggle();
+    assert.equal(t.els.myMocksList.hidden, false); assert.equal(t.els.myMocksFold.attrs['aria-expanded'], 'true'); assert.equal(t.els.myMocksFold.textContent, 'たたむ ▴');
+    await t.render({ id: 7 });
+    assert.ok(/<div id="myMocksList" class="mym-list">/.test(t.out()) && t.out().includes('aria-expanded="true"') && t.out().includes('たたむ ▴'), '描き直しで開け閉めが戻った');
+    t.holder.who = { id: 8 };
+    await t.render({ id: 8 });
+    assert.ok(/<div id="myMocksList" class="mym-list" hidden>/.test(t.out()), '別の人に替わっても開いたまま');
+});
+
+await test('★ 隠す: 運営の画面 (lite でない)・読めなかった ({ok:false})・例外・名乗りなし — どれも並びの class を外す・「未登録」に偽装しない', async () => {
+    for (const o of [{ lite: false }, { ok: false }, { load: async () => { throw new Error('通信'); } }, { load: async () => null }]) {
+        const t = runMocks({ rows: THREE, ...o });
+        t.body.classList.add('mym-pre'); t.card.classList.add('dc-hero');
+        await t.render({ id: 7 });
+        assert.equal(t.card.style.display, 'none', `隠していない (${JSON.stringify(Object.keys(o))})`);
+        assert.equal(t.place(), null, '並びの class が残っている'); assert.ok(!t.black(), '黒が残っている');
+        assert.ok(!t.out().includes('未登録') && !t.out().includes('mym-tile'), '読めなかったのに描いている');
+    }
+    const n = runMocks({ rows: THREE }); n.body.classList.add('mym-day');
+    await n.render(null);
+    assert.equal(n.card.style.display, 'none'); assert.equal(n.place(), null);
+    // 待っている間に運営の画面へ切り替わった
+    const m = runMocks({ load: async () => { m.holder.lite = false; return { ok: true, rows: THREE }; } });
+    await m.render({ id: 7 });
+    assert.equal(m.card.style.display, 'none', '待っている間に運営になったのに描いている'); assert.equal(m.place(), null);
+});
+
+await test('★ 待っている間に名乗り直されたら書かない / 追い越された古い取得は捨てる', async () => {
+    const t = runMocks({ load: async () => { t.holder.who = { id: 8 }; return { ok: true, rows: THREE }; } });
+    await t.render({ id: 7 });
+    assert.equal(t.card.style.display, 'none', '別の人の模擬を描いている'); assert.equal(t.out(), ''); assert.equal(t.place(), null);
     let release = null;
     const slow = new Promise(r => { release = r; });
     let n = 0;
-    const u = runMocks({ load: async () => (++n === 1 ? (await slow, [{ attribute: 'fire', slot: 1, characters: ['x'], damage_b: 99.9 }]) : MOCK_ROWS) });
-    const p1 = u.fn({ id: 7 });
-    await u.fn({ id: 7 });
-    assert.ok(u.els.myMocksBody.innerHTML.includes('28.1'), '2 回目が描けていない');
+    const u = runMocks({ load: async () => (++n === 1 ? (await slow, { ok: true, rows: [row('fire', 1, team('z'), 99.9)] }) : { ok: true, rows: THREE }) });
+    const p1 = u.render({ id: 7 });
+    await u.render({ id: 7 });
+    assert.ok(u.out().includes('52.0B'), '2 回目が描けていない');
     release(); await p1;
-    assert.ok(!u.els.myMocksBody.innerHTML.includes('99.9'), '追い越された古い取得で上書きしている');
+    assert.ok(!u.out().includes('99.9'), '追い越された古い取得で上書きしている');
+});
+
+await test('★ 黒いカードは 1 枚: 黒が変わったら、メンバーの S1 / S2 を出しているヒーローだけ描き直す (同じなら描き直さない)', async () => {
+    const t = runMocks({ rows: [], heroLiteSetup: true });
+    await t.render({ id: 7 });
+    await Promise.resolve(); await Promise.resolve();
+    assert.equal(t.holder.heroCalls, 1, '黒になったのにヒーローを描き直していない');
+    await t.render({ id: 7 });
+    await Promise.resolve(); await Promise.resolve();
+    assert.equal(t.holder.heroCalls, 1, '黒が同じなのにヒーローを描き直している');
+    const u = runMocks({ rows: [], heroLiteSetup: false });
+    await u.render({ id: 7 });
+    await Promise.resolve(); await Promise.resolve();
+    assert.equal(u.holder.heroCalls, 0, 'S1 / S2 を出していないヒーローを描き直している');
+});
+
+// ---- メンバーのヒーロー (renderMyNextAction の lite の道): 模擬の状態を出さない・模擬を読まない ----
+const SRC_HERO = [cut('        function _homeRaidPhase(season)'), cut('        async function renderMyNextAction(identity)')].join('\n');
+function runHero({ lite = true, season = SEASON, now = PRE3, setup = { needPush: false, needTime: false }, mocksHero = null, pub = null, attacks = [], damages = [], opsMode = !lite } = {}) {
+    const card = el();
+    const sub = el();
+    const holder = { loadDamages: 0, setupCalls: 0 };
+    const env = {
+        window: {
+            selfMockDomain: globalThis.selfMockDomain, opsStageDomain: globalThis.opsStageDomain, mockIntakeDomain: globalThis.mockIntakeDomain,
+            supabaseLoadPlayerDamages: async () => { holder.loadDamages++; return damages; },
+            supabaseLoadMyAttacks: async () => attacks,
+        },
+        seasonStore: { ensure: async () => ({ season, bosses: season ? BOSSES : [] }) },
+        Date: Object.assign(function (...a) { return a.length ? new globalThis.Date(...a) : new globalThis.Date(now); }, { now: () => now }),
+        document: { getElementById: (id) => (id === 'myNextActionCard' ? card : id === 'homePageSubtitle' ? sub : null) },
+        _memberLite: () => lite, _opsMode: opsMode,
+        _getMySetupNeeds: async () => { holder.setupCalls++; return setup; },
+        _myPubState: pub, _myTodayAttacksCache: null,
+        mockDamageOf: (r) => Number(r.damage_b) || 0, fuzzyResolveCharacter: (c) => c,
+        _maxDisjointSquads: (sq) => globalThis.selfMockDomain.maxDisjoint(sq),
+        PT_ATTRS: ATTRS, console: { warn: () => { } },
+        _nextActionSeq: 0, _myMocksHero: mocksHero, _heroLiteSetup: false,
+    };
+    const keys = Object.keys(env);
+    const api = new Function(...keys, `${SRC_HERO}\nreturn { render: renderMyNextAction, st: () => ({ setup: _heroLiteSetup }) };`)(...keys.map(k => env[k]));
+    return { ...api, card, sub, holder, black: () => card._cls.has('dc-hero') };
+}
+
+await test('★ メンバーのヒーロー: 模擬を読まない・模擬の状態 (C0 / C1 / B1 / C2 / C3) を出さない — 前日より前で通知も時間も済んでいれば隠す', async () => {
+    const t = runHero();
+    await t.render({ id: 7 });
+    assert.equal(t.holder.loadDamages, 0, 'メンバーのヒーローが模擬を読んでいる');
+    assert.equal(t.card.style.display, 'none', '出すものが無いのに出している');
+    assert.ok(t.sub.textContent.includes('シーズン開催中'), '見出しの下の文を書いていない');
+    for (const now of [PRE3, PRE1, AFTER]) {
+        const u = runHero({ now });
+        await u.render({ id: 7 });
+        assert.ok(!/模擬|部隊|openMySelfMock|属性提出/.test(u.card.innerHTML), `メンバーのヒーローに模擬の文・ボタンがある (${new Date(now).toISOString()})`);
+    }
+});
+await test('★ メンバーのヒーロー: 前日は「明日が本番です」(模擬の文なし) / ハード日の 2 時は「きょう 5 時から本番です」/ 当日は きょうの凸 (黒) / シーズン無しは お休み', async () => {
+    const a = runHero({ now: PRE1 }); await a.render({ id: 7 });
+    assert.ok(a.card.innerHTML.includes('⏰ 明日が本番です') && a.card.innerHTML.includes('凸は運営がブロックごとに決めます') && !a.black(), '前日の B2 が違う');
+    const b = runHero({ now: PRE0 }); await b.render({ id: 7 });
+    assert.ok(b.card.innerHTML.includes('⏰ きょう 5 時から本番です'), 'ハード日の 0〜4 時の B2 が違う');
+    const c = runHero({ now: DAY, attacks: [{}] }); await c.render({ id: 7 });
+    assert.ok(c.card.innerHTML.includes('残り2凸') && c.card.innerHTML.includes("_heroGotoToday()") && c.black(), '当日の A1 が違う');
+    const d = runHero({ season: null }); await d.render({ id: 7 });
+    assert.ok(d.card.innerHTML.includes('📊 シーズンはお休み中') && d.card.style.display === '', 'シーズン無しの D が違う');
+    const e = runHero({ now: PRE1, pub: { viewerId: 7, decidedCurrent: true } }); await e.render({ id: 7 });
+    assert.ok(e.card.innerHTML.includes('あなたの凸は「📅 きょうの凸」'), '決定のあとの前日の文が違う');
+});
+await test('★ メンバーのヒーロー: 🔔 / ⏰ は、模擬のカードが黒 (同じ人・同じシーズン) の間は白・それ以外は黒 / S1 / S2 を出しているときだけ印を立てる', async () => {
+    const a = runHero({ setup: { needPush: true } }); await a.render({ id: 7 });
+    assert.ok(a.card.innerHTML.includes('🔔 通知を設定しよう') && a.black(), '模擬のカードがまだのとき S1 が黒でない');
+    assert.equal(a.st().setup, true, 'S1 を出しているのに印を立てていない');
+    const b = runHero({ setup: { needPush: true }, mocksHero: { pid: 7, seasonId: 42, black: true } }); await b.render({ id: 7 });
+    assert.ok(!b.black(), '模擬のカードが黒なのに S1 も黒 (黒は 1 枚)');
+    const c = runHero({ setup: { needTime: true }, mocksHero: { pid: 7, seasonId: 42, black: true } }); await c.render({ id: 7 });
+    assert.ok(c.card.innerHTML.includes('Discord') && !c.black(), '模擬のカードが黒なのに S2 も黒');
+    for (const mh of [{ pid: 8, seasonId: 42, black: true }, { pid: 7, seasonId: 41, black: true }, { pid: 7, seasonId: 42, black: false }]) {
+        const d = runHero({ setup: { needPush: true }, mocksHero: mh }); await d.render({ id: 7 });
+        assert.ok(d.black(), `別の人・別のシーズン・白の模擬のカードで S1 を白にしている (${JSON.stringify(mh)})`);
+    }
+    const e = runHero({ now: PRE1 }); await e.render({ id: 7 });
+    assert.equal(e.st().setup, false, 'B2 なのに S1 / S2 の印を立てている');
+});
+await test('★ 運営のヒーローは今のまま: 模擬を読み、足りなければ 📸 模擬の取り込み (自分) へ', async () => {
+    const a = runHero({ lite: false, damages: [] }); await a.render({ id: 7 });
+    assert.equal(a.holder.loadDamages, 1, '運営のヒーローが模擬を読んでいない');
+    assert.ok(a.card.innerHTML.includes('📸 模擬を提出しよう') && a.card.innerHTML.includes("_gotoOpsMockIntake(true)") && a.black(), '運営の C0 が違う');
+    const three = [row('fire', 1, team('f'), 41), row('iron', 1, team('i'), 52), row('water', 1, team('w'), 38)];
+    const b = runHero({ lite: false, damages: three }); await b.render({ id: 7 });
+    assert.ok(b.card.innerHTML.includes('✅ 凸に必要な部隊は揃いました!'), '運営の C2 が違う');
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);

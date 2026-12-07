@@ -294,7 +294,7 @@
                 done: function (c) { return !!(c.pub && c.pub.plan && c.pub.plan.decided) && c.mine('plan_acks').some(function (a) { return eq(a.plan_id, c.pub.id); }); },
                 guide: function (c) {
                     if (!(c.pub && c.pub.plan && c.pub.plan.decided)) {
-                        return stray(c, []) || { text: '模擬は前日に自分で登録します (ホームの「📸 スクショから登録する」・練習では省きます)。あとは運営の決定を待ちます。決まると通知が届き、📅 レイド予定表 に出ます。',
+                        return stray(c, []) || { text: '模擬は前日に自分で登録します (ホームの「📸 あなたの模擬」・練習では省きます)。あとは運営の決定を待ちます。決まると通知が届き、📅 レイド予定表 に出ます。',
                             real: '運営はブロックごとに、出られる人の模擬で凸を組み、見通しのつくブロックまで決定します。',
                             assume: ['nightDecide', '⏩ 当日の夜の前に、運営が「夕方・夜」を決定したことにする'] };
                     }

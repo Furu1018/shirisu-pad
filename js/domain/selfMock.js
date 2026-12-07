@@ -217,7 +217,7 @@
     }
 
     /**
-     * 📘 あなたの模擬 の注意: 別の属性の編成どうしで同じキャラ (同じキャラは 1 日 1 回 → 本番ではどちらか 1 つしか使えない)。
+     * 📸 あなたの模擬 の注意: 別の属性の編成どうしで同じキャラ (同じキャラは 1 日 1 回 → 本番ではどちらか 1 つしか使えない)。
      *   属性の組ごとに 1 行・ボスの順。同じ属性の中 (2 編成目) は数えない (2 編成目は両方使う前提)
      * @returns {Array<{ a:string, b:string, chars:string[] }>}
      */
@@ -236,5 +236,108 @@
         return out;
     }
 
-    root.selfMockDomain = { ATTR_KEYS, ATTR_JP, teamsOf, progress, nextAttr, readOutcome, addMismatch, saveCheck, slotPlan, slotOf, parseDamage, refOf, sanity, presets, crossDups };
+    // ------------------------------------------------------------------------
+    // 📸 ホームの「あなたの模擬」(2026-12-07 ふるり「模擬の精度・組み合わせの多さ・対応属性の多さが大事」・
+    //   モック docs/ホームの模擬カードモック_2026-12-07.html・決めたこと ①〜⑤)
+    // ------------------------------------------------------------------------
+    const normChar = (c) => String(c == null ? '' : c).normalize('NFKC').trim().toLowerCase();
+
+    /**
+     * キャラ被りなしで同時に選べる編成の数 (0〜3 で打ち切り)。★ キャラの無い編成は「被らない」と数える (緩い側に倒す — ユーザー決定 2026-07-24)。
+     *   属性・枠は見ない (同じ属性の別の編成も 1 凸)。運営のヒーロー (index.html の _maxDisjointSquads) もこれを呼ぶ
+     * @param {Array<{chars:string[]}>} list
+     */
+    function maxDisjoint(list) {
+        const sq = Array.isArray(list) ? list : [];
+        const n = sq.length;
+        if (n === 0) return 0;
+        const ch = (x) => (x && Array.isArray(x.chars) ? x.chars : []);
+        const compat = (a, b) => ch(a).length === 0 || ch(b).length === 0 || !ch(a).some(c => ch(b).includes(c));
+        let best = 1;
+        for (let i = 0; i < n; i++) {
+            for (let j = i + 1; j < n; j++) {
+                if (!compat(sq[i], sq[j])) continue;
+                best = Math.max(best, 2);
+                for (let k = j + 1; k < n; k++) {
+                    if (compat(sq[i], sq[k]) && compat(sq[j], sq[k])) return 3;
+                }
+            }
+        }
+        return best;
+    }
+
+    /**
+     * ホームの模擬のカードの中身。段は ① 3 凸ぶん (キャラ被りなしで 3 編成) → ② ボス 5 用の 2 編成 (18 時以降に出られる人だけ) → ③ 5 属性。
+     *   いま (current) = 済んでいない最初の段 (順番どおりでなくてよい: 5 属性が先に済んでいれば ③ ✓ のまま ② がいま)。
+     *   ★ 属性の指定はしない (「次は 水冷」を付けない — ふるり ⑤「属性は好きな模擬をあげてもらえばいい」)。
+     *   ★ squads と triples は別の数え方: squads はキャラの無い編成も「被らない」と数える (いままでのヒーローと同じ)・
+     *     triples (キャラの被らない 3 編成の組の数) はキャラの無い編成が 1 つでもあれば null (数えられない = 出さない)
+     * @param {{ order?:string[], teams:Object, b5Weak?:string|null, late?:boolean, resolve?:(name:string)=>string }} p
+     *   teams = teamsOf の形 (運営除外・ダメージの無い行は除いたもの)。late = 18 時以降に出られる (mockIntakeDomain.b5SecondOf が null でない)。
+     *   resolve = キャラの名前の正規化 (index.html の fuzzyResolveCharacter。無ければそのまま)
+     * @returns {{ squads:number, attrs:number, missing:string[], steps:Array<{key:'three'|'b5'|'five', done:boolean, have:number, need:number}>,
+     *             current:'three'|'b5'|'five'|null, triples:number|null, complete:boolean, b5:{have:number, need:number}|null }}
+     */
+    function homeSummary({ order, teams, b5Weak = null, late = false, resolve = null } = {}) {
+        const ord = (Array.isArray(order) && order.length ? order : ATTR_KEYS).filter(isAttr);
+        const ordAll = [...ord, ...ATTR_KEYS.filter(a => !ord.includes(a))];
+        const res = typeof resolve === 'function' ? resolve : (c) => c;
+        const tm = (a) => (teams && Array.isArray(teams[a]) ? teams[a] : []);
+        // 編成の一覧: 同じ属性の同じ顔ぶれは 1 つ (旧データ・まとめ損ねた行で数が狂わないように)。キャラの無い編成は照合できないのでまとめない
+        const list = [];
+        const seen = new Set();
+        for (const a of ordAll) {
+            for (const t of tm(a)) {
+                const chars = [...new Set(names(t && t.team).map(c => normChar(res(c) || c)).filter(Boolean))];
+                if (chars.length) {
+                    const key = a + '|' + [...chars].sort().join('|');
+                    if (seen.has(key)) continue;
+                    seen.add(key);
+                }
+                list.push({ attr: a, chars });
+            }
+        }
+        const squads = maxDisjoint(list);
+        let triples = null;
+        if (!list.some(x => x.chars.length === 0)) {
+            const dis = (x, y) => !x.chars.some(c => y.chars.includes(c));
+            triples = 0;
+            for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+                if (!dis(list[i], list[j])) continue;
+                for (let k = j + 1; k < list.length; k++) if (dis(list[i], list[k]) && dis(list[j], list[k])) triples++;
+            }
+        }
+        const attrs = ATTR_KEYS.filter(a => tm(a).length > 0).length;
+        const missing = ordAll.filter(a => tm(a).length === 0);
+        const steps = [{ key: 'three', have: squads, need: 3, done: squads >= 3 }];
+        let b5 = null;
+        if (late && isAttr(b5Weak)) {
+            const have = Math.min(2, list.filter(x => x.attr === b5Weak).length);
+            b5 = { have, need: 2 };
+            steps.push({ key: 'b5', have, need: 2, done: have >= 2 });
+        }
+        steps.push({ key: 'five', have: attrs, need: 5, done: attrs >= 5 });
+        const cur = steps.find(s => !s.done) || null;
+        return { squads, attrs, missing, steps, current: cur ? cur.key : null, triples, complete: !cur, b5 };
+    }
+
+    /**
+     * ホームの模擬のカードの位置と札に使う「レイドまでのどこにいるか」。
+     *   phase: 'none' (シーズン無し) / 'pre' (レイド日より前) / 'day' (レイド日 = ハード日 5 時〜翌 4 時) / 'after' (レイド日のあと)。
+     *   days: 'pre' のとき、暦の上でハード日まであと何日か (JST の日付で数える: 1 = 明日・0 = きょうの 5 時から = ハード日の 0〜4 時)。ハード日が無ければ null
+     * @param {{ season:Object|null, dayKey:string, today:string }} p  dayKey = opsStageDomain.raidDayKey(now) / today = opsStageDomain.jstDate(now) (どちらも 'YYYY-MM-DD')
+     */
+    function homePhase({ season, dayKey, today } = {}) {
+        if (!season) return { phase: 'none', days: null };
+        const hd = season.hard_date ? String(season.hard_date).slice(0, 10) : '';
+        const ok = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d || ''));
+        if (!ok(hd) || !ok(dayKey)) return { phase: 'pre', days: null };
+        if (dayKey === hd) return { phase: 'day', days: 0 };
+        if (dayKey > hd) return { phase: 'after', days: null };
+        const a = ok(today) ? Date.parse(`${today}T00:00:00Z`) : NaN, b = Date.parse(`${hd}T00:00:00Z`);
+        const days = (Number.isFinite(a) && Number.isFinite(b)) ? Math.max(0, Math.round((b - a) / 86400000)) : null;
+        return { phase: 'pre', days };
+    }
+
+    root.selfMockDomain = { ATTR_KEYS, ATTR_JP, teamsOf, progress, nextAttr, readOutcome, addMismatch, saveCheck, slotPlan, slotOf, parseDamage, refOf, sanity, presets, crossDups, maxDisjoint, homeSummary, homePhase };
 })(typeof window !== 'undefined' ? window : globalThis);
