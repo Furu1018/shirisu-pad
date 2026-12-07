@@ -16554,6 +16554,11 @@ console.log('\n📸 自分の模擬を登録する (2026-12-06):');
         assert.equal(l4b.squads, 3, 'ボス 5 の弱点に 1 行だけなら枠 ② でも Lv1〜3 で使う (ソルバーと同じ)');
         const l4c = sm.homeSummary({ order, teams: { fire: [slotOf('ABCDE', 1), slotOf('UVWXY', 2)], water: [slotOf('KLMNO', 1)], iron: [slotOf('PQRST', 1)] }, b5Weak: 'water', late: false });
         assert.equal(l4c.squads, 3); assert.equal(l4c.triples, 4, 'ボス 5 の弱点でない属性の 2 つ目は Lv1〜3 でも使う');
+        // Lv4 でだけ使う編成 (ボス 5 の弱点の枠 ②) にキャラが無くても、Lv1〜3 の組の数は出す (null にするのは Lv1〜3 で使う編成にキャラが無いときだけ)
+        const l4d = sm.homeSummary({ order, teams: { fire: [slotOf('ABCDE', 1)], water: [slotOf('FGHIJ', 1), { team: [], dmgB: 10, slot: 2 }], iron: [slotOf('PQRST', 1)] }, b5Weak: 'water', late: false });
+        assert.equal(l4d.squads, 3); assert.equal(l4d.triples, 1, 'Lv4 でだけ使う枠 ② のキャラが無いだけで、3 凸の組み方を出さなくなった');
+        const l4e = sm.homeSummary({ order, teams: { fire: [slotOf('ABCDE', 1), { team: [], dmgB: 10, slot: 2 }], water: [slotOf('FGHIJ', 1)], iron: [slotOf('PQRST', 1)] }, b5Weak: 'water', late: false });
+        assert.equal(l4e.triples, null, 'Lv1〜3 で使う編成にキャラが無いのに組の数を出した');
         // 属性の数は 1 編成でも 1 つ / missing はボスの順
         const two = sm.homeSummary({ order, teams: { fire: [tm('ABCDE')], wind: [tm('FGHIJ')] } });
         assert.equal(two.attrs, 2); assert.deepEqual(two.missing, ['iron', 'electric', 'water']);
