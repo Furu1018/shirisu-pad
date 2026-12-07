@@ -408,6 +408,13 @@ SELECT * FROM (
                 WHERE table_schema = 'public' AND table_name = 'build_drafts'),
         '📝 🧱 組む の下書きの共有と開いているブロックの札 (未適用だと 🧮 の結果はその端末だけ・札も出ない — 組む・決定はいまのまま動く)'
 
+    UNION ALL SELECT '61_attack_done_hp',
+        EXISTS (SELECT 1 FROM information_schema.columns
+                WHERE table_schema = 'public' AND table_name = 'attacks' AND column_name = 'hp_applied_raw')
+        AND to_regprocedure('public.undo_attack_done(bigint,text)') IS NOT NULL
+        AND to_regprocedure('public.mark_attack_done(bigint,bigint,date,integer,text,integer,jsonb,bigint,text,text,bigint,text,bigint,text,bigint)') IS NOT NULL,
+        '⚔️ ✓ 凸の記録の確かめ: 使ったキャラ・ダメージ・ボスの HP を ✓ と一緒に (未適用だと ✓ は予定の編成のまま・HP は動かさない — ✓ そのものは付けられる)'
+
     UNION ALL SELECT '(storage bucket)',
         EXISTS (SELECT 1 FROM storage.buckets WHERE id = 'avatars'),
         'avatars バケット (Dashboard → Storage で手動作成)'

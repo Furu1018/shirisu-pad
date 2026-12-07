@@ -83,6 +83,7 @@ const WRITERS = [
     'supabaseAddAttack(',
     'supabaseUpdateAttackDamage(',
     'supabaseDeleteAttack(',
+    'supabaseMarkAttackDone(',     // ✓ 凸の記録 (61・2026-12-07): サーバ (RPC) が見込みで HP を減らす / 撃破として 0 にする
 ];
 
 const problems = [];
@@ -107,7 +108,7 @@ lines.forEach((line, i) => {
 console.log(`HPを動かす呼び出し ${checked} 件 (HP非減算 ${skipped} 件は対象外)`);
 // ★ 検査対象が0件でも OK と出てしまうのが初版の失敗モードだった (Codex指摘)。
 //   実装が変わって検出できなくなったら、素通りではなく失敗させる
-const MIN_EXPECTED = 8;
+const MIN_EXPECTED = 9;
 if (checked < MIN_EXPECTED) {
     console.error(`NG: 検査対象が ${checked} 件しかありません (最低 ${MIN_EXPECTED} 件を想定)`);
     console.error('  → 呼び出しの書き方が変わってチェッカーが検出できなくなった可能性があります。');

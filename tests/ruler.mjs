@@ -119,7 +119,11 @@ const DONE = {
     'ops/戦況@シート': ['ops-day:390:click=[onclick="openOpsBossHpModal()"]+sheet=#opsBossHpModal', 'ops-day:320:click=[onclick="openOpsBossHpModal()"]+sheet=#opsBossHpModal', 'ops-day:1366:click=[onclick="openOpsBossHpModal()"]+sheet=#opsBossHpModal',
         'ops-day:390:click=[onclick="openOpsBossHpModal()"]+sheet=#opsBossHpModal+hpdiff+fit=#opsBossHpList > div > div', 'ops-day:320:click=[onclick="openOpsBossHpModal()"]+sheet=#opsBossHpModal+hpdiff+fit=#opsBossHpList > div > div',
         'ops-day:390:open+click=[onclick="openOpsAttacksEditModal()"]+sheet=#opsAttacksEditModal', 'ops-day:320:open+click=[onclick="openOpsAttacksEditModal()"]+sheet=#opsAttacksEditModal+fit=#opsAttacksList > div',
-        'ops-day:1366:open+click=[onclick="openOpsAttacksEditModal()"]+sheet=#opsAttacksEditModal'],
+        'ops-day:1366:open+click=[onclick="openOpsAttacksEditModal()"]+sheet=#opsAttacksEditModal',
+        //   ✓ 凸の記録の確かめ (2026-12-07): 札を押すと開く (予定どおり / 変更あり) と、変更あり (5 人の顔・候補・ダメージの欄)
+        'ops-day:390:click=#opsAtkTapBody [data-tap-done]+sheet=#opsTapModal', 'ops-day:320:click=#opsAtkTapBody [data-tap-done]+sheet=#opsTapModal',
+        'ops-day:390:click=#opsAtkTapBody [data-tap-done]+click=#opsTapChg+sheet=#opsTapModal', 'ops-day:320:click=#opsAtkTapBody [data-tap-done]+click=#opsTapChg+sheet=#opsTapModal',
+        'ops-day:1366:click=#opsAtkTapBody [data-tap-done]+click=#opsTapChg+sheet=#opsTapModal'],
     'ops/マスター@シート': ['ops-day:390:click=[onclick="openOpsSeasonEditModal()"]+sheet=#opsSeasonEditModal', 'ops-day:320:click=[onclick="openOpsSeasonEditModal()"]+sheet=#opsSeasonEditModal+fit=#opsSeasonEditBossRows > div',
         'ops-day:390:prep+click=[onclick="openOpsSeasonCreateModal()"]+sheet=#opsSeasonCreateModal', 'ops-day:320:prep+click=[onclick="openOpsSeasonCreateModal()"]+sheet=#opsSeasonCreateModal+fit=#opsSeasonBossRows > div',
         'ops-day:390:maint+click=[onclick^="openCharMasterEditModal"]+sheet=#charMasterEditModal', 'ops-day:390:maint+charreg+click=[onclick^="openCharMasterEditModal"]+sheet=#charMasterEditModal+need=#charEditVerifyBtn',

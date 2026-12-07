@@ -8,7 +8,9 @@
 // ★ 本番と揃えるもの (supabase/*.sql を写している。SQL を変えたらここも直すこと):
 //   - 表ごとの主キー・一意制約・既定値 (SCHEMA)
 //   - plan_reservations のトリガー (39 残凸の枠 / 39 状態は RPC 経由のみ・承認後は中身を変えない / 47 📌 と約束の枠)
-//   - RPC: report_attack (40) / reservation_set_status (47) / mark_attack_done (56 ✓ 凸しました) / publish_decided_plan (56 ✅ 決定の配信)
+//   - RPC: report_attack (40) / reservation_set_status (47) / mark_attack_done (56 ✓ 凸しました・61 使ったキャラ・ダメージ・HP) / undo_attack_done (61 ✓ の取り消し) /
+//          publish_decided_plan (56 ✅ 決定の配信)
+//   - トリガー: 61 bosses の updated_at は ✓ の見込みで減らしたとき (soft) は進めない
 //   - トリガー: 56 決定のあるシーズンに従来の配信 (plan.decided の無い行) を入れさせない
 //   揃えないもの (承知のうえ): CHECK 制約の大半・外部キーの存在確認・player_damages の levels 畳み直し (31。新しいクライアントは常に揃えて送る)
 // ★ 使える問い合わせの口は BUILDER_METHODS が唯一。js/supabase-client.js がここに無い口を使ったら
@@ -41,7 +43,8 @@ export const SCHEMA = {
     attacks: { pk: ['id'], required: ['season_id', 'player_id', 'attack_date', 'attack_number'], serial: 'id',
         uniques: [{ cols: ['reservation_id'] }, { cols: ['season_id', 'player_id', 'attack_date', 'plan_key'] }],   // 56 uq_attacks_plan_key (plan_key が NULL の行は互いに別物)
         defaults: { boss_number: null, boss_code: null, damage_raw: 0, level: 1, characters: () => [], reported_at: NOW, reservation_id: null, confirmed_at: null, confirmed_by: null,   // confirmed_*: ✅ 凸報告の確認 (52・③-f)
-            source: null, planned_damage_raw: null, plan_key: null } },   // 56 ✓ 凸しました
+            source: null, planned_damage_raw: null, plan_key: null,   // 56 ✓ 凸しました
+            hp_applied_raw: null } },   // 61 ✓ で減らした HP (取り消しで戻す量)
     day_offs: { pk: ['player_id', 'date'], required: ['player_id', 'date'], defaults: {} },
     availability: { pk: ['player_id', 'time_slot'], required: ['player_id', 'time_slot'], defaults: {} },
     finish_claims: { pk: ['season_id', 'level', 'boss_number', 'date'], required: ['season_id', 'level', 'boss_number', 'date'], defaults: { claimed_by: null, claimed_at: null } },
@@ -244,7 +247,7 @@ export function createPracticeClient(opts = {}) {
         if (sc.appendOnly) throw check('予約の履歴は書き換え・削除できません (append-only)');
         const NEW = { ...row };
         for (const [k, v] of Object.entries(patch || {})) if (v !== undefined) NEW[k] = clone(v);
-        if (sc.touch && !(patch && sc.touch in patch)) NEW[sc.touch] = nowIso();
+        if (sc.touch && !ctx.soft && !(patch && sc.touch in patch)) NEW[sc.touch] = nowIso();   // 61: ✓ の見込み (soft) は bosses の updated_at を進めない
         if (table === 'plan_reservations') resvBefore('update', NEW, row, { rpc: !!ctx.rpc, setCols: Object.keys(patch || {}) });
         // 56 trg_published_plans_no_rewrite: 配信の中身 (id・シーズン・plan) は書き換えさせない (凍結 frozen_at / frozen_by だけ)
         if (table === 'published_plans' && (!eqv(NEW.id, row.id) || !eqv(NEW.season_id, row.season_id) || JSON.stringify(NEW.plan) !== JSON.stringify(row.plan))) {
@@ -536,15 +539,19 @@ export function createPracticeClient(opts = {}) {
             }
             return { id: attack.id, attack_number: attack.attack_number, hp_after: hpAfter, reservation_id: resId, mismatch, over_capacity: over, reservations_at_risk: atRisk };
         },
-        // 56: ✓ 凸しました = ダメージ 0 の行 (HP は動かさない)。同じ凸 (plan_key) は 1 行だけ。駒は 📌 → released / 約束 → fulfilled
+        // 56: ✓ 凸しました = 予定の凸の行。同じ凸 (plan_key) は 1 行だけ。駒は 📌 → released / 約束 → fulfilled
+        // 61: p_damage_raw (分かれば実際のダメージ) / p_hp_mode 'sub' (p_hp_raw だけ減らす・0 にはしない = would_kill) / 'kill' (0 にする) / null (動かさない)。
+        //     HP を動かすのは いまの盤のレベルの凸 (Lv4 は除く) でボスが生きているときだけ。'sub' は bosses の updated_at を進めない (soft)
         mark_attack_done(a) {
             const seasonId = a.p_season_id, playerId = a.p_player_id, resId = a.p_reservation_id ?? null;
             const source = a.p_source === undefined ? 'tap' : a.p_source;   // SQL の DEFAULT 'tap' は省いたときだけ (明示の null は拒む)
             if (!['tap', 'ops_tap'].includes(source)) throw check('✓ の種類が不正です');
             if (!a.p_plan_key) throw check('どの凸の ✓ か分かりません');
             if (!(Number(a.p_boss_number) >= 1 && Number(a.p_boss_number) <= 5)) throw check('ボスの番号が不正です');
+            const hpMode = a.p_hp_mode ?? null;
+            if (hpMode != null && !['sub', 'kill'].includes(hpMode)) throw check('HP の動かし方が不正です');
             const dup = T.attacks.find(x => eqv(x.season_id, seasonId) && eqv(x.player_id, playerId) && x.attack_date === a.p_attack_date && x.plan_key === a.p_plan_key);
-            if (dup) return { id: dup.id, attack_number: dup.attack_number, already: true, reservation: null };
+            if (dup) return { id: dup.id, attack_number: dup.attack_number, already: true, reservation: null, hp: { mode: null, applied: 0, after: null, note: 'already' } };
             // 残凸の見張り (report_attack と同じ): 凸は拒まず、守れなくなる予約を返す (56)
             const others = T.plan_reservations.filter(r => eqv(r.season_id, seasonId) && eqv(r.player_id, playerId) && ACTIVE.includes(r.status) && !(resId != null && eqv(r.id, resId)));
             const over = Math.max(0, (others.length + doneAttacks(seasonId, playerId) + 1) - 3);
@@ -560,15 +567,63 @@ export function createPracticeClient(opts = {}) {
                     else if (res.status === 'approved' || (res.status === 'cancel_requested' && res.approved_at != null)) to = 'fulfilled';
                 }
             }
+            // 61: ボスの HP (いまの残りで決め直す)
+            const hp = { mode: null, applied: 0, after: null, note: null };
+            if (hpMode != null) {
+                const lv = Number(a.p_level ?? 1) || 1;
+                const season = T.seasons.find(x => eqv(x.id, seasonId));
+                const boss = T.bosses.find(b => eqv(b.season_id, seasonId) && eqv(b.boss_number, a.p_boss_number));
+                const rem = boss ? Number(boss.remaining_hp_raw) || 0 : 0;
+                if (lv >= 4) hp.note = 'lv4';
+                else if ((Number(season?.current_level) || 1) !== lv) hp.note = 'level';
+                else if (!boss || !(Number(boss.total_hp_raw) > 0)) hp.note = 'noboss';
+                else if (rem <= 0) { hp.note = 'dead'; hp.after = 0; }
+                else if (hpMode === 'kill') {
+                    updateRow('bosses', boss, { remaining_hp_raw: 0 });
+                    Object.assign(hp, { mode: 'kill', applied: rem, after: 0 });
+                } else {
+                    const amt = Math.max(0, Math.round(Number(a.p_hp_raw) || 0));
+                    if (!(amt > 0)) { hp.note = 'nodmg'; hp.after = rem; }
+                    else if (rem - amt <= 0) { hp.note = 'would_kill'; hp.after = rem; }
+                    else {
+                        updateRow('bosses', boss, { remaining_hp_raw: rem - amt }, { soft: true });
+                        Object.assign(hp, { mode: 'sub', applied: amt, after: rem - amt });
+                    }
+                }
+            }
             const attack = insertRow('attacks', { season_id: seasonId, player_id: playerId, attack_date: a.p_attack_date, boss_number: a.p_boss_number,
-                boss_code: a.p_boss_code ?? null, damage_raw: 0, attack_number: num, level: a.p_level ?? 1, characters: a.p_characters ?? [],
-                reservation_id: to === 'fulfilled' ? resId : null, source, planned_damage_raw: Math.max(0, Number(a.p_planned_damage_raw) || 0), plan_key: a.p_plan_key });
+                boss_code: a.p_boss_code ?? null, damage_raw: Math.max(0, Number(a.p_damage_raw) || 0), attack_number: num, level: a.p_level ?? 1, characters: a.p_characters ?? [],
+                reservation_id: to === 'fulfilled' ? resId : null, source, planned_damage_raw: Math.max(0, Number(a.p_planned_damage_raw) || 0), plan_key: a.p_plan_key,
+                hp_applied_raw: hp.applied > 0 ? hp.applied : null });
             if (to) {
                 const from = res.status;
                 updateRow('plan_reservations', res, { status: to, release_reason: 'fulfilled', updated_at: nowIso() }, { rpc: true });
                 insertRow('plan_reservation_events', { reservation_id: resId, from_status: from, to_status: to, actor_name: a.p_actor ?? null, reason: '✓ 凸しました により実行済み' });
             }
-            return { id: attack.id, attack_number: attack.attack_number, already: false, reservation: to, over_capacity: over, reservations_at_risk: atRisk };
+            return { id: attack.id, attack_number: attack.attack_number, already: false, reservation: to, over_capacity: over, reservations_at_risk: atRisk, hp };
+        },
+        // 61: ✓ の取り消し = 行を消し、この ✓ で減らした HP を戻す (✓ のあとに 🎯 で合わせた・レベルが変わったときは戻さない)。数字の報告は断る
+        undo_attack_done(a) {
+            const attack = T.attacks.find(x => eqv(x.id, a.p_attack_id));
+            if (!attack) return { deleted: false, restored: 0, after: null, note: 'gone' };
+            if (attack.source == null) throw check('この凸は ✓ の記録ではありません');
+            let restored = 0, after = null, note = null;
+            const applied = Number(attack.hp_applied_raw) || 0;
+            if (applied > 0) {
+                const season = T.seasons.find(x => eqv(x.id, attack.season_id));
+                const boss = T.bosses.find(b => eqv(b.season_id, attack.season_id) && eqv(b.boss_number, attack.boss_number));
+                if (!boss || !(Number(boss.total_hp_raw) > 0)) note = 'noboss';
+                else if ((Number(season?.current_level) || 1) !== (Number(attack.level) || 1)) note = 'level';
+                else if (cmp(boss.updated_at, attack.reported_at) > 0) { note = 'hp_newer'; after = Number(boss.remaining_hp_raw) || 0; }
+                else {
+                    const rem = Number(boss.remaining_hp_raw) || 0;
+                    after = Math.min(Number(boss.total_hp_raw) || 0, rem + applied);
+                    restored = after - rem;
+                    updateRow('bosses', boss, { remaining_hp_raw: after }, { soft: true });
+                }
+            }
+            deleteRows('attacks', [attack]);
+            return { deleted: true, restored, after, note };
         },
         // 56: ✅ 決定の配信。押したときの最新の決定がまだ最新か確かめてから入れる (tx の中 = 本番のロックの写し)
         publish_decided_plan(a) {

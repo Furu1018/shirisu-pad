@@ -25,6 +25,7 @@ import { fileURLToPath } from 'node:url';
 import '../js/domain/raidBlocks.js';     // globalThis.raidBlocksDomain
 import '../js/domain/attackCheck.js';    // globalThis.attackCheckDomain
 import '../js/domain/resultIntake.js';   // globalThis.resultIntakeDomain
+import '../js/domain/attackTap.js';      // globalThis.attackTapDomain (読み取った 5 人と模擬の編成の違い・2026-12-07)
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').replace(/\r\n/g, '\n');
@@ -65,11 +66,14 @@ const SRC = [
         '        async function handleOpsResultUpload(event) {',
         '        function _opsResultLoadouts(d) {',
         '        function _opsResultAutoSlot() {',
+        '        function _opsResultOcrTeam(d) {',
+        '        function _opsResultTeamChoice(d, lo) {',
         '        function _opsResultWarnings(d) {',
         '        function _renderOpsResultDraft() {',
         '        function _renderOpsResultWarn() {',
         '        function _opsResultSetBoss(n) {',
         '        function _opsResultSetSlot(s) {',
+        '        function _opsResultSetTeamSrc(v) {',
         '        function _opsResultSetDamage(v) {',
         '        function _opsResultSetLevel(v) {',
         '        function _opsResultSetHp(on) {',
@@ -125,7 +129,7 @@ function makeEnv({ snap = board(), pub = PUB, nowJst = 21, freshAttacks = null, 
     let store = snap, gen = 1;
     const env = {
         window: {
-            raidBlocksDomain: globalThis.raidBlocksDomain, attackCheckDomain: globalThis.attackCheckDomain, resultIntakeDomain: globalThis.resultIntakeDomain,
+            raidBlocksDomain: globalThis.raidBlocksDomain, attackCheckDomain: globalThis.attackCheckDomain, resultIntakeDomain: globalThis.resultIntakeDomain, attackTapDomain: globalThis.attackTapDomain,
             ocrDomain: { detectBossCode: () => null },
             supabaseLoadAttackSkips: async () => { calls.push(['loadSkips']); const snapDb = new Set(env._skipsDb); const gate = env._skipsGate || env._skipsGates.shift(); if (gate) await gate; return snapDb; },
             supabaseSetAttackSkip: async (sid, key, on, by) => { calls.push(['setSkip', sid, key, on, by]); if (on) env._skipsDb.add(key); else env._skipsDb.delete(key); return on; },
@@ -162,6 +166,9 @@ function makeEnv({ snap = board(), pub = PUB, nowJst = 21, freshAttacks = null, 
         _ocrAttackMultiAndMerge: async () => { calls.push(['ocr']); if (env._beforeOcrReturn) env._beforeOcrReturn(); if (env._ocrQueue.length) return env._ocrQueue.shift()(); return ocr; },
         getNikkeCharsCache: async () => [],
         fuzzyResolveCharacter: (n) => n,
+        // キャラのマスタ (読み取った 5 人を記録に使えるのはマスタにある名前だけ・2026-12-07)
+        _nikkeCharsByName: new Map(['F1', 'F2', 'F3', 'F4', 'F5', 'G1', 'G2', 'G3', 'G4', 'G5', 'H1', 'H2', 'H3', 'H4', 'H5', 'I1', 'I2', 'I3', 'I4', 'I5', 'X1'].map(n => [n, { canonical_name: n }])),
+        _tpsCanon: (n) => (n ? String(n) : ''),
         _checkRaidEvents: () => { calls.push(['checkRaidEvents']); return Promise.resolve(); },
         _opsReloadBoardCards: () => { calls.push(['reload']); },
         renderOpsMemberStatus: () => { },
@@ -170,10 +177,10 @@ function makeEnv({ snap = board(), pub = PUB, nowJst = 21, freshAttacks = null, 
         _skipsDb: new Set(), _claim: 'claimed', _pushFail: false, _beforeOcrReturn: null, _skipsGate: null, _skipsGates: [], _attacksGate: null, _confirmFail: false, _ocrQueue: [],
         el, calls, setStore: (s) => { store = s; gen++; },
     };
-    const keys = Object.keys(env).filter(k => !['el', 'calls', 'setStore'].includes(k) && !k.startsWith('_') || ['_opsMode', '_opsPublishedPlan', '_opsDecidedPub', '_opsHm', '_reservationIdForAttack', '_ocrAttackMultiAndMerge', '_checkRaidEvents', '_opsReloadBoardCards', '_renderOpsCockpitSoon', '_opsJump'].includes(k));
+    const keys = Object.keys(env).filter(k => !['el', 'calls', 'setStore'].includes(k) && !k.startsWith('_') || ['_opsMode', '_opsPublishedPlan', '_opsDecidedPub', '_opsHm', '_reservationIdForAttack', '_ocrAttackMultiAndMerge', '_checkRaidEvents', '_opsReloadBoardCards', '_renderOpsCockpitSoon', '_opsJump', '_nikkeCharsByName', '_tpsCanon'].includes(k));
     const names = ['renderOpsAttackCheck', 'handleOpsAtkSkip', '_opsAtkAsk', '_opsResultPick', '_renderOpsResultPlayers', '_opsResultFromMissing',
         '_opsResultManual', 'handleOpsResultUpload', '_renderOpsResultDraft', '_opsResultSetBoss', '_opsResultSetSlot', '_opsResultSetDamage', '_opsResultSetLevel',
-        '_opsResultSetHp', '_opsResultCancel', 'handleOpsResultSave', '_opsResultWarnings'];
+        '_opsResultSetHp', '_opsResultCancel', 'handleOpsResultSave', '_opsResultWarnings', '_opsResultSetTeamSrc'];
     // window / document などはスコープの引数で渡す (本体と同じ名前で見える)
     const fns = new Function(...keys, 'env', `${SRC}\nreturn { ${names.join(', ')}, state: () => ({ atk: _atkCheck, ri: _resultIntake }) };`)(...keys.map(k => env[k]), env);
     return Object.assign(env, fns);
@@ -230,6 +237,46 @@ await test('★ スクショ → 下書き (ボス・ダメージ・読み取っ
     assert.ok(/✅ あお さんの B3 27\.46B を登録しました \(残 HP はスクショの値\)/.test(t.el('opsResultStatus').textContent), t.el('opsResultStatus').textContent);
 });
 
+await test('★ 読み取った 5 人が模擬の編成と違う (Q3・2026-12-07): 「使ったキャラ」で選べる・既定は読み取った 5 人を記録 / 模擬の編成のまま にも戻せる / 予約の紐づけは模擬の編成 / 3 人しか読めなければ出さない', async () => {
+    const ocr = { bossName: 'アネモイ', totalDamage: 27e9, characters: ['G1', 'G2', 'G3', 'G4', 'X1'] };
+    const t = makeEnv({ ocr });
+    await t.renderOpsAttackCheck(); await flush();
+    t._opsResultPick('7');
+    await t.handleOpsResultUpload({ target: { files: [{ name: 'a.png' }], value: 'x' } });
+    let box = t.el('opsResultDraft').innerHTML;
+    assert.equal(t.state().ri.draft.slot, 2, '(前提) 読み取ったキャラで編成② を選ぶ');
+    assert.ok(/使ったキャラ/.test(box) && /aria-pressed="true"[^>]*onclick="_opsResultSetTeamSrc\('ocr'\)">読み取った 5 人/.test(box) && /onclick="_opsResultSetTeamSrc\('mock'\)">模擬の編成②のまま/.test(box), '読み取った 5 人を選べない / 既定でない');
+    assert.ok(/模擬と違う: 編成 G5 → X1/.test(box) && /模擬は直しません/.test(box), '違うところ・模擬は直さないことを言わない');
+    await t.handleOpsResultSave();
+    let add = t.calls.find(c => c[0] === 'addAttack');
+    assert.equal(add[1].characters.join(','), 'G1,G2,G3,G4,X1', '読み取った 5 人を記録しない');
+    assert.equal(t.calls.find(c => c[0] === 'resvId')[5].join(','), 'G1,G2,G3,G4,G5', '予約の紐づけを読み取った 5 人でしている (予約は模擬の編成)');
+    // 模擬の編成のまま
+    const m = makeEnv({ ocr });
+    await m.renderOpsAttackCheck(); await flush();
+    m._opsResultPick('7');
+    await m.handleOpsResultUpload({ target: { files: [{ name: 'a.png' }], value: 'x' } });
+    m._opsResultSetTeamSrc('mock');
+    box = m.el('opsResultDraft').innerHTML;
+    assert.ok(/aria-pressed="true"[^>]*onclick="_opsResultSetTeamSrc\('mock'\)"/.test(box));
+    await m.handleOpsResultSave();
+    add = m.calls.find(c => c[0] === 'addAttack');
+    assert.equal(add[1].characters.join(','), 'G1,G2,G3,G4,G5', '模擬の編成のままにできない');
+    // 3 人しか読めない → 選ばせず模擬の編成 (いままでどおり)
+    const f = makeEnv({ ocr: { ...ocr, characters: ['G1', 'G3', 'X1'] } });
+    await f.renderOpsAttackCheck(); await flush();
+    f._opsResultPick('7');
+    await f.handleOpsResultUpload({ target: { files: [{ name: 'a.png' }], value: 'x' } });
+    assert.ok(!/使ったキャラ/.test(f.el('opsResultDraft').innerHTML), '5 人読めていないのに選ばせた');
+    await f.handleOpsResultSave();
+    assert.equal(f.calls.find(c => c[0] === 'addAttack')[1].characters.join(','), 'G1,G2,G3,G4,G5');
+    // 読み取った 5 人のうち、きょうのほかの凸で使ったキャラ → 読み取った 5 人で注意 (模擬の編成の「使用済み」ではなく)
+    const u = makeEnv({ ocr, snap: board({ attacksA: [{ id: 1, boss_number: 1, level: 1, reported_at: at(17, 0), damage_raw: 20e9, characters: ['X1', 'I2'] }] }) });
+    await u.renderOpsAttackCheck(); await flush();
+    u._opsResultPick('7');
+    await u.handleOpsResultUpload({ target: { files: [{ name: 'a.png' }], value: 'x' } });
+    assert.ok(/読み取った 5 人のうち X1 はきょうの凸 \(B1\) で使用済み/.test(u.el('opsResultWarn').innerHTML), '読み取った 5 人のきょう使ったキャラを言わない');
+});
 await test('★ 押した時点の DB で 3 凸済みなら登録しない / 同じボスに登録済みはキャンセルで止まる / 残 HP を減らすかは選べる', async () => {
     const three = makeEnv({ ocr: { bossName: 'アネモイ', totalDamage: 30e9 }, freshAttacks: () => [{ boss_number: 1 }, { boss_number: 2 }, { boss_number: 4 }] });
     await three.renderOpsAttackCheck(); await flush();

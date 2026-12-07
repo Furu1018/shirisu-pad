@@ -127,10 +127,19 @@
      */
     function planGap({ level, bosses, attacks } = {}) {
         const lv = Number(level) || 1;
-        if (lv >= 4) return { rows: [], expectedB: 0, actualB: 0, ratio: null, n: 0, killed: [], unknown: 0, infinite: true };   // Lv4 は HP 無限 = 削った量で比べられない
-        const by = new Map(); let unknown = 0;
+        if (lv >= 4) return { rows: [], expectedB: 0, actualB: 0, ratio: null, n: 0, killed: [], unknown: 0, est: 0, infinite: true };   // Lv4 は HP 無限 = 削った量で比べられない
+        const by = new Map(); let unknown = 0, est = 0;
+        // ✓ の見込みで減らした HP (61・hp_applied_raw) のうち、ボスの HP を 🎯 で合わせたあと (bosses.updated_at より後) に減らしたものは
+        //   「実際に減った HP」ではない → その凸は予定にも数えず、減らしたぶんを HP の減りから引く (見込みで減らした凸を数えると、いつも 100% に寄る)
+        const updAt = new Map((Array.isArray(bosses) ? bosses : []).map(b => [Number(b && b.boss_number), Date.parse(b && b.updated_at)]));
+        const estBy = new Map();
         for (const a of (Array.isArray(attacks) ? attacks : [])) {
             if (!a || (Number(a.level) || 1) !== lv || a.boss_number == null) continue;
+            const applied = Number(a.hp_applied_raw) || 0;
+            if (applied > 0) {
+                const u = updAt.get(Number(a.boss_number)), t = Date.parse(a.reported_at);
+                if (!Number.isFinite(u) || !Number.isFinite(t) || t > u) { estBy.set(Number(a.boss_number), (estBy.get(Number(a.boss_number)) || 0) + applied); est += 1; continue; }
+            }
             const real = Number(a.damage_raw) || 0, plan = Number(a.planned_damage_raw) || 0;
             const v = real > 0 ? real : plan;
             if (!(v > 0)) { unknown += 1; continue; }   // 予定も数字も無い凸 (56 より前の ✓ など) は数えない
@@ -142,11 +151,11 @@
             const total = Number(b.total_hp_raw) || 0, rem = Number(b.remaining_hp_raw) || 0, x = by.get(Number(b.boss_number));
             if (!(total > 0) || !x) continue;
             if (rem <= 0) { killed.push(Number(b.boss_number)); continue; }
-            const actual = Math.max(0, total - rem);
+            const actual = Math.max(0, total - rem - (estBy.get(Number(b.boss_number)) || 0));
             rows.push({ bossNumber: Number(b.boss_number), expectedB: x.sum / 1e9, actualB: actual / 1e9, ratio: actual / x.sum, n: x.n });
         }
         const e = rows.reduce((t, r) => t + r.expectedB, 0), ac = rows.reduce((t, r) => t + r.actualB, 0);
-        return { rows, expectedB: e, actualB: ac, ratio: e > 0 ? ac / e : null, n: rows.reduce((t, r) => t + r.n, 0), killed, unknown };
+        return { rows, expectedB: e, actualB: ac, ratio: e > 0 ? ac / e : null, n: rows.reduce((t, r) => t + r.n, 0), killed, unknown, est };
     }
 
     /**

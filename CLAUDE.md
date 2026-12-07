@@ -802,6 +802,7 @@ rm -f .claude/hooks/.codex-on      # OFF
   配信プランの「確認しました」と再配信時の更新通知は `28_plan_acks.sql`
   (未適用だと確認ボタンがエラーになり、再配信しても通知が飛ばない — 配信自体は動く)。
   📝 🧱 組む の下書きの共有と開いているブロックは `60_build_drafts.sql` (2026-11-27・未適用だと 🧮 の結果はその端末だけ・👤 の札も出ない)。
+  ⚔️ ✓ 凸の記録の確かめ (使ったキャラ・ダメージ・HP の見込み・取り消しで戻す) は `61_attack_done_hp.sql` (2026-12-07・未適用だと ✓ はキャラだけ記録・HP は動かさない)。
   **`23_restore_helpers.sql` は 2026-08-31 に finish_requests / activity_log を追加したので再実行が必要**
   (2026-08-03 の published_plans 追加に続く2回目。CREATE OR REPLACE なので何度でも安全。
   未再実行だと復元後の配信・締め凸依頼・監査ログの INSERT が採番衝突で失敗し得る)。
@@ -940,6 +941,7 @@ node tests/ops-mock-bulk.mjs  # ✏️ まとめて入力 (1 人 5 属性): 開�
 node tests/ops-build-guide.mjs # 🧱 組む: 🧭 ピースのガイド (ほかの編成への影響・残り凸の合計) / 🔄 ほかの運営の駒の反映 (差分・読み取りの追い越し) の実行テスト
 node tests/self-mock.mjs      # 📸 自分の模擬を登録する (メンバー自身・2026-12-06): 2 枚を読む → 確かめる → 保存して次へ / 1 枚足す / 手で入力 / 置き換える・足す / 本人の 🗑 の実行テスト
 node tests/result-intake.mjs  # 📥 結果の取り込み (段階 4): 下書き → 登録 (代理凸の経路・✓・残 HP・撃破の検知) / 凸していない / 組むの片付け / ブロックの配信の通知 の実行テスト
+node tests/attack-tap.mjs     # ⚔️ ✓ 凸の記録の確かめ (2026-12-07): 予定どおり / 変更あり / HP の減らし方と撃破の確認 / 後の凸とのぶつかり / 取り消し の実行テスト
 node tests/ruler.mjs          # 📏 物差しの検査 (段階 2): 揃え終わったタブに、物差しから外れた文字の大きさ・角丸・低いボタンが 0 個か — 本物のブラウザ (Chrome が要る・**150 場面ほどで 45 分ほど** — 「1 分」は場面が少なかった頃。`TABS=ops/戦況` のようにタブで絞れる)。画面の見た目を触ったら流す
 node tests/pad-dialog.mjs     # アプリの確認 (padAlert / padConfirm / padPrompt): 答え・Esc・外・Enter・列 (焦点の戻り先)・外から閉じた・textContent・読み上げの名前・倒す先
 node tests/practice-e2e.mjs   # 🎮 練習モードの通し確認 — 本物のブラウザで案内の枠だけを押して最後まで (Chrome が要る・1〜2分。PC=1 で PC 幅も)
@@ -1697,6 +1699,17 @@ codex exec --sandbox read-only --skip-git-repo-check "$(cat prompt.txt)" < /dev/
     ✓ は `byOps: true` = source 'ops_tap' で、活動ログは **`attack_tap`** (代理凸 proxy_attack に数えない — 👥 の「代理 登録」がほぼ全員になるため)。`attackCheck` は ops_tap の行を確認済みに数える (⚔️ の数を ✓ のたびに増やさない)。
     数字で報告済みの凸に重ねるときだけ確認する (代わりに付けますの確認は無い)。当日のヒーローは「残り N 凸 → ✓ 凸の記録を開く」(`opsStage` の action 'tap' → `_opsStageAct('tap')`)。📥 結果の取り込みはタブの中でも畳んで始める (`opsLayout` の `tabOpen: false`・開いた記憶があればそれ)
     ★ **盤の物差し** (2026-10-28): `decidePlanDomain.build` が決定の各ブロックに **始まりのボスの残り HP** `decided.blocks[].hp` ({ ボス番号: B }・組んだブロックは overview の startB + 足し戻した済んだ凸のダメージ・写したブロックは前の hp) を残す。`boardView` はそれを幅と「予定 あと ◯B」に使い、無い古い行はそのレベルの最大 HP (`_obHpOf`・hpExact=false)。読むときは `cleanHp` (配信の行は anon で書ける)。SQL・PLAN_SCHEMA は変えない (足しただけの欄)
+    ★ **✓ の確かめ (2026-12-07 ふるり「凸報告するブロックを押した時に凸予定の編成とダメージをだして、変更があるかどうかを確認するワンクッションが欲しい」・モック `docs/凸の記録_確認モック_2026-12-07.html`・Q1〜Q3 は全部おすすめ・**`61_attack_done_hp.sql`**)**:
+      「未完了」の札を押すと すぐ ✓ にせず シート `#opsTapModal` (状態 `_tps`・描くのは `_tpsRender` / 入力のたびは `_tpsSync`) に **予定の 5 人とダメージ** → 「✓ 予定どおり — 完了にする」/「変更あり (編成・ダメージが違う)」。変更あり = 顔を押して入れ替え (`openIconPicker` に属性)・よく使われる編成 / 前回のその人 (`_tpsPresetList`)・実際のダメージ (任意・B でも桁でも)。
+      記録は `_opsTapMark(planKey, btn, choice)` (choice 必須 = 確かめを通らない ✓ は無い) → `supabaseMarkAttackDone` → RPC `mark_attack_done` (61 で引数を 3 つ足した: `p_damage_raw` / `p_hp_mode` / `p_hp_raw`。56 の 12 引数の版は DROP — 残すと PostgREST が選べない)。61 未適用 (PGRST202) は 足した 3 つを外して呼び直す = キャラだけ記録して「SQL 61 が未適用のため、ダメージと HP は記録していません」。
+      判定は **`js/domain/attackTap.js` が唯一** (`hpPlan` / `diffOf` / `changeOf` / `laterConflicts` / `usedToday` / `teamOk`):
+      **Q1 ボスの HP**: 予定 (または入れた) のダメージぶん減らす (スイッチ「減らす」・このブロックに 🎯 で HP を合わせたあとなら既定 OFF)。動かさないのは Lv4・盤のレベルと違う凸・撃破済み・HP が読めない。**減らすと 0 になるときは「撃破しましたか」を聞く** (はい = 0 にする = 撃破の通知 / いいえ = 減らさない — 見込みで 0 にすると倒していないのに撃破の通知が全員に飛ぶ・SQL も 'sub' で 0 以下なら動かさない would_kill)。
+        ✓ の見込みで減らしても **bosses.updated_at を進めない** (`pad.hp_soft` の印・「HP更新 ○分前」は 🎯 の時刻のまま・撃破は進める)。減らした量は `attacks.hp_applied_raw`。📏 予定とのずれ (`planGap`) は見込みで減らしたぶんを数えない。HP を動かしたあとは `_checkRaidEvents()` を invalidate の前 (supabaseMarkAttackDone は hooks の WRITERS)。
+        **取り消し** = RPC `undo_attack_done` (行を消して減らした HP を戻す・そのあと 🎯 で合わせた (hp_newer)・レベルが変わった (level) なら戻さない・もう消えていた (gone))。
+      **Q2 模擬は直さない**: 実際の 5 人を `attacks.characters` に記録する (「きょう使ったキャラ」は凸の記録から数えるので、使っていないキャラが使ったことにならない = 12/5 のめいでんさんの件)。シートは 後の凸とぶつかる (`laterConflicts` = 予定に無かったキャラだけ) / きょうのほかの凸で使用済み (`usedToday`) を言う (止めない)。5 人そろわない・同じキャラ 2 回は記録しない (`teamOk`)。
+      盤の札は予定と違えば「✓ 完了 · 変更」(`changeOf`)・活動ログ attack_tap に「予定と違う: 編成 e → x · HP −12.0B」。押した時点の決定を取り直し、決定し直しで予定 (レベル・ボス・編成枠) が変わっていたら記録しない (`samePlan`)。
+      **Q3 📥 結果の取り込み**: 読み取ったキャラが 5 人ともマスタにあって模擬と違えば (`_opsResultOcrTeam` / `_opsResultTeamChoice`)、「読み取った 5 人 / 模擬の編成のまま」を選べる (既定 = 読み取った 5 人・`d.teamSrc`)。予約の消し込みは模擬の編成で照合。
+      物差しの場面は `ops/戦況@シート` の `sheet=#opsTapModal` (予定どおり・変更あり)。練習の運営編・当日の課題 tap もシートを通る。実行テスト `tests/attack-tap.mjs` (シートの本物の関数)・`tests/practice.mjs` (61 の写し + 本物のクライアント)・`tests/result-intake.mjs` (Q3)
   - **予約の画面を隠す** (`_resvUiHidden = () => !_memberInputFull()` → `body.resv-hidden`・`_applyMemberLite` が付ける): `#myReservationsCard` / `#myResvRequestModal` / `#myTeamEditResvSec` / `#opsSecReserve` / `[data-resv-ui]` (📸 の「🔒 この編成で予約する」) を CSS で隠す (コードは残す)。
     `renderMyReservations` は読みに行かない・`openMyResvRequest` は Discord へ案内・ホームの運営のヒーローは予約を読まない・段階のチェックリストとヒーローは `reservations.hidden` で予約の行と分岐を飛ばす・🧱 組む の数に予約を数えない。従来の画面 (member_input=full) では戻る
   - **練習モードの作り直し** (`js/practice/guide.js`): メンバー編 = discord → **schedule** (⏩ 当日 20 時に運営が「夕方・夜」を決定 = `opsDecide(['夕方', '夜'], { notify: true })` (本番と同じく いまのブロックから) → 📅 レイド予定表で ✅) → report (⏩ 運営が ✓ = `supabaseMarkAttackDone` の ops_tap)。

@@ -119,6 +119,7 @@
     <script defer src="./js/domain/mockIntake.js"></script>      <!-- 📸 運営の模擬取り込み (届いていない人・期限ブロック・ブロック制 ③-e 2026-10-18) -->
     <script defer src="./js/domain/charUsage.js"></script>       <!-- 📚 キャラを選ぶ画面の並び (B1・B2・BΛ は全属性 / B3 はその属性・今回の模擬 + 直近 3 回の凸・2026-12-05) -->
     <script defer src="./js/domain/selfMock.js"></script>        <!-- 📸 自分の模擬を登録する (メンバー自身・1 属性ずつ 2 枚 / ✏️ 手で入力・2026-12-06) -->
+    <script defer src="./js/domain/attackTap.js"></script>       <!-- ⚔️ ✓ 凸の記録の確かめ (予定どおり / 変更あり・ボスの HP・2026-12-07) -->
     <script defer src="./js/domain/attackCheck.js"></script>     <!-- ✅ 凸報告の確認 (配信プランとの突き合わせ・未報告・ブロック制 ③-f 2026-10-18) -->
     <script defer src="./js/domain/resultIntake.js"></script>    <!-- 📥 結果の取り込み (ボスの照合・使った編成・登録の前の注意・ブロックの配信の通知・ブロック制 段階 4 2026-10-23) -->
     <script defer src="./js/domain/availability.js"></script>    <!-- 参加可能時間の読み方 (ホームの帯 / 開始の通知 / 締め凸の範囲) -->
@@ -3302,6 +3303,11 @@
         .smk-how ul { margin: 8px 0 0; padding-left: 18px; font-size: 12px; color: var(--t-body); line-height: 1.6; }
         .smk-reading { display: flex; align-items: center; gap: 10px; padding: 14px 12px; border-radius: 14px; background: var(--s1); font-size: 14px; font-weight: 800; color: var(--t-ink); }
         .smk-spin { width: 20px; height: 20px; flex: none; border: 3px solid var(--line); border-top-color: var(--ops-solid); border-radius: 50%; animation: spin 0.7s linear infinite; }
+        /* ⚔️ ✓ 凸の記録の確かめ (2026-12-07): シートは .smk-* を使い回す。予定の顔は読むだけ (span)・入れ替えた人は橙の縁。盤の札「✓ 完了 · 変更」は状態の札を橙に */
+        .tps-faces span.smk-ch { cursor: default; }
+        .smk-ch.chg img, .smk-ch.chg .ph { box-shadow: 0 0 0 2px var(--warn-solid); }
+        .smk-ch.chg span:last-child { color: var(--warn-deep); }
+        .db-tag.ok.chg .db-st { background: var(--warn-solid); color: var(--warn-ink); }
         /* 📘 あなたの模擬 (ホーム・メンバー): 行の「直す」「＋ スクショから」は押せる高さ 40px */
         .mym-btn { flex: none; min-height: 40px; padding: 4px 10px; border-radius: 8px; border: none; background: var(--s2); color: var(--t-ink); font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap; }
         .mym-btn.add { background: var(--ops-bg); color: var(--ops-on); }
@@ -3893,7 +3899,7 @@
                     <div style="font-size:14px;font-weight:800;color:var(--t-ink);letter-spacing:0.2px;">✓ 凸の記録</div>
                     <span id="opsAtkTapCounts" style="font-size:11px;font-weight:800;color:var(--t-muted);"></span>
                 </div>
-                <details class="qh" data-qh="tap-card"><summary>Discord の報告を見て、名前の札を押す<span class="qh-q" aria-hidden="true">？</span></summary><div class="qh-b">Discord の凸の報告 (結果の画面のスクショ) を見て、盤のその人の<strong>名前の札</strong>を押すと「未完了」が「✓ 完了」になります。数字は入れません (ボスの残り HP は 🎯 で BlaBlaLINK の画像から合わせます)。押し間違えたら、「✓ 完了」の札をもう一度押して取り消し。</div></details>
+                <details class="qh" data-qh="tap-card"><summary>Discord の報告を見て、名前の札を押す → 予定どおりか確かめる<span class="qh-q" aria-hidden="true">？</span></summary><div class="qh-b">Discord の凸の報告 (結果の画面のスクショ) を見て、盤のその人の<strong>名前の札</strong>を押すと、予定の編成とダメージが出ます。予定どおりなら「✓ 予定どおり」、違えば「変更あり」で<strong>実際に使った 5 人</strong>とダメージを直して記録 (模擬は直しません — きょう使ったキャラは凸の記録から数えます)。ボスの残り HP もそのダメージで減らします (0 になるときは撃破したかを聞きます・🎯 で画像から合わせれば正しい値になります)。予定と違う凸は「✓ 完了 · 変更」。押し間違えたら、「✓ 完了」の札をもう一度押して取り消し (減らした HP も戻します)。</div></details>
                 <div id="opsAtkTapBody"></div>
             </div>
 
@@ -5766,6 +5772,18 @@
                 </div>
             </div>
 
+    <!-- ⚔️ ✓ 凸の記録の確かめ (2026-12-07 ふるり「凸報告するブロックを押した時に凸予定の編成とダメージをだして、変更があるかを確認するワンクッション」):
+         札を押す → 予定の 5 人とダメージ → 「✓ 予定どおり」か「変更あり」(使ったキャラ・ダメージを直す)。ボスの HP もそのダメージで減らす (撃破になるときは聞く)。中身は _tpsRender -->
+    <div class="player-select-modal" id="opsTapModal">
+                <div class="player-select-content" style="max-width:520px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
+                        <h2 id="tpsTitle" style="margin:0;">✓ 凸の記録</h2>
+                        <button class="ps-close" onclick="closeOpsTap()">閉じる</button>
+                    </div>
+                    <div id="tpsBody"></div>
+                </div>
+            </div>
+
     <!-- アバター編集モーダル -->
             <!-- ホーム系モーダル群 (2026-07-27 本番前監査でタブ外へ移設 — タブコンテナ内の
          モーダルは他タブ表示中に開くと不可視になる事故クラスのため全廃) -->
@@ -6555,9 +6573,16 @@
                 const t = e.done && tapRow ? tapRow.get(e.planKey) : null;
                 // 数字で報告済み (📥 結果の取り込み) の凸は ✓ の札で取り消せない → 押せない札にして「📥 報告済み」と書く (2026-10-29 ボタンの監査)
                 if (e.done && !(t && t.id != null)) return `<span class="${cls}" style="${style}" title="数字で報告済み (直すのは 📥 結果の取り込み › 登録された凸)">${label.replace('<b class="db-st">✓ 完了</b>', '<b class="db-st">📥 報告済み</b>')}</span>`;
+                // 予定と違う ✓ (確かめのシートの「変更あり」: 2026-12-07) は「✓ 完了 · 変更」+ 実際のダメージ (分かれば)
+                const chg = t && window.attackTapDomain
+                    ? window.attackTapDomain.changeOf({ ...t, characters: (t.characters || []).map(_tpsCanon) }, { ...e, team: (e.team || []).map(_tpsCanon) }) : null;
+                const label2 = chg && chg.changed
+                    ? label.replace('<b class="db-st">✓ 完了</b>', '<b class="db-st">✓ 完了 · 変更</b>')
+                        .replace(`${dmg.toFixed(1)}</span>`, `${Number(t.damage_raw) > 0 ? (Number(t.damage_raw) / 1e9).toFixed(1) : dmg.toFixed(1)}</span>`) : label;
+                const tip = chg && chg.changed ? ` title="予定と違う: ${esc(chg.text)} (押すと取り消し)"` : '';
                 const act = !e.done ? `data-tap-done="${esc(e.planKey)}"${frozen || (busy && busy.has(e.planKey)) ? ' disabled' : ''}`
                     : `data-tap-undo="${Number(t.id)}" data-plan-key="${esc(e.planKey)}"${frozen ? ' disabled' : ''}`;
-                return `<button type="button" class="${cls}" style="${style}" ${act}>${label}</button>`;
+                return `<button type="button" class="${cls}${chg && chg.changed ? ' chg' : ''}" style="${style}"${tip} ${act}>${label2}</button>`;
             };
             const v = view.find(x => x.idx === sel) || null;
             let panel = '';
@@ -13151,7 +13176,7 @@
                 <div class="ops-atk-row${r.confirmedAt != null ? ' done' : ''}" data-id="${Number(r.id)}">
                     <span class="t">${escapeHtml(r.atMs != null ? _opsHm(r.atMs) : '—')}</span>${chip(r.bossNumber)}
                     <span class="n">${escapeHtml(r.name)}${r.level ? ` <span style="font-size:11px;color:var(--t-muted);font-weight:700;">Lv${r.level}</span>` : ''}</span>${r.source === 'tap' && r.tapOnly ? '<span class="fl" style="background:var(--s2);color:var(--t-body);" title="本人が PAD で付けた ✓ (S4 の「✓ 凸しました」・古い版のアプリ)。運営が確かめたら「確認する」">本人の ✓</span>' : ''}
-                    <span class="v">${r.tapOnly ? '—' : `${r.damageB.toFixed(1)}B`}</span>
+                    <span class="v">${r.tapOnly && !(r.damageB > 0) ? '—' : `${r.damageB.toFixed(1)}B`}</span>
                     ${r.flags.map(fl => `<span class="fl" title="${escapeHtml(dom.FLAG_JP[fl.key] || fl.key)}">${escapeHtml(fl.text)}</span>`).join('')}${r.unchecked ? `<span class="fl" style="background:var(--s2);color:var(--t-muted);" title="配信プランと照合できない凸 (印は付けません)">${escapeHtml(r.unchecked)}</span>` : ''}
                     ${r.source === 'ops_tap' && r.tapOnly
                         // 運営の ✓ (数字なし) は付けた時点で確認済み — 外せないトグルを出さない。取り消しは ⚔️ ✓ 凸の記録で (S5 レビュー TP-11)
@@ -13324,6 +13349,7 @@
                 useHpAbs: true, hpDecrement: true,
                 hint: hint ? { ...hint } : null,   // ⏰ 報告の無い凸から来たとき: そのボスなら割当の編成を既定にする
                 slot: null, slotTouched: false,
+                teamSrc: 'ocr',   // 読み取った 5 人が模擬の編成と違うとき、どちらで記録するか ('ocr' | 'mock')・既定は読み取った 5 人 (Q3)
             };
             _opsResultAutoSlot();
             _renderOpsResultDraft();
@@ -13380,14 +13406,42 @@
             const d = _resultIntake.draft;
             if (d && !d.slotTouched) d.slot = _opsResultLoadouts(d).slot;
         }
+        // ⚔️ 凸の記録の確かめ Q3 (2026-12-07 ふるり): 読み取った 5 人 (マスタの名前に解決できた・重ならない 5 人)。読めなければ null
+        function _opsResultOcrTeam(d) {
+            const t = (d && Array.isArray(d.ocrChars) ? d.ocrChars : []).map(n => (typeof n === 'string' ? n.trim() : '')).filter(Boolean);
+            if (t.length !== 5 || new Set(t).size !== 5) return null;
+            if (typeof _nikkeCharsByName === 'undefined' || !_nikkeCharsByName || !t.every(n => _nikkeCharsByName.has(n))) return null;
+            const c = t.map(_tpsCanon);
+            return new Set(c).size === 5 ? c : null;
+        }
+        // 記録する 5 人 (Q3): 読み取った 5 人が模擬の編成と違う (または模擬が無い) ときだけ選べる。既定は読み取った 5 人。
+        //   ★ 模擬は直さない — 凸の記録 (attacks.characters) を実際の 5 人にすれば、使っていないキャラが「きょう使った」にならない
+        function _opsResultTeamChoice(d, lo) {
+            const cur = lo ? (lo.options.find(o => o.slot === d.slot) || null) : null;
+            const mockTeam = cur ? cur.team.slice() : [];
+            const ocrTeam = _opsResultOcrTeam(d);
+            const tapDom = window.attackTapDomain;
+            const diff = (ocrTeam && cur && tapDom) ? tapDom.diffOf({ planTeam: mockTeam.map(_tpsCanon).filter(Boolean), team: ocrTeam }) : null;
+            const choosable = !!ocrTeam && (!cur || !!(diff && diff.teamChanged));
+            const useOcr = choosable && d.teamSrc !== 'mock';
+            return { cur, mockTeam, ocrTeam, diff, choosable, useOcr, team: useOcr ? ocrTeam.slice() : mockTeam };
+        }
         function _opsResultWarnings(d) {
             const dom = window.resultIntakeDomain;
             if (!dom || !d) return [];
             const boss = _opsResultBoss(d.bossNumber), lo = _opsResultLoadouts(d);
             const raw = String(d.damageB ?? '').trim();
-            return dom.check({ player: _opsResultPlayer(d.playerId), boss, damageB: raw === '' ? null : Number(raw), level: d.level,
+            const player = _opsResultPlayer(d.playerId);
+            const ws = dom.check({ player, boss, damageB: raw === '' ? null : Number(raw), level: d.level,
                 loadout: lo.options.find(o => o.slot === d.slot) || null, hasMock: lo.options.length > 0,
                 ptName: PT_ATTRS.find(x => x.key === boss?.weakness)?.name || '' });
+            const tc = _opsResultTeamChoice(d, lo);
+            if (!tc.useOcr) return ws;
+            // 読み取った 5 人で記録する → 模擬の編成の「使用済み」ではなく、読み取った 5 人で見る
+            const out = ws.filter(w => w.key !== 'chars');
+            const used = window.attackTapDomain ? window.attackTapDomain.usedToday({ attacks: (player?.attacks || []).map(a => ({ ...a, characters: (a.characters || []).map(_tpsCanon) })), team: tc.team }) : [];
+            if (used.length) out.push({ key: 'chars', text: `読み取った 5 人のうち ${[...new Set(used.flatMap(u => u.chars))].join('・')} はきょうの凸 (${used.map(u => u.bossNumber != null ? `B${u.bossNumber}` : '?').join('・')}) で使用済みです (どちらかの記録が違うかもしれません)`, blocking: false });
+            return out;
         }
         function _renderOpsResultDraft() {
             const el = document.getElementById('opsResultDraft');
@@ -13406,6 +13460,13 @@
                 ? lo.options.map(o => `<button type="button" class="pick" aria-pressed="${o.slot === d.slot}"${lock} onclick="_opsResultSetSlot(${o.slot})">編成${SLOT_JP[o.slot] || o.slot} ${renderTeamSnippet(o.team, { size: 20 })} <span>${o.dmgB.toFixed(1)}B</span></button>`).join('')
                 : `<span style="color:var(--t-muted);">${boss ? `${escapeHtml(pt?.name || '')}PT の模擬が登録されていません` : 'ボスを選ぶと出ます'}</span>`;
             const why = { ocr: 'スクショのキャラから', plan: '配信の割当から', unused: 'きょう使っていない編成' }[lo.why] || '';
+            const tc = _opsResultTeamChoice(d, lo);
+            const teamRow = tc.choosable
+                ? `<div class="row"><span class="k">使ったキャラ</span>
+                    <button type="button" class="pick" aria-pressed="${tc.useOcr}"${lock} onclick="_opsResultSetTeamSrc('ocr')">読み取った 5 人 ${renderTeamSnippet(tc.ocrTeam, { size: 20 })}</button>
+                    <button type="button" class="pick" aria-pressed="${!tc.useOcr}"${lock} onclick="_opsResultSetTeamSrc('mock')">${tc.cur ? `模擬の編成${SLOT_JP[tc.cur.slot] || tc.cur.slot}のまま` : 'キャラを記録しない'}</button>
+                    <small style="color:var(--t-muted);font-weight:700;font-size:11px;">${tc.diff ? `模擬と違う: ${escapeHtml(tc.diff.text)} — ` : ''}模擬は直しません (凸の記録に残すキャラ)</small></div>`
+                : '';
             const hpOk = d.hpAbs && boss && Number(d.ocrBossNumber) === Number(boss.boss_number);
             const hp = hpOk
                 ? `<label class="row hit40 hp-abs"><input type="checkbox" ${d.useHpAbs ? 'checked' : ''}${lock} onchange="_opsResultSetHp(this.checked)"> ボスの残 HP をスクショの値 (${(d.hpAbs.remainingHp / 1e9).toFixed(2)}B) に合わせる</label>`
@@ -13421,6 +13482,7 @@
                 <div class="row"><span class="k">ダメージ</span><input type="number" id="opsResultDmg" inputmode="decimal" step="0.001" min="0" value="${escapeHtml(String(d.damageB ?? ''))}"${lock} oninput="_opsResultSetDamage(this.value)"> B
                     <select id="opsResultLevel" aria-label="レベル"${lock} onchange="_opsResultSetLevel(this.value)" style="margin-left:6px;">${[1, 2, 3, 4].map(l => `<option value="${l}"${l === Number(d.level) ? ' selected' : ''}>Lv${l}</option>`).join('')}</select></div>
                 <div class="row"><span class="k">編成</span>${loBtns}${why ? `<small style="color:var(--t-muted);font-weight:700;font-size:11px;">(${why})</small>` : ''}</div>
+                ${teamRow}
                 ${hp}
                 <div id="opsResultWarn" style="display:flex;flex-direction:column;gap:5px;"></div>
                 <div class="row" style="justify-content:flex-end;"><button type="button" class="cancel"${lock} onclick="_opsResultCancel()">やめる</button><button type="button" class="go" id="opsResultSaveBtn" onclick="handleOpsResultSave()">${_resultIntake.busy ? '登録中…' : '登録する'}</button></div>
@@ -13446,6 +13508,7 @@
             _renderOpsResultDraft();
         }
         function _opsResultSetSlot(s) { const d = _resultIntake.draft; if (!d || _resultIntake.busy) return; d.slot = Number(s); d.slotTouched = true; _renderOpsResultDraft(); }
+        function _opsResultSetTeamSrc(v) { const d = _resultIntake.draft; if (!d || _resultIntake.busy) return; d.teamSrc = v === 'mock' ? 'mock' : 'ocr'; _renderOpsResultDraft(); }
         function _opsResultSetDamage(v) { const d = _resultIntake.draft; if (!d || _resultIntake.busy) return; d.damageB = v; _renderOpsResultWarn(); }
         // Lv を変えたら割当の編成も選び直す (割当はレベルで見る)。手で選んだ編成はそのまま
         function _opsResultSetLevel(v) { const d = _resultIntake.draft; if (!d || _resultIntake.busy) return; d.level = Number(v) || 1; _opsResultAutoSlot(); _renderOpsResultDraft(); }
@@ -13486,9 +13549,11 @@
                 const dup = ws.find(w => w.key === 'dup');
                 if (dup && !(await padConfirm(`⚠️ ${base?.name || ''} さん: ${dup.text}`, { ok: '別の凸として登録する', cancel: 'やめる' }))) { _opsResultStatus('登録をやめました'); return; }
                 const me = getCurrentIdentity();
-                const team = cur ? cur.team.slice() : [];
+                // 記録する 5 人 (Q3): 読み取った 5 人が模擬と違えば選んだほう。予約の紐づけは模擬の編成で (予約は模擬の編成で置いたもの)
+                const tc = _opsResultTeamChoice(d, lo);
+                const team = tc.team;
                 const hpAbs = (d.hpAbs && d.useHpAbs && Number(d.ocrBossNumber) === Number(boss.boss_number)) ? d.hpAbs : null;
-                const rid = await _reservationIdForAttack(ctx.season.id, d.playerId, d.level, boss.boss_number, team);
+                const rid = await _reservationIdForAttack(ctx.season.id, d.playerId, d.level, boss.boss_number, tc.mockTeam.length ? tc.mockTeam : team);
                 const res = await window.supabaseAddAttack({
                     seasonId: ctx.season.id, playerId: d.playerId, attackDate: ctx.season.hard_date,
                     bossNumber: boss.boss_number, bossCode: boss.boss_code, damageRaw: Math.round(damageB * 1e9),
@@ -13507,7 +13572,7 @@
                 if (Number(res?.overCapacity) > 0) showNotification('⚠ 残り凸を超えて予約を押さえています。予約を確かめてください');
                 const name = base?.name || '';
                 if (_resultIntake.draft === live) { _resultIntake.draft = null; _resultIntake.hint = null; }
-                _opsResultStatus(`✅ ${name} さんの B${boss.boss_number} ${damageB.toFixed(2)}B を登録しました${hpAbs ? ' (残 HP はスクショの値)' : d.hpDecrement ? '' : ' — 残 HP は減らしていません'}`, 'ok');
+                _opsResultStatus(`✅ ${name} さんの B${boss.boss_number} ${damageB.toFixed(2)}B を登録しました${hpAbs ? ' (残 HP はスクショの値)' : d.hpDecrement ? '' : ' — 残 HP は減らしていません'}${tc.useOcr && tc.cur ? ' · 使ったキャラはスクショの 5 人' : ''}`, 'ok');
                 // ★ invalidate の前に検知する (キャッシュ = 登録前の盤面を比較元に使う)
                 _checkRaidEvents().catch(() => { /* 通知は本処理を止めない */ });
                 opsStore.invalidate();
@@ -15800,10 +15865,10 @@
             const fresh = window.opsLayoutDomain?.hpFreshnessMin ? window.opsLayoutDomain.hpFreshnessMin(snap.bosses) : null;
             const bars = g.rows.map(r => `<div class="pg-bar"><span>B${r.bossNumber}</span><span class="pg-tr"><i class="${low(r.ratio) ? 'w' : ''}" style="width:${Math.max(0, Math.min(100, r.ratio / 1.1 * 100)).toFixed(1)}%"></i><span class="pg-mk"></span></span><span class="pg-v${low(r.ratio) ? ' w' : ''}">${pct(r.ratio)}${low(r.ratio) ? ' ⚠' : ''}</span></div>`).join('');
             el.innerHTML = `<div class="pg"><div class="pg-h"><b>📏 予定とのずれ</b><span class="pg-big${low(g.ratio) ? ' w' : ''}">${pct(g.ratio)}</span><span class="pg-sub">実際は予定の ${pct(g.ratio)} (Lv${Number(snap.season.current_level) || 1})</span></div>`
-                + `<div class="pg-d">凸 ${g.n} の予定 ${g.expectedB.toFixed(1)}B → 実際に減った HP ${g.actualB.toFixed(1)}B${g.killed.length ? ` · 撃破した B${g.killed.join('・B')} は数えません` : ''}</div>`
+                + `<div class="pg-d">凸 ${g.n} の予定 ${g.expectedB.toFixed(1)}B → 実際に減った HP ${g.actualB.toFixed(1)}B${g.killed.length ? ` · 撃破した B${g.killed.join('・B')} は数えません` : ''}${g.est ? ` · 🎯 のあとに ✓ の見込みで HP を減らした ${g.est} 凸は数えません` : ''}</div>`
                 + (fresh != null && fresh >= 30 ? '<div class="pg-warn">⚠ HP の更新が 30 分より前です — 🎯 で合わせてから見てください (古いと低く出ます)</div>' : '')
                 + `<div class="pg-bars">${bars}</div>`
-                + _qh('plan-gap', '数え方 (縦の線 = 予定どおり)', 'いまのレベルの、生きているボスだけを比べます。予定 = ✓ を付けた凸の模擬のダメージ (📥 で数字を取り込んだ凸はその数字)、実際 = 🎯 で合わせたボスの HP の減り。85% より下は ⚠。撃破したボスは、残り HP を超えたぶんが記録されないので数えません。✓ がまだの凸のぶんが HP に入っていると高く出ます。🧮 は模擬のダメージどおりに組みます (この数字は掛けません)')
+                + _qh('plan-gap', '数え方 (縦の線 = 予定どおり)', 'いまのレベルの、生きているボスだけを比べます。予定 = ✓ を付けた凸の模擬のダメージ (📥 で数字を取り込んだ凸はその数字)、実際 = 🎯 で合わせたボスの HP の減り (✓ のときに見込みで減らしたぶんは、🎯 で合わせるまで数えません)。85% より下は ⚠。撃破したボスは、残り HP を超えたぶんが記録されないので数えません。✓ がまだの凸のぶんが HP に入っていると高く出ます。🧮 は模擬のダメージどおりに組みます (この数字は掛けません)')
                 + `</div>`;
         }
         function renderOpsBossSummary() {
@@ -18259,7 +18324,11 @@
         //   ★ 自分では load しない (取り直しは中央の _opsReloadBoardCards だけ: 結果の取り込みと同じ決まり)。押したあとは中央で取り直す。
         //   view = 最後に描いた表の控え (planKey → 凸)。押したあとの取り直しの間 (盤面が null) も、続けて押せるようにここから引く (S5 レビュー TP-2)。
         //   gen = 運営 OFF・シーズンの切り替えで進む。押してから書くまでの await のあとに照合する (S5 レビュー TP-8)
-        const _atkTap = { gen: 0, busy: new Set(), bound: false, view: null, blk: null, last: null, showPast: false };   // showPast = 畳んだ過ぎたブロックを出している (この画面のあいだだけ)   // blk = 盤で選んだブロック ({ sid, idx }・自動で選んだ分も覚える) / last = 最後に描いた盤の材料 (取り直しの間に描く)
+        const _atkTap = { gen: 0, busy: new Set(), bound: false, view: null, blk: null, last: null, showPast: false, lastSnap: null };
+        // ✓ の確かめのシートの状態 (2026-12-07・下の _opsTapOpen の説明)。_atkTap の隣に置く (運営 OFF の後片付けが typeof で両方を見る)
+        const _tps = { gen: 0, planKey: null, e: null, seasonId: null, mode: 'confirm', team: [], dmgText: '', hpOn: true, kill: null, busy: false, err: '',
+            presetsLoaded: false, presetsLoading: null, presetCache: [], prev: null };
+   // showPast = 畳んだ過ぎたブロックを出している (この画面のあいだだけ)   // blk = 盤で選んだブロック ({ sid, idx }・自動で選んだ分も覚える) / last = 最後に描いた盤の材料 (取り直しの間に描く)
         function _opsTapView(snap) {
             const dp = window.decidePlanDomain, rbd = window.raidBlocksDomain;
             if (!dp || !rbd || !snap?.season) return null;
@@ -18272,8 +18341,8 @@
             const tt = dp.timetable({ blocks, plan: pub.plan, viewerId: null, nowIdx, done });
             // 盤の形 (組むと同じ見え方: 2026-10-28 ふるり)。物差しは決定したときのブロックの始まりの HP
             const board = dp.boardView({ blocks, plan: pub.plan, viewerId: null, nowIdx, done, bosses: snap.bosses || [], hpOf: typeof _obHpOf === 'function' ? _obHpOf : null });
-            const tapRow = new Map();   // planKey → ✓ の行 (取り消すのは数字の無い ✓ の行だけ)
-            for (const p of (snap.players || [])) for (const a of (p.attacks || [])) if (a.plan_key && a.source && !(Number(a.damage_raw) > 0)) tapRow.set(String(a.plan_key), { ...a, player_id: p.id });
+            const tapRow = new Map();   // planKey → ✓ の行 (取り消すのは ✓ の行だけ。61 から ✓ の行も実際のダメージを持てる = source で見分ける)
+            for (const p of (snap.players || [])) for (const a of (p.attacks || [])) if (a.plan_key && a.source) tapRow.set(String(a.plan_key), { ...a, player_id: p.id });
             // ⏱ 再編成時間: 「いま」はもう次のブロック (まだ始まっていない) — 「いままで」の数は凸の時間が終わったブロックまで (⑥)
             return { pub, seasonId: snap.season.id, blocks, nowIdx, tt, board, tapRow, rebuild: _raidRebuildNow(snap.season, blocks) };
         }
@@ -18301,7 +18370,7 @@
                     if (bk) { _atkTap.blk = { sid: _atkTap.view ? _atkTap.view.seasonId : null, idx: Number(bk.dataset.tapBlk) }; renderOpsAttackTap(); return; }   // 盤のブロックを選ぶ
                     if (ev.target.closest('[data-tap-past]')) { _atkTap.showPast = !_atkTap.showPast; renderOpsAttackTap(); return; }   // 済んだブロックの 1 行 (段階 3 続き)
                     const d = ev.target.closest('[data-tap-done]');
-                    if (d) { _opsTapMark(d.dataset.tapDone, d); return; }
+                    if (d) { _opsTapOpen(d.dataset.tapDone); return; }   // 確かめのシート (予定の 5 人とダメージ → 予定どおり / 変更あり: 2026-12-07)
                     const u = ev.target.closest('[data-tap-undo]');
                     if (u) _opsTapUndo(Number(u.dataset.tapUndo), u, u.dataset.planKey || null);
                 });
@@ -18352,14 +18421,302 @@
                 for (const e of r.entries) byKey.set(e.planKey, e);
             }
             _atkTap.view = { seasonId: v.seasonId, pubId: v.pub.id, byKey };
+            _atkTap.lastSnap = snap;   // 確かめのシートの材料 (取り直しの間も開ける・ボスの HP とその人のきょうの凸: 2026-12-07)
             body.innerHTML = nAll ? _decidedBoardHtml(v.board, { sel, blocks: v.blocks, blkAttr: 'data-tap-blk', ops: true, tapRow: v.tapRow, busy: _atkTap.busy, foldPast: true, showPast: _atkTap.showPast })
                 : '<p class="ops-recent-empty">決定に凸がありません。</p>';
             _atkTap.last = { seasonId: v.seasonId, board: v.board, blocks: v.blocks, tapRow: v.tapRow, sel, showPast: _atkTap.showPast };
             if (cnt) cnt.textContent = `いままで 完了 ${nDueDone} / ${nDue} · 全体 ${nDone} / ${nAll}${v.rebuild ? ` · ⏱ 再編成時間 ${v.rebuild.label}` : ''}`;
         }
-        async function _opsTapMark(planKey, btn) {
-            if (!_opsMode || _atkTap.busy.has(planKey)) return;
+        // ⚔️ ✓ 凸の記録の確かめ (2026-12-07 ふるり「凸報告するブロックを押した時に凸予定の編成とダメージをだして、それに対して変更があるかどうかを確認するワンクッション」・
+        //   モック docs/凸の記録_確認モック_2026-12-07.html・Q1〜Q3 は全部おすすめ): 札を押す → シートで予定の 5 人とダメージ → 「✓ 予定どおり」か「変更あり」。
+        //   Q1 ボスの HP も減らす (予定どおり = 予定のダメージ / 変更あり = 入れたダメージ・空なら予定)。0 になるときは「撃破しましたか？」と聞く (見込みで 0 にすると撃破の通知が全員に飛ぶ)。
+        //      🎯 でこのブロックに入ってから HP を合わせていれば「減らさない」を既定に (二重に減らさない)
+        //   Q2 模擬は直さない。凸の記録 (attacks.characters) を実際の 5 人に (きょう使ったキャラはここから数える = 使っていないキャラが「使った」にならない)
+        //   記録は _opsTapMark (押した時点の DB で確かめ直す・SQL 61 で 使った 5 人・ダメージ・HP を 1 回で)。判定は attackTapDomain が唯一
+        //   gen = 開く・閉じる・運営 OFF で進む (読み込み・キャラ選びの答えが遅れて着いたら捨てる)。busy = 記録中 (閉じない・二重に押せない)
+        const _tpsIsOpen = () => !!document.getElementById('opsTapModal')?.classList.contains('open');
+        function _tpsCanon(n) { const r = n ? resolveNikkeChar(String(n)) : null; return (r && r.canonical) || (n ? String(n) : ''); }   // 関数の宣言 (盤の札 _decidedBoardHtml からも呼ぶ)
+        // シートの材料: いまの盤面 (取り直しの最中は最後に描いた盤面) から、その凸のボス・その人のきょうの凸・決定の行・ブロック
+        function _tpsCtx() {
+            const snap = opsStore.get() || _atkTap.lastSnap || null;
+            const e = _tps.e, rbd = window.raidBlocksDomain, dp = window.decidePlanDomain;
+            if (!snap?.season || !e || String(snap.season.id) !== String(_tps.seasonId)) return { snap: null, boss: null, seasonLevel: 1, player: null, blk: null, hpTouched: null, attacks: [], rows: [] };
+            const boss = (snap.bosses || []).find(b => Number(b.boss_number) === Number(e.bossNumber)) || null;
+            const player = (snap.players || []).find(p => String(p.id) === String(e.memberId)) || null;
+            const blocks = rbd ? rbd.blocksOfSeason(snap.season) : [];
+            const bkey = String(_tps.planKey || '').split('|')[0];
+            const blk = (dp && blocks.find(b => dp.keyOf(b) === bkey)) || null;
+            // 🎯 でこのブロックの凸の時間に入ってから HP を合わせたか (= この凸がもう HP に入っているかもしれない)。✓ の見込みでは updated_at は進まない (61)
+            let hpTouched = null;
+            const u = boss?.updated_at ? Date.parse(boss.updated_at) : NaN;
+            if (blk && Number.isFinite(u) && rbd && window.opsStageDomain) {
+                const day = window.opsStageDomain.raidDayKey(u), hd = String(snap.season.hard_date || '');
+                const start = Number.isInteger(blk.attackStartMin) ? blk.attackStartMin : Number(blk.fromIdx) * 60;
+                const min = rbd.raidMinuteOfMs(u);
+                if (hd && (day > hd || (day === hd && min != null && min >= start))) hpTouched = { at: u, label: day > hd ? '' : rbd.clockOfMinute(min) };
+            }
+            const view = _opsTapView(snap);
+            return { snap, boss, seasonLevel: Number(snap.season.current_level) || 1, player, blk, hpTouched,
+                attacks: player ? (player.attacks || []) : [], rows: (view && view.tt) || [] };
+        }
+        function _opsTapOpen(planKey) {
+            if (!_opsMode || _atkTap.busy.has(planKey) || (_tps.busy && _tpsIsOpen())) return;
             if (!_opsTapRoleOk()) return;
+            // 押した凸: いまの盤面から。直前の ✓ のあとの取り直しの間 (盤面が null) は、最後に描いた盤面から (S5 レビュー TP-2: 続けて押せる)
+            const snap = opsStore.get() || _atkTap.lastSnap || null;
+            const v = snap ? _opsTapView(snap) : null;
+            const e = v && v.tt ? v.tt.flatMap(r => r.entries).find(x => x.planKey === planKey) : null;
+            if (!e || e.done) {
+                showNotification(e ? 'この凸はもう ✓ が付いています' : '表示を更新しています。もう一度押してください');
+                if (!e && opsStore.get()) _opsReloadBoardCards();
+                return;
+            }
+            _tps.gen++;
+            const team = Array.from({ length: 5 }, (_, i) => _tpsCanon((e.team || [])[i]));
+            Object.assign(_tps, { planKey, e: { ...e, team }, seasonId: v.seasonId, mode: 'confirm', team: team.slice(), dmgText: '', kill: null, busy: false, err: '',
+                presetsLoaded: false, presetsLoading: null, presetCache: [], prev: null });
+            _tps.hpOn = !_tpsCtx().hpTouched;   // 🎯 でこのブロックに入ってから HP を合わせていれば、減らさないを既定に
+            document.getElementById('opsTapModal')?.classList.add('open');
+            _tpsRender();
+        }
+        function closeOpsTap() {
+            if (_tps.busy && _tpsIsOpen()) { showNotification('記録しています — 終わるまで待ってください'); return; }
+            ++_tps.gen;
+            document.getElementById('opsTapModal')?.classList.remove('open');
+        }
+        function _tpsFaces(team, edit) {
+            const esc = escapeHtml, dis = _tps.busy ? ' disabled' : '';
+            const plan = _tps.e ? _tps.e.team : [];
+            return team.map((name, i) => {
+                if (!name) return edit ? `<button type="button" class="smk-ch q" onclick="_tpsPick(${i})" aria-label="${i + 1} 人目を選ぶ"${dis}><span class="ph">？</span><span>＋ 選ぶ</span></button>`
+                    : '<span class="smk-ch"><span class="ph">—</span><span>—</span></span>';
+                const r = resolveNikkeChar(name), nm = (r && r.canonical) || name;
+                const icon = r?.iconPath ? `<img loading="lazy" decoding="async" src="${esc(r.iconPath)}" alt="">` : `<span class="ph">${esc(String(nm).charAt(0))}</span>`;
+                if (!edit) return `<span class="smk-ch">${icon}<span>${esc(nm)}</span></span>`;
+                const chg = plan.includes(name) ? '' : ' chg';   // 予定に無かった人 (入れ替えた人) は印
+                return `<button type="button" class="smk-ch${chg}" onclick="_tpsPick(${i})" aria-label="${i + 1} 人目: ${esc(nm)} (押して入れ替える)"${dis}>${icon}<span>${esc(nm)}</span></button>`;
+            }).join('');
+        }
+        // 実際のダメージの欄: undefined = 数字でない / null = 空 (予定のまま) / 数 = 生の値
+        function _tpsDmgRaw() {
+            const t = String(_tps.dmgText || '').trim();
+            if (!t) return null;
+            const b = window.selfMockDomain ? window.selfMockDomain.parseDamage(t) : null;
+            return b == null ? undefined : Math.round(b * 1e9);
+        }
+        function _tpsRender() {
+            const body = document.getElementById('tpsBody');
+            if (!body) return;
+            const e = _tps.e;
+            if (!e) { body.innerHTML = ''; return; }
+            const esc = escapeHtml, dis = _tps.busy ? ' disabled' : '';
+            const c = _tpsCtx();
+            const pt = PT_ATTRS.find(x => x.key === e.weakness);
+            const lv = Number(e.level) >= 4 ? 'Lv4' : `Lv${Number(e.level) || 1}`;
+            const chip = pt ? `<div class="smk-ai" style="background:${DC_ATTR_COLORS[e.weakness]};"><img src="${esc(pt.icon)}" alt="${esc(pt.name)}"></div>` : '';
+            const blkName = c.blk ? (c.blk.short || c.blk.name || '') : '';
+            const head = `<div class="smk-box"><div class="smk-sum">${chip}<div style="min-width:0;flex:1 1 0;"><div class="smk-h">${esc(e.memberName || '')} さん<small>${esc(blkName)}</small></div>`
+                + `<p class="smk-note" style="margin:2px 0 0;">B${Number(e.bossNumber)} ${esc(e.bossName || '')} · ${lv} · ${esc(pt ? pt.name : '')}PT 編成${SLOT_JP[e.loadoutSlot] || '①'}</p></div></div></div>`;
+            let main;
+            if (_tps.mode !== 'edit') {
+                main = `<div class="smk-box"><div class="smk-h" style="font-size:12px;">予定の編成<small>決定したときの模擬</small></div><div class="smk-chars tps-faces">${_tpsFaces(e.team, false)}</div>`
+                    + `<div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:10px;"><span class="smk-h" style="font-size:12px;">予定のダメージ</span><span class="smk-dmg"><b>${(Number(e.dmgB) || 0).toFixed(1)}</b><small>B</small></span></div>`
+                    + '<div id="tpsDiff"></div></div>';
+            } else {
+                const input = `<input type="text" inputmode="decimal" id="opsTapDmg" class="smk-dmg-in" autocomplete="off" value="${esc(_tps.dmgText)}" placeholder="${(Number(e.dmgB) || 0).toFixed(1)}" oninput="_tpsSetDmg(this.value)"${dis}>`;
+                main = `<div class="smk-box"><div class="smk-h" style="font-size:12px;">実際に使った 5 人<small>押すと入れ替えられます</small></div><div class="smk-chars tps-faces">${_tpsFaces(_tps.team, true)}</div>`
+                    + _tpsPresetsHtml()
+                    + `<div style="display:flex;align-items:center;gap:8px;margin-top:10px;"><div class="smk-h" style="font-size:12px;flex:1 1 0;min-width:0;">実際のダメージ<small style="display:block;margin:0;">空 = 予定のまま ${(Number(e.dmgB) || 0).toFixed(1)}B (35.2 でも 35,200,000,000 でも)</small></div>${input}</div>`
+                    + '<div id="tpsDiff"></div></div>';
+            }
+            body.innerHTML = head + main + '<div id="tpsHp"></div><div id="tpsAct"></div>';
+            _tpsSync();
+        }
+        // ダメージを打つたびに本文は描き直さない (焦点が飛ぶ): 違うところ・警告・HP・ボタンだけ
+        function _tpsSync() {
+            const e = _tps.e, at = window.attackTapDomain;
+            if (!e || !at) return;
+            const esc = escapeHtml, dis = _tps.busy ? ' disabled' : '';
+            const c = _tpsCtx();
+            const edit = _tps.mode === 'edit';
+            const dmg = edit ? _tpsDmgRaw() : null;
+            const planRaw = Math.round((Number(e.dmgB) || 0) * 1e9);
+            const team = edit ? _tps.team : e.team;
+            const hp = at.hpPlan({ boss: c.boss, seasonLevel: c.seasonLevel, level: e.level, dmgRaw: dmg > 0 ? dmg : planRaw, hpOn: _tps.hpOn, kill: _tps.kill });
+            // 違うところ・警告
+            let d = '';
+            const ok = at.teamOk(team);
+            if (edit) {
+                const diff = at.diffOf({ planTeam: e.team, team, plannedRaw: planRaw, damageRaw: dmg > 0 ? dmg : 0 });
+                if (dmg === undefined) d += '<p class="smk-err">ダメージは数字で入れてください (35.2 でも 35,200,000,000 でも)。</p>';
+                if (!ok.ok) d += `<p class="smk-warn">${ok.why === 'dup' ? '同じキャラが 2 回入っています。' : '5 人そろえてください (「？」を押して選ぶ)。'}</p>`;
+                else d += diff.changed ? `<p class="smk-okline">予定と違うところ: ${esc(diff.text)}</p>` : '<p class="smk-note">予定と同じです (このまま記録すると「予定どおり」と同じ)。</p>';
+            }
+            const named = team.filter(Boolean);
+            const later = edit ? at.laterConflicts({ rows: c.rows, memberId: e.memberId, planKey: _tps.planKey, planTeam: e.team, team: named }) : [];
+            if (later.length) d += `<p class="smk-warn">⚠ この 5 人だと、あとの凸が組めなくなります: ${later.map(x => `${esc(x.label)} B${x.bossNumber}${x.level ? ` (Lv${x.level >= 4 ? 4 : x.level})` : ''} — ${esc(x.chars.join('・'))}`).join(' / ')}。記録したら 🧱 組む で組み直してください。</p>`;
+            const used = at.usedToday({ attacks: c.attacks, planKey: _tps.planKey, team: named });
+            if (used.length) d += `<p class="smk-warn">⚠ きょうのほかの凸でもう使ったキャラ: ${used.map(x => `${x.bossNumber ? `B${x.bossNumber} の凸` : 'ほかの凸'} — ${esc(x.chars.join('・'))}`).join(' / ')} (同じキャラは 1 日 1 回 — どちらかの記録が違います${edit ? '' : '。予定と違う編成で凸したなら「変更あり」'})</p>`;
+            const diffEl = document.getElementById('tpsDiff');
+            if (diffEl) diffEl.innerHTML = d;
+            const hpEl = document.getElementById('tpsHp');
+            if (hpEl) hpEl.innerHTML = _tpsHpHtml(hp, c);
+            const ask = _tps.hpOn && hp.ask;
+            const blocked = ask || (edit && (!ok.ok || dmg === undefined));
+            let act = _tps.err ? `<p class="smk-err">${esc(_tps.err)}</p>` : '';
+            if (!edit) {
+                act += `<button type="button" class="smk-big" id="opsTapOk" onclick="_tpsCommit('plan')"${dis || (blocked ? ' disabled' : '')}>${_tps.busy ? '記録しています…' : '✓ 予定どおり — 完了にする'}</button>`
+                    + `<button type="button" class="smk-sub" id="opsTapChg" onclick="_tpsEdit()"${dis}>変更あり (編成・ダメージが違う)</button>`
+                    + '<p class="smk-note">ボスが違う凸だったときは、閉じて 📥 結果の取り込みで登録してください。</p>';
+            } else {
+                act += `<button type="button" class="smk-big" id="opsTapSave" onclick="_tpsCommit('edit')"${dis || (blocked ? ' disabled' : '')}>${_tps.busy ? '記録しています…' : '✓ この内容で完了にする'}</button>`
+                    + `<button type="button" class="smk-link" onclick="_tpsBack()"${dis}>予定どおりに戻す</button>`;
+            }
+            if (ask) act += '<p class="smk-note">↑ 撃破したかを選ぶと記録できます。</p>';
+            const actEl = document.getElementById('tpsAct');
+            if (actEl) actEl.innerHTML = act;
+        }
+        function _tpsHpHtml(hp, c) {
+            const at = window.attackTapDomain, e = _tps.e, dis = _tps.busy ? ' disabled' : '';
+            const bn = `B${Number(e.bossNumber)}`;
+            if (!hp.can) {
+                const why = hp.why === 'lv4' ? 'Lv4 (HP 無限) の凸なので、ボスの HP は動かしません。'
+                    : hp.why === 'level' ? `いまの盤は Lv${c.seasonLevel} — この凸 (Lv${Number(e.level) || 1}) では HP を動かしません。`
+                    : hp.why === 'dead' ? `${bn} はもう撃破済み (HP 0) — HP は動かしません。`
+                    : 'ボスの HP が読めないので動かしません (🎯 で合わせます)。';
+                return `<div class="smk-box"><div class="smk-h" style="font-size:12px;">ボスの HP</div><p class="smk-note">${why}</p></div>`;
+            }
+            const after = !_tps.hpOn ? '動かさない' : hp.mode === 'kill' ? '0 (撃破)' : hp.mode === 'sub' ? `${at.fmtB(hp.afterRaw)}B` : hp.ask ? '0 になる見込み' : '動かさない';
+            let h = `<div class="smk-box"><div class="smk-h" style="font-size:12px;">ボスの HP<small>${bn} 残り ${at.fmtB(hp.remRaw)}B → ${after}</small></div>`
+                + `<div class="smk-ask"><button type="button" id="opsTapHp" aria-pressed="${_tps.hpOn}" onclick="_tpsHpToggle()"${dis}>${_tps.hpOn ? '☑' : '☐'} ボスの HP も減らす${_tps.hpOn ? '' : ' (いまは減らさない)'}</button></div>`;
+            if (c.hpTouched) h += `<p class="smk-warn">🎯 で HP を${c.hpTouched.label ? ` ${c.hpTouched.label} に` : ''}合わせています — この凸がもう入っているなら、減らさないでください${_tps.hpOn ? '' : ' (減らさないにしてあります)'}。</p>`;
+            if (_tps.hpOn) {
+                if (hp.why === 'nodmg') h += '<p class="smk-note">ダメージが分からないので減らしません。</p>';
+                else if (hp.ask) h += `<p class="smk-warn">この凸で ${bn} の HP が 0 になります。撃破しましたか？ (Discord のスクショでダメージが赤)</p>`
+                    + `<div class="smk-ask"><button type="button" id="opsTapKill" onclick="_tpsKill(true)"${dis}>撃破した — HP を 0 にする (撃破の通知が出ます)</button><button type="button" id="opsTapNoKill" onclick="_tpsKill(false)"${dis}>撃破していない — HP は動かさない (🎯 で合わせる)</button></div>`;
+                else if (hp.declined) h += `<p class="smk-note">撃破していない — HP は動かしません (🎯 で合わせます)。</p><button type="button" class="smk-link" onclick="_tpsKill(true)"${dis}>やっぱり撃破した (HP を 0 に)</button>`;
+                else if (hp.mode === 'kill') h += `<p class="smk-okline">撃破として HP を 0 にします (撃破の通知が出ます)。</p><button type="button" class="smk-link" onclick="_tpsKill(null)"${dis}>撃破ではない</button>`;
+                else if (hp.mode === 'sub') h += `<button type="button" class="smk-link" onclick="_tpsKill(true)"${dis}>この凸で撃破した (HP を 0 に)</button>`;
+            }
+            return h + '</div>';
+        }
+        function _tpsHpToggle() { if (_tps.busy) return; _tps.hpOn = !_tps.hpOn; _tps.kill = null; _tpsSync(); }
+        function _tpsKill(v) { if (_tps.busy) return; _tps.kill = v === true ? true : v === false ? false : null; _tpsSync(); }
+        function _tpsSetDmg(v) { _tps.dmgText = String(v == null ? '' : v); if (_tps.kill === false) _tps.kill = null; _tpsSync(); }   // ダメージを変えたら「撃破していない」は聞き直す
+        function _tpsEdit() {
+            if (_tps.busy || !_tps.e) return;
+            _tps.mode = 'edit'; _tps.err = '';
+            _tpsRender();
+            if (_smkFine()) document.getElementById('opsTapDmg')?.focus();   // PC だけ (スマホはキーボードが開いて顔が隠れる)
+            _tpsEnsurePresets();
+        }
+        function _tpsBack() {
+            if (_tps.busy || !_tps.e) return;
+            Object.assign(_tps, { mode: 'confirm', team: _tps.e.team.slice(), dmgText: '', kill: null, err: '' });
+            _tpsRender();
+        }
+        function _tpsPick(i) {
+            if (_tps.busy || _tps.mode !== 'edit' || !_tps.e) return;
+            const gen = _tps.gen;
+            const cur = _tps.team[i] ? (fuzzyResolveCharacter(_tps.team[i]) || _tps.team[i]) : '';
+            openIconPicker(cur, (name) => {
+                if (gen !== _tps.gen || _tps.busy || _tps.mode !== 'edit') return;   // 選んでいる間に閉じた・開き直した・記録が始まった
+                _tps.team[i] = _tpsCanon(name);
+                _tpsRender();
+            }, `📚 ${i + 1} 人目を選ぶ`, { attr: _tps.e.weakness || null });
+        }
+        // 候補: その人のほかの模擬 (同じ属性) と 前のレイドのその人の凸 (同じ属性)。予定の 5 人は出さない
+        function _tpsPresetList() {
+            const e = _tps.e, c = _tpsCtx(), out = [], seen = new Set();
+            const key = (t) => t.slice().sort().join('|');
+            seen.add(key(e.team.filter(Boolean)));
+            for (const l of ((c.player && c.player.loadoutsByAttr && c.player.loadoutsByAttr[e.weakness]) || [])) {
+                const t = (Array.isArray(l.team) ? l.team : []).map(_tpsCanon).filter(Boolean);
+                if (t.length !== 5 || seen.has(key(t))) continue;
+                seen.add(key(t));
+                out.push({ team: t, label: `この人の模擬 編成${SLOT_JP[l.slot] || ''}`, sub: `${(Number(l.dmgB) || 0).toFixed(1)}B` });
+            }
+            if (_tps.prev && Array.isArray(_teamHistCache)) {
+                for (const r of _teamHistCache) {
+                    if (!r || String(r.player_id) !== String(e.memberId) || Number(r.season_id) !== _tps.prev.id || r.attribute !== e.weakness) continue;
+                    const t = (Array.isArray(r.characters) ? r.characters : []).map(x => { const z = resolveNikkeChar(String(x)); return (z && z.canonical) || ''; }).filter(Boolean);
+                    if (t.length !== 5 || seen.has(key(t))) continue;
+                    seen.add(key(t));
+                    out.push({ team: t, label: '前回のレイド', sub: `${_tps.prev.monthKey} の凸` });
+                }
+            }
+            return out.slice(0, 4);
+        }
+        function _tpsPresetsHtml() {
+            const esc = escapeHtml, dis = _tps.busy ? ' disabled' : '';
+            if (!_tps.presetsLoaded) return '<div id="tpsPresets"><p class="smk-note">候補の編成を読み込み中…</p></div>';
+            const list = _tpsPresetList();
+            _tps.presetCache = list;
+            if (!list.length) return '<div id="tpsPresets"></div>';
+            return '<div id="tpsPresets"><div class="smk-h" style="font-size:12px;margin-top:10px;">候補 — 1 タップで 5 人を入れる</div>'
+                + list.map((p, i) => `<div class="smk-pre"><span class="smk-pre-team">${renderTeamSnippet(p.team, { size: 22 })}</span><div class="lb"><b>${esc(p.label)}</b>${esc(p.sub)}</div><button type="button" class="smk-sub" onclick="_tpsUsePreset(${i})"${dis}>これにする</button></div>`).join('')
+                + '</div>';
+        }
+        function _tpsUsePreset(i) {
+            const p = _tps.presetCache[Number(i)];
+            if (!p || _tps.busy || _tps.mode !== 'edit') return;
+            _tps.team = Array.from({ length: 5 }, (_, k) => p.team[k] || '');
+            _tpsRender();
+        }
+        async function _tpsEnsurePresets() {
+            if (_tps.presetsLoaded || _tps.presetsLoading === _tps.gen) return;
+            const gen = _tps.gen;
+            _tps.presetsLoading = gen;
+            try {
+                await Promise.allSettled([_loadTeamSubs(), (async () => {
+                    const list = typeof window.supabaseLoadGrowthSeasons === 'function' ? await window.supabaseLoadGrowthSeasons(8) : [];
+                    const prev = (list || []).find(s => s && !s.is_test && !s.is_active && Number(s.id) !== Number(_tps.seasonId)) || null;
+                    if (gen === _tps.gen) _tps.prev = prev ? { id: Number(prev.id), monthKey: String(prev.month_key || '') } : null;
+                })()]);
+            } finally { if (_tps.presetsLoading === gen) _tps.presetsLoading = null; }
+            if (gen !== _tps.gen) return;
+            _tps.presetsLoaded = true;
+            const el = document.getElementById('tpsPresets');   // 候補の箱だけ描き直す (ダメージを打っている欄の焦点を飛ばさない)
+            if (el && _tps.mode === 'edit') el.outerHTML = _tpsPresetsHtml();
+        }
+        // 記録する (kind = 'plan' 予定どおり / 'edit' 変更あり)
+        async function _tpsCommit(kind) {
+            const e = _tps.e, at = window.attackTapDomain;
+            if (!e || !at || _tps.busy) return;
+            const edit = kind === 'edit' && _tps.mode === 'edit';
+            const planRaw = Math.round((Number(e.dmgB) || 0) * 1e9);
+            let chars = e.team.filter(Boolean), dmg = null, note = '';
+            if (edit) {
+                const ok = at.teamOk(_tps.team);
+                dmg = _tpsDmgRaw();
+                if (!ok.ok || dmg === undefined) { _tpsSync(); return; }
+                chars = _tps.team.slice();
+                note = at.diffOf({ planTeam: e.team, team: chars, plannedRaw: planRaw, damageRaw: dmg > 0 ? dmg : 0 }).text;
+            }
+            const c = _tpsCtx();
+            const hp = at.hpPlan({ boss: c.boss, seasonLevel: c.seasonLevel, level: e.level, dmgRaw: dmg > 0 ? dmg : planRaw, hpOn: _tps.hpOn, kill: _tps.kill });
+            if (_tps.hpOn && hp.ask) { _tpsSync(); return; }
+            const choice = { kind: edit ? 'edit' : 'plan', characters: chars, damageRaw: dmg > 0 ? dmg : null, hpMode: hp.mode, hpRaw: hp.mode === 'sub' ? hp.amountRaw : null, note,
+                planTeam: e.team, level: e.level, bossNumber: e.bossNumber, slot: e.loadoutSlot };
+            const gen = _tps.gen;
+            _tps.busy = true; _tps.err = '';
+            _tpsRender();
+            let res = { ok: false, err: '' };
+            try { res = await _opsTapMark(_tps.planKey, null, choice); }
+            catch (err) { res = { ok: false, err: err?.message || String(err) }; }
+            finally {
+                if (gen === _tps.gen) {
+                    _tps.busy = false;
+                    if (res && res.ok) { ++_tps.gen; document.getElementById('opsTapModal')?.classList.remove('open'); }
+                    else { _tps.err = (res && res.err) || ''; _tpsRender(); }
+                }
+            }
+        }
+        // ✓ を記録する (確かめのシート _tpsCommit から)。choice = { kind, characters (実際の 5 人), damageRaw (分かれば), hpMode ('sub' | 'kill' | null), hpRaw, note (予定と違うところ),
+        //   planTeam / level / bossNumber / slot (シートで見せた予定 — 押した時点の決定と違えば記録しない) }。戻り値 = { ok, err }
+        async function _opsTapMark(planKey, btn, choice) {
+            if (!choice || !_opsMode || _atkTap.busy.has(planKey)) return { ok: false, err: '' };
+            if (!_opsTapRoleOk()) return { ok: false, err: '' };
             const dp = window.decidePlanDomain, rbd = window.raidBlocksDomain;
             // 押した凸: いまの盤面から。直前の ✓ のあとの取り直しの間 (盤面が null) は、描いた表の控えから (S5 レビュー TP-2)
             const snap = opsStore.get();
@@ -18368,59 +18725,76 @@
             let seasonId = e ? v.seasonId : null, pubId = e ? v.pub.id : null;
             if (!e && !snap && _atkTap.view?.byKey.has(planKey)) { e = _atkTap.view.byKey.get(planKey); seasonId = _atkTap.view.seasonId; pubId = _atkTap.view.pubId; }
             if (!e) {   // 盤面がある (= 決定が変わった) なら取り直す。盤面が null なら取り直しの最中 — 重ねて呼ばない (読み込みが最初からになる)
-                showNotification('表示を更新しています。もう一度押してください');
                 if (snap) _opsReloadBoardCards();
-                return;
+                return { ok: false, err: '表示を更新しています。閉じてもう一度押してください' };
             }
             const gen = _atkTap.gen;
             const me = getCurrentIdentity();
+            // シートで見せた予定と同じ凸か (同じレベル・ボス・編成枠・5 人)。決定し直しで中身が変わっていたら、見せていない予定に記録しない
+            const samePlan = (x) => Number(x.level) === Number(choice.level) && Number(x.bossNumber) === Number(choice.bossNumber)
+                && Number(x.loadoutSlot || 1) === Number(choice.slot || 1)
+                && (x.team || []).map(_tpsCanon).filter(Boolean).join('|') === (choice.planTeam || []).filter(Boolean).join('|');
             _atkTap.busy.add(planKey);
             if (btn) btn.disabled = true;
+            let out = { ok: false, err: '' };
             try {
                 const ctx = await ensureActiveSeasonLoaded();
                 const season = ctx?.season;
-                if (gen !== _atkTap.gen || !_opsMode) return;   // 待っている間に運営 OFF・シーズンの切り替え
-                if (!season?.id || String(season.id) !== String(seasonId)) { showNotification('シーズンが変わりました。画面を開き直してください'); return; }
+                if (gen !== _atkTap.gen || !_opsMode) return out;   // 待っている間に運営 OFF・シーズンの切り替え
+                if (!season?.id || String(season.id) !== String(seasonId)) return { ok: false, err: 'シーズンが変わりました。画面を開き直してください' };
                 // 押した時点の決定で確かめる: 別の運営が決定し直していたら、その凸がいまの決定にあるかを見る (古い表示のまま押すと、
                 //   いまの決定に無い鍵の行が入り、取り消せないうえ同じ人の凸が 2 行になった: S5 レビュー TP-3)
                 let rowsNow = null;
                 try { rowsNow = await window.supabaseGetPublishedPlans(); } catch (_) { rowsNow = null; }
-                if (gen !== _atkTap.gen || !_opsMode) return;
-                if (!Array.isArray(rowsNow)) { showNotification('⚠️ 決定を読めないため止めました。もう一度お試しください'); return; }
+                if (gen !== _atkTap.gen || !_opsMode) return out;
+                if (!Array.isArray(rowsNow)) return { ok: false, err: '⚠️ 決定を読めないため止めました。もう一度お試しください' };
                 const decNow = dp.currentDecided(rowsNow.filter(r => r && Number(r.season_id) === Number(seasonId)));
-                if (!decNow) { showNotification('⚠️ 決定が見つかりません。表示を更新します'); return; }
+                if (!decNow) return { ok: false, err: '⚠️ 決定が見つかりません。表示を更新してください' };
                 if (Number(decNow.id) !== Number(pubId)) {
                     const eNow = dp.timetable({ blocks: rbd.blocksOfSeason(season), plan: decNow.plan, viewerId: null, nowIdx: -1 }).flatMap(r => r.entries).find(x => x.planKey === planKey);
-                    if (!eNow) { showNotification('別の運営が決定し直し、この凸はいまの決定にありません。表示を更新します'); return; }
+                    if (!eNow) return { ok: false, err: '別の運営が決定し直し、この凸はいまの決定にありません。閉じて表示を更新してください' };
                     e = eNow;
                 }
+                if (!samePlan(e)) return { ok: false, err: '決定し直しで、この凸の予定 (編成・レベル) が変わりました。閉じて札を押し直してください' };
                 const b = (ctx.bosses || []).find(x => Number(x.boss_number) === Number(e.bossNumber));
                 // 押した時点のその人の凸で確かめる (画面の盤面は古いかもしれない: S4 レビュー [12])
                 let fresh = null;
                 try { fresh = await window.supabaseLoadMyAttacks(e.memberId, season.id, season.hard_date); } catch (_) { fresh = null; }
-                if (gen !== _atkTap.gen || !_opsMode) return;
-                if (!Array.isArray(fresh)) { showNotification('⚠️ その人の凸を読めないため止めました。もう一度お試しください'); return; }
-                if (fresh.some(x => x.plan_key === planKey)) { showNotification('この凸はもう ✓ が付いています'); return; }
+                if (gen !== _atkTap.gen || !_opsMode) return out;
+                if (!Array.isArray(fresh)) return { ok: false, err: '⚠️ その人の凸を読めないため止めました。もう一度お試しください' };
+                if (fresh.some(x => x.plan_key === planKey)) return { ok: false, err: 'この凸はもう ✓ が付いています (閉じてください)' };
                 const lvOk = (x) => Number(x.level || 1) === Number(e.level) || (Number(e.level) >= 4 && Number(e.bossNumber) === 5 && Number(x.level || 1) === 3);
                 if (fresh.some(x => !x.plan_key && Number(x.boss_number) === Number(e.bossNumber) && lvOk(x))
-                    && !(await padConfirm(`${e.memberName || ''} さんは B${e.bossNumber} (Lv${e.level >= 4 ? 4 : e.level}) をもう数字で報告しています。\n\n別の凸として ✓ を付けますか？ (同じ凸なら「キャンセル」)`, { ok: '別の凸として ✓' }))) return;
-                if (gen !== _atkTap.gen || !_opsMode) return;   // 答えを待つ間に運営 OFF・シーズンの切り替え
+                    && !(await padConfirm(`${e.memberName || ''} さんは B${e.bossNumber} (Lv${e.level >= 4 ? 4 : e.level}) をもう数字で報告しています。\n\n別の凸として ✓ を付けますか？ (同じ凸なら「キャンセル」)`, { ok: '別の凸として ✓' }))) return out;
+                if (gen !== _atkTap.gen || !_opsMode) return out;   // 答えを待つ間に運営 OFF・シーズンの切り替え
                 const r = await window.supabaseMarkAttackDone({ seasonId: season.id, playerId: e.memberId, attackDate: season.hard_date, bossNumber: e.bossNumber, bossCode: b?.boss_code || null,
-                    level: e.level, characters: e.team || [], plannedDamageRaw: e.dmgB * 1e9, planKey, reservationId: e.reservationId }, { byOps: true, actorName: me?.name || null });
+                    level: e.level, characters: (choice.characters || []).filter(Boolean), plannedDamageRaw: e.dmgB * 1e9, planKey, reservationId: e.reservationId,
+                    damageRaw: choice.damageRaw, hpMode: choice.hpMode, hpRaw: choice.hpRaw }, { byOps: true, actorName: me?.name || null, changeNote: choice.note || '' });
+                // ボスの HP を動かしたかもしれない (61) → invalidate の前に撃破の検知 (tests/check-raid-event-hooks.mjs)
+                _checkRaidEvents().catch(err => console.warn('[tap] 撃破の検知skip:', err?.message || err));
                 if (typeof _myTodayAttacksCache !== 'undefined') _myTodayAttacksCache = null;   // 自分の凸ならヒーローの「残り N 凸」を数え直す
                 const risk = Array.isArray(r.reservationsAtRisk) ? r.reservationsAtRisk.length : 0;   // 凸は拒まず、凸の数を超えて守れなくなる予約を返す (report_attack と同じ)
+                const hp = r.hp || {}, fmt = (raw) => window.attackTapDomain ? window.attackTapDomain.fmtB(raw) : (Number(raw) / 1e9).toFixed(1);
+                const hpTxt = r.already ? ''
+                    : hp.note === 'no61' ? (choice.hpMode || choice.damageRaw ? ' — ⚠ SQL 61 が未適用のため、ダメージと HP は記録していません (キャラは記録しました)' : '')
+                    : hp.mode === 'kill' ? ` — B${e.bossNumber} を撃破 (HP 0)`
+                    : hp.mode === 'sub' ? ` — B${e.bossNumber} の HP ${fmt(hp.after)}B (−${fmt(hp.applied)}B)`
+                    : hp.note === 'would_kill' ? ` — HP は動かしていません (いまの残りではこの凸で 0 になる見込み — 撃破したなら 🎯 で 0 に)`
+                    : hp.note === 'dead' && choice.hpMode ? ` — B${e.bossNumber} はもう撃破済みでした (HP は動かしていません)`
+                    : hp.note === 'level' && choice.hpMode ? ' — レベルが進んでいたので HP は動かしていません' : '';
                 // 守れなくなった予約の数は言う (予約のカードは 2026-11-16 に撤去した = 取り下げる画面は無い。いまのアプリは 🔒 予約を作れない)
                 showNotification(r.already ? 'この凸はもう ✓ が付いています'
-                    : `✓ ${e.memberName || ''} さん B${e.bossNumber}${risk ? ` — ⚠ 凸の数を超えるので、この人の予約 ${risk} 件が守れなくなりました` : ''}`);
+                    : `✓ ${e.memberName || ''} さん B${e.bossNumber}${choice.kind === 'edit' && choice.note ? ' (変更あり)' : ''}${hpTxt}${risk ? ` — ⚠ 凸の数を超えるので、この人の予約 ${risk} 件が守れなくなりました` : ''}`);
                 if (typeof seasonStore !== 'undefined') seasonStore.invalidate?.();
                 if (typeof opsStore !== 'undefined') opsStore.invalidate?.();
-                if (typeof _checkRaidEvents === 'function') _checkRaidEvents();
+                out = { ok: true, err: '' };
             } catch (err) {
-                showNotification(err?.code === 'NO_RPC' ? `⚠️ ${err.message}` : `❌ ✓ を付けられませんでした: ${err?.message || err}`);
+                out = { ok: false, err: err?.code === 'NO_RPC' ? `⚠️ ${err.message}` : `❌ ✓ を付けられませんでした: ${err?.message || err}` };
             } finally {
                 _atkTap.busy.delete(planKey);
                 if (_opsMode) await _opsReloadBoardCards();
             }
+            return out;
         }
         async function _opsTapUndo(attackId, btn, planKey = null) {
             if (!_opsMode || !Number.isFinite(attackId) || _atkTap.busy.has(`undo:${attackId}`)) return;
@@ -18432,17 +18806,24 @@
             const ent = planKey && _atkTap.view ? _atkTap.view.byKey.get(planKey) : null;
             const what = ent ? `${ent.memberName || ''} さん B${Number(ent.bossNumber)} (Lv${Number(ent.level) >= 4 ? 4 : Number(ent.level) || 1}・編成${SLOT_JP[ent.loadoutSlot] || '①'}) の `
                 : (row ? `B${Number(row.boss_number)} (Lv${Number(row.level) || 1}) の ` : 'この ');
-            if (!(await padConfirm(`${what}✓ を取り消しますか？\n\n・その人の凸の数が 1 つ戻ります\n・手で置いた駒 (📌) は戻りません — 必要なら置き直します`, { ok: '✓ を取り消す', danger: true }))) return;
+            // この ✓ でボスの HP を減らしていれば戻す (61・2026-12-07)。✓ のあとに 🎯 で合わせていれば戻さない (合わせた値が正しい)
+            const hpBack = Number(row?.hp_applied_raw) > 0 ? `\n・ボスの HP を ${window.attackTapDomain ? window.attackTapDomain.fmtB(row.hp_applied_raw) : (Number(row.hp_applied_raw) / 1e9).toFixed(1)}B 戻します (この ✓ のあとに 🎯 で合わせていれば戻しません)` : '';
+            if (!(await padConfirm(`${what}✓ を取り消しますか？\n\n・その人の凸の数が 1 つ戻ります${hpBack}\n・手で置いた駒 (📌) は戻りません — 必要なら置き直します`, { ok: '✓ を取り消す', danger: true }))) return;
             if (!_opsMode || _atkTap.busy.has(`undo:${attackId}`)) return;   // 答えを待つ間に運営 OFF・同じ取り消しが走った
             const me = getCurrentIdentity();
             _atkTap.busy.add(`undo:${attackId}`);
             if (btn) btn.disabled = true;
             try {
-                await window.supabaseDeleteAttack(attackId);
-                // 凸の削除は HP を動かす呼び出し (✓ の行はダメージ 0 だが、決まりどおり invalidate の前に撃破の検知: tests/check-raid-event-hooks.mjs)
+                const res = await window.supabaseDeleteAttack(attackId, { actorName: me?.name || null });
+                // 凸の削除は HP を動かす呼び出し (61: ✓ で減らした HP を戻す) → invalidate の前に撃破の検知 (tests/check-raid-event-hooks.mjs)
                 _checkRaidEvents().catch(e => console.warn('[undo] 撃破の検知skip:', e?.message || e));
-                window.supabaseLogActivity?.('attack_tap', `✓ を取り消し${row ? `: B${Number(row.boss_number)} Lv${Number(row.level) || 1}` : ''} (運営)`, { playerId: row?.player_id ?? null, actorName: me?.name || null });
-                showNotification('✓ を取り消しました');
+                const hp = res?.hp || null, fmt = (raw) => window.attackTapDomain ? window.attackTapDomain.fmtB(raw) : (Number(raw) / 1e9).toFixed(1);
+                const bn = row ? `B${Number(row.boss_number)}` : 'ボス';
+                const hpTxt = !hp ? '' : hp.restored > 0 ? ` — ${bn} の HP を ${fmt(hp.restored)}B 戻しました`
+                    : hp.note === 'hp_newer' ? ' — HP は 🎯 で合わせたあとなので戻していません'
+                    : hp.note === 'level' ? ' — レベルが進んだので HP は戻していません' : '';
+                window.supabaseLogActivity?.('attack_tap', `✓ を取り消し${row ? `: B${Number(row.boss_number)} Lv${Number(row.level) || 1}` : ''} (運営)${hpTxt}`, { playerId: row?.player_id ?? null, actorName: me?.name || null });
+                showNotification(res && res.deleted === false ? 'この ✓ はもう取り消されていました' : `✓ を取り消しました${hpTxt}`);
                 if (typeof _myTodayAttacksCache !== 'undefined') _myTodayAttacksCache = null;
                 if (typeof seasonStore !== 'undefined') seasonStore.invalidate?.();
                 if (typeof opsStore !== 'undefined') opsStore.invalidate?.();
@@ -18474,7 +18855,7 @@
                 const pt = playerAttr ? PT_ATTRS.find(x => x.key === playerAttr) : null;
                 const dmgB = (Number(a.damage_raw) / 1e9).toFixed(2);
                 // ✓ 凸しました (56) の行は数字を持たない。ダメージを入れると HP を丸ごと減らす (運営は画像で HP を合わせている = 二重) → 編集は出さない (S4 レビュー [18])
-                const tapOnly = !!a.source && !(Number(a.damage_raw) > 0);
+                const tapOnly = !!a.source;   // ✓ の行 (61 から実際のダメージを持てる)。編集は出さない (ダメージの編集は HP を差分で動かす — ✓ の HP は取り消しで戻す)
                 const playerName = a.players?.name || '不明';
                 return `
                     <div style="display:flex;align-items:center;gap:8px;padding:8px 6px;border-bottom:1px solid rgba(var(--ink-rgb), 0.08);">
@@ -18487,7 +18868,7 @@
                                 <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">B${a.boss_number} ${escapeHtml(bossName)}</span>
                             </div>
                         </div>
-                        <span style="flex:none;font-size:14px;font-weight:700;white-space:nowrap;">${tapOnly ? '<span style="font-size:11px;color:var(--ok-deep);">✓ 数字なし</span>' : `${dmgB} B`}</span>
+                        <span style="flex:none;font-size:14px;font-weight:700;white-space:nowrap;">${tapOnly ? (Number(a.damage_raw) > 0 ? `<span style="font-size:11px;color:var(--ok-deep);">✓</span> ${dmgB} B` : '<span style="font-size:11px;color:var(--ok-deep);">✓ 数字なし</span>') : `${dmgB} B`}</span>
                         ${tapOnly ? '' : `<button onclick="handleOpsAttackEditDmg(${a.id}, ${a.damage_raw})" style="flex:none;min-height:40px;padding:4px 10px;border-radius:8px;border:none;background:var(--s2);color:var(--t-ink);font-size:12px;font-weight:700;cursor:pointer;">編集</button>`}
                         <button onclick="handleOpsAttackDelete(${a.id}, ${a.attack_number}, ${jsonAttr(a.players?.name || '')})" style="flex:none;min-height:40px;padding:4px 10px;border-radius:8px;border:1.5px solid rgba(255,61,68,0.45);background:var(--card);color:var(--bad);font-size:12px;font-weight:700;cursor:pointer;">削除</button>
                     </div>`;
@@ -23373,7 +23754,8 @@
             if (!_opsMode) {
                 if (typeof _atkCheck !== 'undefined') _atkCheck.gen++;
                 if (typeof _mockIntake !== 'undefined') _mockIntake.gen++;
-                if (typeof _atkTap !== 'undefined') { _atkTap.gen++; _atkTap.view = null; }   // ✓ 凸の記録 (S5): 押している途中の ✓ を書かせない・描いた表の控えも捨てる
+                if (typeof _atkTap !== 'undefined') { _atkTap.gen++; _atkTap.view = null; _atkTap.lastSnap = null; }   // ✓ 凸の記録 (S5): 押している途中の ✓ を書かせない・描いた表の控えも捨てる
+                if (typeof _tps !== 'undefined') { _tps.gen++; document.getElementById('opsTapModal')?.classList.remove('open'); }   // ✓ の確かめのシート (12/7) も閉じる (運営でなくなった画面に残さない)
             } else if (document.getElementById('tab-ops')?.classList.contains('active') && typeof _opsReloadBoardCards === 'function') {
                 // 盤面の取り直しは**中央で 1 回だけ** → メンバー状況 → 配信の取り直し (最後に凸報告の確認) → 模擬の取り込み。
                 // 素早い OFF→ON→OFF… は中央の世代 (_opsBoardReloadSeq) と OFF の確認で古い取り直しが先へ進まない (Codex指摘 c0fa346・1857fd6・5186ffc)

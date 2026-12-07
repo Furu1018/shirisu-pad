@@ -23,6 +23,7 @@ import '../js/domain/raidBlocks.js';      // globalThis.raidBlocksDomain (🧱 �
 import '../js/domain/mockIntake.js';      // globalThis.mockIntakeDomain (📸 運営の模擬取り込み — ブロック制 ③-e 2026-10-18)
 import '../js/domain/charUsage.js';       // globalThis.charUsageDomain (📚 キャラを選ぶ画面の並び — 2026-12-05)
 import '../js/domain/selfMock.js';        // globalThis.selfMockDomain (📸 自分の模擬を登録する — メンバー自身・2026-12-06)
+import '../js/domain/attackTap.js';       // globalThis.attackTapDomain (⚔️ ✓ 凸の記録の確かめ — 予定どおり / 変更あり・2026-12-07)
 import '../js/domain/attackCheck.js';     // globalThis.attackCheckDomain (✅ 凸報告の確認 — ブロック制 ③-f 2026-10-18)
 import '../js/domain/resultIntake.js';    // globalThis.resultIntakeDomain (📥 結果の取り込み — ブロック制 段階 4 2026-10-23)
 import '../js/domain/clientGate.js';      // globalThis.clientGateDomain (互換ゲート — L2 ⑦)
@@ -2792,8 +2793,8 @@ test('★ 段階 2 の物差し (シート 1 回目 = メンバーも開くシ�
         ['.ps-close', 'min-height', '40px'], ['.ps-close', 'font-size', '14px']]) assert.equal(last(sel, prop), want, sel + ' の ' + prop + ' が物差しから外れた');
     assert.match(css, /border-radius: 22px 22px 0 0 !important;/, 'ホームのボトムシートの角丸が 22px でない');
     assert.ok(!/border-radius: 24px 24px 0 0/.test(css), 'ホームのボトムシートに 24px が残っている');
-    // ④ 「閉じる」は 17 枚とも class ps-close (高さ 40px・14px)。1 枚だけ元の小さい形 (31px) に戻すと落ちる (2 回目の見張りは下の test)。2026-12-06 に 📸 自分の模擬を登録する (#mySelfMockModal) で 17 枚
-    assert.equal((html.match(/<button class="ps-close" onclick="close[A-Za-z]*\((?:false)?\)">閉じる<\/button>/g) || []).length, 17, '「閉じる」の数が 17 でない (ps-close を外した・足した)');
+    // ④ 「閉じる」は 18 枚とも class ps-close (高さ 40px・14px)。1 枚だけ元の小さい形 (31px) に戻すと落ちる (2 回目の見張りは下の test)。2026-12-06 に 📸 自分の模擬を登録する (#mySelfMockModal) で 17 枚・2026-12-07 に ✓ 凸の記録の確かめ (#opsTapModal) で 18 枚
+    assert.equal((html.match(/<button class="ps-close" onclick="close[A-Za-z]*\((?:false)?\)">閉じる<\/button>/g) || []).length, 18, '「閉じる」の数が 18 でない (ps-close を外した・足した)');
     assert.equal((html.match(/<button onclick="close[A-Za-z]*\([^)]*\)" style="padding:6px 12px;[^"]*">閉じる<\/button>/g) || []).length, 0, '小さい「閉じる」(31px) が残っている');
 });
 
@@ -14269,7 +14270,7 @@ console.log('\n▶︎ 凸プランを組む 画面の配線 (シンプル化 S2)
         assert.ok(row56.length > 100 && !/\bOR\b|\bTRUE\b/i.test(row56.replace(/--[^\n]*/g, '')) && (row56.match(/\n {8}AND /g) || []).length === 5, '99: 56 の判定が AND だけで結ばれていない');
         assert.ok(/'reservations_at_risk', to_jsonb\(v_at_risk\)/.test(s56) && /v_over := GREATEST\(0, \(v_active \+ v_done \+ 1\) - 3\);/.test(s56), '56: ✓ で守れなくなる予約を返していない (report_attack と同じ)');
         assert.equal((s56.match(/AND \(p_reservation_id IS NULL OR id <> p_reservation_id\)/g) || []).length, 2, '56: ✓ の凸の予約まで「守れなくなる予約」に数えている');
-        assert.ok(/reservationsAtRisk: Array\.isArray\(data\?\.reservations_at_risk\) \? data\.reservations_at_risk : \[\] \};/.test(cl), 'クライアントが守れなくなる予約を返さない');
+        assert.ok(/reservationsAtRisk: Array\.isArray\(data\?\.reservations_at_risk\) \? data\.reservations_at_risk : \[\],[^\n]*\n\s*hp \};/.test(cl), 'クライアントが守れなくなる予約を返さない');
         const mk2 = fn('async function _opsTapMark(', 'async function _opsTapUndo(');
         assert.ok(/const risk = Array\.isArray\(r\.reservationsAtRisk\) \? r\.reservationsAtRisk\.length : 0;/.test(mk2) && /\$\{risk \? ` — ⚠ 凸の数を超えるので、この人の予約 \$\{risk\} 件が守れなくなりました/.test(mk2), '✓ で守れなくなった予約を知らせない');
         assert.ok(/to_regprocedure\('public\.publish_decided_plan\(bigint,jsonb,bigint,text,integer,bigint\)'\) IS NOT NULL/.test(_fsA.readFileSync('supabase/99_check_applied.sql', 'utf8').replace(/\r\n/g, '\n')), '99 の 56 の判定に決定の配信が無い');
@@ -14471,14 +14472,16 @@ console.log('\n▶︎ 凸プランを組む 画面の配線 (シンプル化 S2)
         assert.ok(/for \(const lk of dp\.looseKeysOf\(e\)\) if \(\(loose\.get\(lk\) \|\| 0\) > 0\)/.test(r), '数字で報告した凸の消し込みが Lv4 (DB は level 3) を拾わない');
         // 運営の ✓ 凸の記録 (戦況)
         const m = fn('async function _opsTapMark(', 'async function _opsTapUndo(');
-        assert.ok(/window\.supabaseMarkAttackDone\(\{ seasonId: season\.id, playerId: e\.memberId, attackDate: season\.hard_date, bossNumber: e\.bossNumber, bossCode: b\?\.boss_code \|\| null,\s*\n\s*level: e\.level, characters: e\.team \|\| \[\], plannedDamageRaw: e\.dmgB \* 1e9, planKey, reservationId: e\.reservationId \}, \{ byOps: true, actorName: me\?\.name \|\| null \}\)/.test(m), '✓ の中身が違う (運営の ✓ = ops_tap)');
+        // 2026-12-07 (✓ 凸の記録の確かめ・61): 記録するキャラはシートで選んだ 5 人 (予定どおりなら予定の 5 人)・実際のダメージと HP の動かし方もシートから
+        assert.ok(/window\.supabaseMarkAttackDone\(\{ seasonId: season\.id, playerId: e\.memberId, attackDate: season\.hard_date, bossNumber: e\.bossNumber, bossCode: b\?\.boss_code \|\| null,\s*\n\s*level: e\.level, characters: \(choice\.characters \|\| \[\]\)\.filter\(Boolean\), plannedDamageRaw: e\.dmgB \* 1e9, planKey, reservationId: e\.reservationId,\s*\n\s*damageRaw: choice\.damageRaw, hpMode: choice\.hpMode, hpRaw: choice\.hpRaw \}, \{ byOps: true, actorName: me\?\.name \|\| null, changeNote: choice\.note \|\| '' \}\)/.test(m), '✓ の中身が違う (運営の ✓ = ops_tap)');
         assert.ok(/err\?\.code === 'NO_RPC'/.test(m) && /String\(season\.id\) !== String\(seasonId\)/.test(m), '56 未適用の案内 / シーズンの照合 (取り直しの間は描いた表の控えのシーズンで: S5 レビュー TP-2)');
-        assert.ok(/if \(!_opsTapRoleOk\(\)\) return;/.test(m) && /showNotification\('✓ を付けるのは運営だけです'\);\s*\n\s*return false;/.test(html) && /if \(!_opsMode \|\| _atkTap\.busy\.has\(planKey\)\) return;/.test(m), '運営でない人 / 二重押し');
+        assert.ok(/if \(!_opsTapRoleOk\(\)\) return \{ ok: false, err: '' \};/.test(m) && /showNotification\('✓ を付けるのは運営だけです'\);\s*\n\s*return false;/.test(html) && /if \(!choice \|\| !_opsMode \|\| _atkTap\.busy\.has\(planKey\)\) return \{ ok: false, err: '' \};/.test(m), '運営でない人 / 二重押し');
         assert.ok(/finally \{\s*\n\s*_atkTap\.busy\.delete\(planKey\);\s*\n\s*if \(_opsMode\) await _opsReloadBoardCards\(\);/.test(m), '押したあとに中央で盤面を取り直していない (運営 OFF のあとは取り直さない)');
         const c = _fsA.readFileSync('js/supabase-client.js', 'utf8').replace(/\r\n/g, '\n');
-        assert.ok(/supabase\.rpc\('mark_attack_done', \{/.test(c) && /const source = opts\.byOps \? 'ops_tap' : 'tap';/.test(c) && /await _gateGuard\('attack'\);\s*\n\s*const source/.test(c), 'クライアントの ✓');
+        assert.ok(/supabase\.rpc\('mark_attack_done', extra \? \{ \.\.\.base, \.\.\.extra \} : base\)/.test(c) && /supabase\.rpc\('mark_attack_done', base\)\);/.test(c) && /const source = opts\.byOps \? 'ops_tap' : 'tap';/.test(c) && /await _gateGuard\('attack'\);\s*\n\s*const source/.test(c), 'クライアントの ✓');
         assert.ok(/window\.supabaseLogActivity\?\.\(opts\.byOps \? 'attack_tap' : 'attack',/.test(c) && /attack_tap:   \{ label: '✓ 凸 \(運営\)'/.test(html), '運営の ✓ を代理凸 (proxy_attack) に数えている (👥 の「代理 登録」がほぼ全員になる)');
-        assert.ok(/atks = \(atks \|\| \[\]\)\.filter\(a => !\(a\.source && !\(Number\(a\.damage_raw\) > 0\)\)\);/.test(c), '過去シーズンの分析から数字の無い ✓ を外していない');
+        // 2026-12-07 (61): ✓ の行はダメージを持てるようになった (運営が「変更あり」で入れた数字 = 見込みの直し) → 数字があっても分析に入れない
+        assert.ok(/atks = \(atks \|\| \[\]\)\.filter\(a => !a\.source\);/.test(c), '過去シーズンの分析から ✓ の行を外していない');
         const sql = _fsA.readFileSync('supabase/56_attack_done_tap.sql', 'utf8').replace(/\r\n/g, '\n');
         assert.ok(/ADD COLUMN IF NOT EXISTS source TEXT/.test(sql) && /ADD COLUMN IF NOT EXISTS plan_key TEXT/.test(sql) && /CREATE UNIQUE INDEX IF NOT EXISTS uq_attacks_plan_key/.test(sql), '56 の列・索引');
         assert.ok(/pg_advisory_xact_lock\(hashtextextended\('attack:' \|\| p_season_id \|\| ':' \|\| p_player_id, 0\)\)/.test(sql) && !/UPDATE bosses/.test(sql) && /NOTIFY pgrst, 'reload schema';/.test(sql), '56: report_attack と同じ鍵で直列化 / HP を動かさない');
@@ -14644,11 +14647,12 @@ console.log('\n📅 シンプル化 S5 (レイド予定表 / ✓ は運営 / 予
         const card = html.slice(html.indexOf('id="opsSecAttackTap"'), html.indexOf('id="opsSecAttackCheck"'));
         for (const w of ['結果の取り込み', '凸の予約', 'ボス状況']) assert.ok(!card.includes(w), `カードの文に「${w}」(ほかのカードの見出しと取り違える)`);
         assert.ok(/if \(typeof renderOpsAttackCheck === 'function'\) renderOpsAttackCheck\(\);[^\n]*\n\s*if \(typeof renderOpsAttackTap === 'function'\) renderOpsAttackTap\(\);/.test(html), '配信の取り直しのあとに描いていない');
-        assert.ok(/if \(typeof _mockIntake !== 'undefined'\) _mockIntake\.gen\+\+;\s*\n\s*if \(typeof _atkTap !== 'undefined'\) \{ _atkTap\.gen\+\+; _atkTap\.view = null; \}/.test(html), '運営 OFF で押している途中の ✓ を止めていない / 描いた表の控えを捨てていない (typeof の守りも要る: member-board.mjs が実行する)');
+        assert.ok(/if \(typeof _mockIntake !== 'undefined'\) _mockIntake\.gen\+\+;\s*\n\s*if \(typeof _atkTap !== 'undefined'\) \{ _atkTap\.gen\+\+; _atkTap\.view = null; _atkTap\.lastSnap = null; \}[^\n]*\n\s*if \(typeof _tps !== 'undefined'\) \{ _tps\.gen\+\+; document\.getElementById\('opsTapModal'\)\?\.classList\.remove\('open'\); \}/.test(html), '運営 OFF で押している途中の ✓ を止めていない / 描いた表の控えを捨てていない (typeof の守りも要る: member-board.mjs が実行する)');
         const v = fnS5('function _opsTapView(snap)', 'function renderOpsAttackTap(');
         assert.ok(/const pub = _opsDecidedPub\(snap\.season\.id\);/.test(v) && !/_opsPublishedPlan/.test(v), '決定の選び方 (ブロックの選択に関係なく最新の決定: S5 レビュー TP-1)');
-        assert.ok(/if \(a\.plan_key && a\.source && !\(Number\(a\.damage_raw\) > 0\)\) tapRow\.set/.test(v), '取り消しを数字のある凸にも出す');
-        const r = fnS5('function renderOpsAttackTap(', 'async function _opsTapMark(');
+        // 2026-12-07 (61): ✓ の行は実際のダメージを持てる → source で見分ける (数字のある ✓ も取り消せる・数字で報告した凸 = source 無しには出さない)
+        assert.ok(/if \(a\.plan_key && a\.source\) tapRow\.set/.test(v), '取り消しを数字で報告した凸にも出す / ダメージのある ✓ を取り消せない');
+        const r = fnS5('function renderOpsAttackTap(', '        // ⚔️ ✓ 凸の記録の確かめ (2026-12-07');
         const brd2 = fnS5('function _decidedBoardHtml(', 'function _decidedBoardSel(');
         assert.ok(/_decidedBoardHtml\(v\.board, \{ sel, blocks: v\.blocks, blkAttr: 'data-tap-blk', ops: true, tapRow: v\.tapRow, busy: _atkTap\.busy, foldPast: true, showPast: _atkTap\.showPast \}\)/.test(r)
             && /data-tap-done="\$\{esc\(e\.planKey\)\}"/.test(brd2) && /data-tap-undo="\$\{Number\(t\.id\)\}"/.test(brd2) && !/onclick=/.test(r) && !/onclick=/.test(brd2), '名前の escape / 委譲の鍵 (盤の駒)');
@@ -14734,7 +14738,7 @@ console.log('\n📅 シンプル化 S5 (レイド予定表 / ✓ は運営 / 予
         assert.ok(/planKey: dp\.planKey\(\{ \.\.\.a, level: lv\.infinite \? 4 : Number\(lv\.level\), bossNumber: Number\(b\.bossNumber\), block: String\(a\.block\) \}\)/.test(dec), '決定の割当に鍵を持たせていない');
         assert.ok(/_opsDecidedPub\(snap\.season\.id\) \|\| \(\(_opsPublishedPlan/.test(html), '結果の取り込みが最新の決定を見ていない (TP-1)');
         // 運営の ✓ の行: 外せない確認のトグルを出さない (TP-11)。代わりに ✓ 凸の記録へのリンク (丸い札だとボタンに見えて押しても何も起きなかった: 2026-10-28 ふるり)
-        assert.ok(/\$\{r\.tapOnly \? '—' : /.test(html) && /r\.source === 'ops_tap' && r\.tapOnly\s*\n(?:[^\n]*\n){1,3}?\s*\? '<button type="button" class="src hit40" onclick="_opsJump\(\\'opsSecAttackTap\\'\)"[^']*>✓ 凸の記録で付けた ›<\/button>'/.test(html), '運営の ✓ の行に外せない確認のトグルを出している / ✓ 凸の記録へ飛べない (TP-11)');
+        assert.ok(/\$\{r\.tapOnly && !\(r\.damageB > 0\) \? '—' : /.test(html) && /r\.source === 'ops_tap' && r\.tapOnly\s*\n(?:[^\n]*\n){1,3}?\s*\? '<button type="button" class="src hit40" onclick="_opsJump\(\\'opsSecAttackTap\\'\)"[^']*>✓ 凸の記録で付けた ›<\/button>'/.test(html), '運営の ✓ の行に外せない確認のトグルを出している / ✓ 凸の記録へ飛べない (TP-11)');
         assert.ok(/\.ops-atk-row \.src \{[^}]*border: none; background: none;[^}]*text-decoration: underline;/.test(html), '✓ 凸の記録へのリンクがボタンの見た目のまま');
         // 確認のボタン: 押す前は「確認する」、押したあとは「✓ 確認済み (確かめた人)」— 名前だけだと凸した人と取り違えた (2026-10-28 ふるり)
         assert.ok(html.includes("${r.confirmedAt != null ? `✓ 確認済み${r.confirmedBy && r.confirmedBy !== '✓ 凸の記録' ? ` (${escapeHtml(r.confirmedBy)})` : ''}` : '確認する'}</button>"), '確認のボタンの言い方 (確認する / ✓ 確認済み (名前))');
@@ -14742,19 +14746,19 @@ console.log('\n📅 シンプル化 S5 (レイド予定表 / ✓ は運営 / 予
         assert.ok(html.includes("${r.source === 'tap' && r.tapOnly ? '<span class=\"fl\"") && html.includes('>本人の ✓</span>'), '本人が付けた ✓ の行に印が無い (なぜ確認が要るのか分からない)');
     });
     test('★ ✓ 凸の記録 の直し (S5 レビュー TP-2 / TP-3 / TP-8 / TP-9 / TP-10 / TP-12 / TP-13 / TP-14 / GP-2 / GP-3)', () => {
-        const r = fnS5('function renderOpsAttackTap(', 'async function _opsTapMark(');
+        const r = fnS5('function renderOpsAttackTap(', '        // ⚔️ ✓ 凸の記録の確かめ (2026-12-07');
         const m = fnS5('async function _opsTapMark(', 'async function _opsTapUndo(');
         const u = fnS5('async function _opsTapUndo(', 'function renderOpsAttacksList()');
         // TP-2: 描いた表の控え (取り直しの間も続けて押せる)・取り直しの最中は重ねて呼ばない
         assert.ok(/_atkTap\.view = \{ seasonId: v\.seasonId, pubId: v\.pub\.id, byKey \};/.test(r), '描いた表を控えていない');
         assert.ok(/if \(!e && !snap && _atkTap\.view\?\.byKey\.has\(planKey\)\) \{ e = _atkTap\.view\.byKey\.get\(planKey\);/.test(m) && /if \(snap\) _opsReloadBoardCards\(\);/.test(m), '取り直しの間に ✓ を断る / 取り直しを重ねる');
         // TP-3: 押した時点の決定で確かめる
-        assert.ok(/rowsNow = await window\.supabaseGetPublishedPlans\(\)/.test(m) && /if \(Number\(decNow\.id\) !== Number\(pubId\)\) \{[\s\S]*?if \(!eNow\) \{ showNotification\('別の運営が決定し直し/.test(m), '押した時点の決定を確かめていない');
+        assert.ok(/rowsNow = await window\.supabaseGetPublishedPlans\(\)/.test(m) && /if \(Number\(decNow\.id\) !== Number\(pubId\)\) \{[\s\S]*?if \(!eNow\) return \{ ok: false, err: '別の運営が決定し直し/.test(m), '押した時点の決定を確かめていない');
         // TP-8: await のあとに世代を照合する (OFF にしたら書かない)
-        assert.equal((m.match(/if \(gen !== _atkTap\.gen \|\| !_opsMode\) return;/g) || []).length, 4, 'await のあとに世代を照合していない (アプリの確認の答えのあとも)');
+        assert.equal((m.match(/if \(gen !== _atkTap\.gen \|\| !_opsMode\) return out;/g) || []).length, 4, 'await のあとに世代を照合していない (アプリの確認の答えのあとも)');
         assert.ok(!/\+\+_atkTap\.gen/.test(r), '描くたびに世代を進めている (押している途中の ✓ が毎回止まる)');
         // TP-9: ✓ と取り消しで同じ役割の判定・読み込み前は待ってもらう
-        assert.ok(/if \(!_opsTapRoleOk\(\)\) return;/.test(m) && /if \(!_opsTapRoleOk\(\)\) return;/.test(u), '✓ と取り消しで役割の判定が違う');
+        assert.ok(/if \(!_opsTapRoleOk\(\)\) return \{ ok: false, err: '' \};/.test(m) && /if \(!_opsTapRoleOk\(\)\) return;/.test(u), '✓ と取り消しで役割の判定が違う');
         assert.ok(/if \(role === undefined\) \{\s*\n\s*showNotification\('運営の役割を読み込んでいます/.test(html), '役割を読む前に「運営だけです」で断る');
         // TP-10: 取り消しを活動ログに / 56 未適用の文は運営向け
         assert.ok(/window\.supabaseLogActivity\?\.\('attack_tap', `✓ を取り消し/.test(u), '取り消しが活動ログに残らない');
@@ -14826,52 +14830,72 @@ console.log('\n📅 シンプル化 S5 (レイド予定表 / ✓ は運営 / 予
                 supabaseMarkAttackDone: async (a, o) => { calls.mark.push({ a, o }); return { already: false, reservationsAtRisk: [] }; },
                 supabaseLogActivity: () => { } };
             const names = ['window', 'getCurrentSlotJST', '_gateAllows', 'PLAN_SCHEMA', '_gateRaw', '_opsPublishedRows', '_opsPublishedPlan', 'opsStore', 'ensureActiveSeasonLoaded', 'showNotification', 'confirm',
-                'getCurrentIdentity', '_opsRoleForCurrent', '_syncOpsRole', '_opsReloadBoardCards', '_checkRaidEvents', 'seasonStore', '_opsMode', '_myTodayAttacksCache'];
+                'getCurrentIdentity', '_opsRoleForCurrent', '_syncOpsRole', '_opsReloadBoardCards', '_checkRaidEvents', 'seasonStore', '_opsMode', '_myTodayAttacksCache', 'resolveNikkeChar'];
             const vals = [win, () => 'h13', () => true, 4, null, [{ id: 11, season_id: 7, plan, plan_schema: 4 }], null,
                 { get: () => (snapNull ? null : snap), invalidate: () => { } }, async () => ({ season, bosses: [] }), (m) => calls.notice.push(m), () => true,
-                () => ({ id: 99, name: 'ふるり' }), () => (role === 'unset' ? undefined : role), () => { }, async () => { calls.reload++; }, () => Promise.resolve(), { invalidate: () => { } }, true, null];
+                () => ({ id: 99, name: 'ふるり' }), () => (role === 'unset' ? undefined : role), () => { }, async () => { calls.reload++; }, () => Promise.resolve(), { invalidate: () => { } }, true, null, (x) => ({ canonical: x })];
             const out = new Function(...names, deps + '\n' + block + '\nreturn { _opsTapMark, _opsTapView, atk: _atkTap };')(...vals);
             Object.assign(env, out, { calls, snap });
             return env;
         };
+        // 2026-12-07 から札はシートを開き、シートが選んだ中身 (choice) で記録する。choice はシートで見せた予定 (planTeam・Lv・ボス・編成枠) を持つ
+        const ch = (o = {}) => ({ kind: 'plan', characters: ['a1'], damageRaw: null, hpMode: null, hpRaw: null, note: '', planTeam: ['a1'], level: 1, bossNumber: 1, slot: 1, ...o });
         // ふつう: いまの決定 (11) のまま → ops_tap で付ける
         let t = mk();
-        await t._opsTapMark(k1, null);
+        let res = await t._opsTapMark(k1, null, ch());
         assert.equal(t.calls.mark.length, 1, '付けていない');
+        assert.ok(res && res.ok === true, '付けたのに ok を返さない');
         assert.equal(t.calls.mark[0].o.byOps, true);
         assert.equal(t.calls.mark[0].a.planKey, k1);
-        // 別の運営が決定し直し、その凸がいまの決定に無い → 付けない (TP-3)
+        // choice が無い (古い呼び方) → 何もしない (シートを通さずに記録しない)
+        t = mk();
+        res = await t._opsTapMark(k1, null);
+        assert.equal(t.calls.mark.length, 0, 'シートを通さずに記録した');
+        // 変更あり: 選んだ 5 人・実際のダメージ・HP の動かし方・違うところの一言をそのまま送る
+        t = mk();
+        await t._opsTapMark(k1, null, ch({ kind: 'edit', characters: ['z1'], damageRaw: 12e9, hpMode: 'sub', hpRaw: 12e9, note: '編成 a1 → z1' }));
+        assert.deepEqual(Array.from(t.calls.mark[0].a.characters), ['z1'], '実際に使ったキャラを送っていない');
+        assert.equal(t.calls.mark[0].a.damageRaw, 12e9);
+        assert.equal(t.calls.mark[0].a.hpMode, 'sub');
+        assert.equal(t.calls.mark[0].a.hpRaw, 12e9);
+        assert.equal(t.calls.mark[0].o.changeNote, '編成 a1 → z1', '活動ログに違うところを残さない');
+        // 別の運営が決定し直し、その凸がいまの決定に無い → 付けない (TP-3)。理由はシートに返す
         t = mk({ rowsNow: [{ id: 12, season_id: 7, plan: otherPlan, plan_schema: 4 }] });
-        await t._opsTapMark(k1, null);
+        res = await t._opsTapMark(k1, null, ch());
         assert.equal(t.calls.mark.length, 0, 'いまの決定に無い凸に ✓ を付けた (TP-3)');
-        assert.ok(t.calls.notice.some(m => /別の運営が決定し直し/.test(m)));
-        // 決定し直したが、その凸 (同じ鍵) はいまの決定にもある → 付ける。送る編成・予定のダメージは いまの決定のもの (描いた古い表のものではない)
-        const samePlan = dp.build({ blocks, ov: [{ idx: 0, past: false, level: 1, rows: [{ bossNumber: 1, pieces: [{ ...pc(1, 0), dmgB: 25, team: ['新しい編成'] }] }] }], newIdxs: [0], bosses: [] });
-        t = mk({ rowsNow: [{ id: 12, season_id: 7, plan: samePlan, plan_schema: 4 }] });
-        await t._opsTapMark(k1, null);
+        assert.ok(res && res.ok === false && /別の運営が決定し直し/.test(res.err), '理由をシートに返さない');
+        // 決定し直したが、その凸 (同じ鍵・同じ 5 人) はいまの決定にもある → 付ける。予定のダメージは いまの決定のもの (描いた古い表のものではない)
+        const sameTeam = dp.build({ blocks, ov: [{ idx: 0, past: false, level: 1, rows: [{ bossNumber: 1, pieces: [{ ...pc(1, 0), dmgB: 25 }] }] }], newIdxs: [0], bosses: [] });
+        t = mk({ rowsNow: [{ id: 12, season_id: 7, plan: sameTeam, plan_schema: 4 }] });
+        await t._opsTapMark(k1, null, ch());
         assert.equal(t.calls.mark.length, 1, 'いまの決定にもある凸を断った');
         assert.equal(t.calls.mark[0].a.plannedDamageRaw, 25e9, '予定のダメージが描いた古い表のまま (いまの決定のものを送っていない)');
-        assert.deepEqual(Array.from(t.calls.mark[0].a.characters), ['新しい編成'], '編成が描いた古い表のまま');
+        // 決定し直しで同じ鍵の凸の 5 人が変わった → シートで見せていない予定に記録しない
+        const samePlan = dp.build({ blocks, ov: [{ idx: 0, past: false, level: 1, rows: [{ bossNumber: 1, pieces: [{ ...pc(1, 0), dmgB: 25, team: ['新しい編成'] }] }] }], newIdxs: [0], bosses: [] });
+        t = mk({ rowsNow: [{ id: 12, season_id: 7, plan: samePlan, plan_schema: 4 }] });
+        res = await t._opsTapMark(k1, null, ch());
+        assert.equal(t.calls.mark.length, 0, 'シートで見せていない予定 (5 人が変わった) に記録した');
+        assert.ok(/予定 \(編成・レベル\) が変わりました/.test(res.err));
         // 押している間に運営 OFF (世代が進む) → 書かない (TP-8)
         t = mk({ onPlans: (env) => { env.atk.gen++; } });
-        await t._opsTapMark(k1, null);
+        await t._opsTapMark(k1, null, ch());
         assert.equal(t.calls.mark.length, 0, '運営 OFF のあとに書いた (TP-8)');
         // 取り直しの最中 (盤面が null) でも、描いた表の控えから押せる。控えが無ければ断るが、取り直しを重ねない (TP-2)
         t = mk({ snapNull: true });
-        await t._opsTapMark(k1, null);
+        await t._opsTapMark(k1, null, ch());
         assert.equal(t.calls.mark.length, 0, '控えが無いのに付けた');
         assert.equal(t.calls.reload, 0, '取り直しの最中に取り直しを重ねた (読み込みが最初からになる)');
         const entry = dp.timetable({ blocks, plan, viewerId: null, nowIdx: -1 }).flatMap(r => r.entries).find(e => e.planKey === k1);
         t.atk.view = { seasonId: 7, pubId: 11, byKey: new Map([[k1, entry]]) };
-        await t._opsTapMark(k1, null);
+        await t._opsTapMark(k1, null, ch());
         assert.equal(t.calls.mark.length, 1, '取り直しの間に ✓ を断った (TP-2)');
         // 役割をまだ読めていない → 待ってもらう (「運営だけです」と言わない・TP-9)
         t = mk({ role: 'unset' });   // 既定の引数に落ちないよう印で渡す
-        await t._opsTapMark(k1, null);
+        await t._opsTapMark(k1, null, ch());
         assert.equal(t.calls.mark.length, 0, '役割を読む前に付けた');
         assert.ok(t.calls.notice.some(m => /役割を読み込んでいます/.test(m)) && !t.calls.notice.some(m => /運営だけです/.test(m)), '役割の読み込み前に「運営だけです」で断った');
         t = mk({ role: null });
-        await t._opsTapMark(k1, null);
+        await t._opsTapMark(k1, null, ch());
         assert.ok(t.calls.notice.some(m => /運営だけです/.test(m)) && t.calls.mark.length === 0, 'メンバーが ✓ を付けられる');
     });
     // ===== 盤の見え方 (2026-10-28 ふるり「組むの見え方の方が分かりやすい」): ⚔️ ✓ 凸の記録 と 📅 レイド予定表 =====
@@ -14934,7 +14958,7 @@ console.log('\n📅 シンプル化 S5 (レイド予定表 / ✓ は運営 / 予
         assert.ok(/const stateNote = o\.level >= 4 \?/.test(ob) && /\(stateNote \? `<p class="ob-note">\$\{stateNote\}<\/p>` : ''\)/.test(ob), 'Lv4 / 撃破済み の状態の文まで「？」に隠している (状態は出したまま)');
         assert.ok(/<b class="ob-stale">前のブロックが変わりました/.test(ob), '要組み直しの知らせが消えた');
         // ✓ 凸の記録: 運営の ✓ のときだけ畳む (📅 レイド予定表 = メンバーの盤は畳まない)
-        const tap = fnS5('function renderOpsAttackTap(', 'async function _opsTapMark(');
+        const tap = fnS5('function renderOpsAttackTap(', '        // ⚔️ ✓ 凸の記録の確かめ (2026-12-07');
         assert.equal((tap.match(/foldPast: true, showPast: _atkTap\.showPast/g) || []).length, 2, '✓ 凸の記録の 2 つの描き方 (いつも / 取り直しの最中) で畳む指定をしていない');
         assert.ok(/if \(ev\.target\.closest\('\[data-tap-past\]'\)\) \{ _atkTap\.showPast = !_atkTap\.showPast; renderOpsAttackTap\(\); return; \}/.test(tap), '済んだブロックの 1 行を押しても開かない');
         const raidR = fnS5('async function renderRaidTab(identity)', '        // ========== Player Identity');
@@ -14995,7 +15019,8 @@ console.log('\n📅 シンプル化 S5 (レイド予定表 / ✓ は運営 / 予
         const src = fnS5('function _decidedBoardHtml(', 'function _decidedBoardSel(');
         const esc = (x) => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         const qhSrc = fnS5('        function _qh(key, sum, body) {', '        // toggle は泡立たないので');   // 説明の「？」(段階 3 続き) は本物
-        const draw = new Function('escapeHtml', 'PT_ATTRS', '_bbFill', '_obHours', 'SLOT_JP', qhSrc + '\n' + src + '\nreturn _decidedBoardHtml;')(esc, [{ key: 'fire', name: '灼熱' }], () => ['#111', '#fff'], () => '5〜8時', { 1: '①' });
+        const draw = new Function('escapeHtml', 'PT_ATTRS', '_bbFill', '_obHours', 'SLOT_JP', 'window', '_tpsCanon', qhSrc + '\n' + src + '\nreturn _decidedBoardHtml;')(esc, [{ key: 'fire', name: '灼熱' }], () => ['#111', '#fff'], () => '5〜8時', { 1: '①' },
+            { attackTapDomain: globalThis.attackTapDomain }, (x) => x);
         const ops = draw(view, { sel: 0, blocks, blkAttr: 'data-tap-blk', ops: true, tapRow: new Map([[key(2), { id: 77 }]]), busy: new Set() });
         assert.ok(!ops.includes('<img') && ops.includes('&lt;img') && !ops.includes('<b>x</b>'), '名前・ボス名を escape していない');
         assert.ok(ops.includes(`data-tap-done="${esc(key(1))}"`), 'まだの駒を押して ✓ にできない');
@@ -15023,6 +15048,15 @@ console.log('\n📅 シンプル化 S5 (レイド予定表 / ✓ は運営 / 予
         const frozen = draw(view, { sel: 0, blocks, blkAttr: 'data-tap-blk', ops: true, tapRow: new Map([[key(2), { id: 77 }]]), frozen: true });
         assert.ok(/data-tap-done="[^"]*" disabled/.test(frozen) && /data-tap-undo="77" data-plan-key="[^"]*" disabled/.test(frozen) && /取り直し中…/.test(frozen), '取り直しの最中に札が押せる (盤のレビュー GP-1)');
         assert.ok(/撃破の予定 ✓/.test(ops) === false && /予定 あと 10\.0B \/ 40\.0B/.test(mem), '「あと ◯B」が決定の hp から出ていない');
+        // ✓ の行が予定と違う (確かめのシートの「変更あり」・2026-12-07) → 「✓ 完了 · 変更」+ 実際のダメージ + 違うところを title に。予定どおりの ✓ は今までどおり
+        const chgRow = { id: 77, characters: ['z'], damage_raw: 12.3e9, planned_damage_raw: 10e9 };
+        const chg = draw(view, { sel: 0, blocks, blkAttr: 'data-tap-blk', ops: true, tapRow: new Map([[key(2), chgRow]]), busy: new Set() });
+        const chgTag = chg.match(/<button type="button" class="db-tag ok chg"[^>]*data-tap-undo="77"[^>]*>[\s\S]*?<\/button>/);
+        assert.ok(chgTag && /<b class="db-st">✓ 完了 · 変更<\/b>/.test(chgTag[0]) && /b 12\.3<\/span>/.test(chgTag[0]) && /title="予定と違う: 編成 a → z \/ 10\.0B → 12\.3B/.test(chgTag[0]), '予定と違う ✓ が「✓ 完了 · 変更」にならない');
+        const same = draw(view, { sel: 0, blocks, blkAttr: 'data-tap-blk', ops: true, tapRow: new Map([[key(2), { id: 77, characters: ['a'], damage_raw: 0 }]]), busy: new Set() });
+        assert.ok(!/ chg"|✓ 完了 · 変更/.test(same), '予定どおりの ✓ を「変更」にした');
+        const oldTap = draw(view, { sel: 0, blocks, blkAttr: 'data-tap-blk', ops: true, tapRow: new Map([[key(2), { id: 77 }]]), busy: new Set() });
+        assert.ok(!/✓ 完了 · 変更/.test(oldTap), 'キャラの無い古い ✓ を「変更」にした');
     });
     test('★ 実行 (盤の見え方): _decidedBoardSel — 選んだブロックを覚える (なくなったら忘れる)・無ければ prefer の順・それも無ければ最後の決定のブロック', () => {
         const sel = new Function(fnS5('function _decidedBoardSel(', '// ========== 📅 レイド予定表') + '\nreturn _decidedBoardSel;')();
@@ -15108,7 +15142,7 @@ console.log('\n📅 シンプル化 S5 (レイド予定表 / ✓ は運営 / 予
         const u = fnS5('async function _opsTapUndo(', 'function renderOpsAttacksList()');
         assert.ok(/const ent = planKey && _atkTap\.view \? _atkTap\.view\.byKey\.get\(planKey\) : null;/.test(u) && /if \(!\(await padConfirm\(`\$\{what\}✓ を取り消しますか？/.test(u), '取り消しの確認に名前・ボスを出していない (OP-3)');
         assert.ok(/if \(u\) _opsTapUndo\(Number\(u\.dataset\.tapUndo\), u, u\.dataset\.planKey \|\| null\);/.test(html), '押した札の凸の鍵を取り消しに渡していない');
-        const r = fnS5('function renderOpsAttackTap(', 'async function _opsTapMark(');
+        const r = fnS5('function renderOpsAttackTap(', '        // ⚔️ ✓ 凸の記録の確かめ (2026-12-07');
         assert.ok(/if \(!snap\) \{[\s\S]{0,400}const L = _atkTap\.last;[\s\S]{0,300}body\.innerHTML = _decidedBoardHtml\(L\.board, \{ sel: _atkTap\.blk\.idx, blocks: L\.blocks, blkAttr: 'data-tap-blk', ops: true, tapRow: L\.tapRow, busy: _atkTap\.busy, frozen: true, foldPast: true, showPast: _atkTap\.showPast \}\);/.test(r), '取り直しの最中にブロックが切り替わらない (GP-1)');
         assert.ok(/_atkTap\.last = \{ seasonId: v\.seasonId, board: v\.board, blocks: v\.blocks, tapRow: v\.tapRow, sel, showPast: _atkTap\.showPast \};/.test(r), '最後に描いた盤を控えていない (畳み方も)');
     });
@@ -16462,6 +16496,126 @@ console.log('\n📸 自分の模擬を登録する (2026-12-06):');
         // 更新履歴 (メンバーの言葉で)
         const n = JSON.parse(_fs2b.readFileSync(new URL('../data/release-notes.json', import.meta.url), 'utf8').replace(/\r\n/g, '\n')).notes.find(x => x.id === 2026120601);
         assert.ok(n && /自分でスクショから登録/.test(n.title) && n.lines.some(l => l.includes('Discord')), '更新履歴の項目が無い / Discord の逃げ道を言っていない');
+    });
+}
+
+// ---- ⚔️ ✓ 凸の記録の確かめ (2026-12-07 ふるり「凸報告するブロックを押した時に凸予定の編成とダメージをだして、それに対して変更があるかどうかを確認するワンクッションが欲しい」・Q1〜Q3 は全部おすすめ) ----
+console.log('\n⚔️ ✓ 凸の記録の確かめ (2026-12-07):');
+{
+    const at = globalThis.attackTapDomain;
+    const RE2 = globalThis.raidEventsDomain;
+    const html = _fs2b.readFileSync(new URL('../index.html', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+    const client = _fs2b.readFileSync(new URL('../js/supabase-client.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+    const s61 = _fs2b.readFileSync(new URL('../supabase/61_attack_done_hp.sql', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+    const fnT = (a, b) => { const i = html.indexOf(a); assert.ok(i >= 0, a + ' が無い'); const j = html.indexOf(b, i + a.length); assert.ok(j > i, b + ' が無い'); return html.slice(i, j); };
+    const boss = (rem, total = 100) => ({ remaining_hp_raw: rem * 1e9, total_hp_raw: total * 1e9 });
+    test('attackTapDomain.hpPlan: 減らす / 0 になるなら聞く (撃破した → 0・していない → 動かさない) / Lv4・レベル違い・撃破済み・HP 不明は動かさない / 減らさないを選べる', () => {
+        let h = at.hpPlan({ boss: boss(50), seasonLevel: 1, level: 1, dmgRaw: 20e9 });
+        assert.deepEqual([h.can, h.mode, h.afterRaw, h.amountRaw, h.ask], [true, 'sub', 30e9, 20e9, false]);
+        h = at.hpPlan({ boss: boss(50), seasonLevel: 1, level: 1, dmgRaw: 50e9 });
+        assert.deepEqual([h.mode, h.ask, h.afterRaw], [null, true, 0], 'ちょうど 0 になる見込みで聞かない (見込みのダメージで 0 にすると撃破の通知が全員に飛ぶ)');
+        h = at.hpPlan({ boss: boss(50), seasonLevel: 1, level: 1, dmgRaw: 80e9, kill: true });
+        assert.deepEqual([h.mode, h.afterRaw, h.amountRaw, h.ask], ['kill', 0, 50e9, false], '「撃破した」で 0 にしない');
+        h = at.hpPlan({ boss: boss(50), seasonLevel: 1, level: 1, dmgRaw: 80e9, kill: false });
+        assert.deepEqual([h.mode, h.afterRaw, h.declined, h.ask], [null, 50e9, true, false], '「撃破していない」で減らした');
+        h = at.hpPlan({ boss: boss(50), seasonLevel: 1, level: 1, dmgRaw: 20e9, kill: true });
+        assert.equal(h.mode, 'kill', '撃破したと答えたのに減らすだけ');
+        h = at.hpPlan({ boss: boss(50), seasonLevel: 1, level: 1, dmgRaw: 20e9, hpOn: false });
+        assert.deepEqual([h.can, h.mode, h.afterRaw, h.ask], [true, null, 50e9, false], '「減らさない」を選んだのに減らす / 聞く');
+        assert.equal(at.hpPlan({ boss: boss(50), seasonLevel: 4, level: 4, dmgRaw: 20e9 }).why, 'lv4');
+        assert.equal(at.hpPlan({ boss: boss(50), seasonLevel: 2, level: 1, dmgRaw: 20e9 }).why, 'level', '別のレベルの凸でいまのボスの HP を減らした');
+        assert.equal(at.hpPlan({ boss: boss(0), seasonLevel: 1, level: 1, dmgRaw: 20e9 }).why, 'dead');
+        assert.equal(at.hpPlan({ boss: null, seasonLevel: 1, level: 1, dmgRaw: 20e9 }).why, 'noboss');
+        assert.equal(at.hpPlan({ boss: boss(50), seasonLevel: 1, level: 1, dmgRaw: 0 }).why, 'nodmg');
+        for (const w of ['lv4', 'level', 'dead', 'noboss']) assert.ok(!at.hpPlan({ boss: w === 'noboss' ? null : boss(w === 'dead' ? 0 : 50), seasonLevel: w === 'level' ? 2 : (w === 'lv4' ? 4 : 1), level: w === 'lv4' ? 4 : 1, dmgRaw: 20e9 }).can);
+    });
+    test('attackTapDomain.diffOf / changeOf / teamOk: 予定とどこが違うか (編成・ダメージは 0.01B)・数字の無い ✓ はダメージを比べない・キャラの無い古い ✓ は編成を比べない', () => {
+        let d = at.diffOf({ planTeam: ['A', 'B', 'C', 'D', 'E'], team: ['A', 'B', 'C', 'D', 'X'], plannedRaw: 30e9, damageRaw: 0 });
+        assert.deepEqual([d.changed, d.teamChanged, d.dmgChanged, d.gone, d.came, d.text], [true, true, false, ['E'], ['X'], '編成 E → X']);
+        d = at.diffOf({ planTeam: ['A'], team: ['A'], plannedRaw: 30e9, damageRaw: 30.004e9 });
+        assert.equal(d.changed, false, '丸めの違いを変更にした');
+        d = at.diffOf({ planTeam: ['A'], team: ['A'], plannedRaw: 30e9, damageRaw: 33.5e9 });
+        assert.deepEqual([d.dmgChanged, d.text], [true, '30.0B → 33.5B']);
+        assert.equal(at.diffOf({ planTeam: ['A', 'B'], team: ['B', 'A'], plannedRaw: 1e9 }).changed, false, '並びの違いを変更にした');
+        assert.equal(at.changeOf({ characters: [], damage_raw: 0 }, { team: ['A'], dmgB: 10 }).changed, false, 'キャラの無い古い ✓ を変更にした');
+        assert.equal(at.changeOf({ characters: ['A'], damage_raw: 12e9, planned_damage_raw: 10e9 }, { team: ['A'], dmgB: 99 }).dmgChanged, true, '予定のダメージは行の planned_damage_raw で比べる');
+        assert.deepEqual(at.teamOk(['A', 'B', 'C', 'D', 'E']), { ok: true, why: null });
+        assert.equal(at.teamOk(['A', 'B', 'C', 'D', '']).why, 'count');
+        assert.equal(at.teamOk(['A', 'B', 'C', 'D']).why, 'count');
+        assert.equal(at.teamOk(['A', 'B', 'C', 'D', 'A']).why, 'dup');
+    });
+    test('attackTapDomain.laterConflicts / usedToday: 新しく入ったキャラで、その人の後の凸 (まだ済んでいない) が組めなくなるか / きょうのほかの凸でもう使ったキャラ', () => {
+        const rows = [{ idx: 0, short: 'A 朝', entries: [{ planKey: 'k1', memberId: 1, team: ['A', 'B'], bossNumber: 1, level: 1 }] },
+            { idx: 1, short: 'B 午前', entries: [{ planKey: 'k2', memberId: 1, team: ['X', 'Y'], bossNumber: 2, weakness: 'fire', level: 1 }, { planKey: 'k3', memberId: 1, team: ['X'], bossNumber: 3, level: 1, done: true }, { planKey: 'k4', memberId: 2, team: ['X'], bossNumber: 4, level: 1 }] }];
+        const c = at.laterConflicts({ rows, memberId: 1, planKey: 'k1', planTeam: ['A', 'B'], team: ['A', 'X'] });
+        assert.deepEqual(c.map(x => [x.idx, x.label, x.bossNumber, x.chars]), [[1, 'B 午前', 2, ['X']]], '済んだ凸・ほかの人・自分の凸を数えた / 見落とした');
+        assert.deepEqual(at.laterConflicts({ rows, memberId: 1, planKey: 'k1', planTeam: ['A', 'B'], team: ['A', 'B'] }), [], '予定どおりで後の凸と被るとした (予定は被らないよう組んである)');
+        const u = at.usedToday({ attacks: [{ plan_key: 'k1', boss_number: 1, characters: ['A'] }, { boss_number: 2, characters: ['B', 'Z'] }], planKey: 'k1', team: ['A', 'B'] });
+        assert.deepEqual(u, [{ bossNumber: 2, chars: ['B'] }], 'この凸自身を数えた / ほかの凸を見落とした');
+    });
+    test('planGap: ✓ の見込みで減らした HP (hp_applied_raw・🎯 より後) は予定にも実際にも数えない / 🎯 より前の ✓ はいつもどおり', () => {
+        const Bs = (n, total, rem, upd) => ({ boss_number: n, total_hp_raw: total * 1e9, remaining_hp_raw: rem * 1e9, updated_at: upd });
+        const A = (n, planned, applied, at2) => ({ boss_number: n, level: 1, planned_damage_raw: planned * 1e9, damage_raw: 0, hp_applied_raw: applied * 1e9, reported_at: at2 });
+        // B1: 🎯 10:00 で 100 → 60 (実際に減った 40・予定 50 の凸 1 つ) / そのあと 10:30 に ✓ 20 を見込みで減らした → 40
+        const g = RE2.planGap({ level: 1, bosses: [Bs(1, 100, 40, '2026-12-07T10:00:00Z')], attacks: [A(1, 50, 0, '2026-12-07T09:00:00Z'), A(1, 20, 20, '2026-12-07T10:30:00Z')] });
+        assert.deepEqual(g.rows.map(r => [+r.expectedB.toFixed(1), +r.actualB.toFixed(1), r.n]), [[50, 40, 1]], '見込みで減らした凸を数えた (いつも 100% に寄る)');
+        assert.equal(g.est, 1);
+        // 🎯 より前に ✓ で減らした凸は、🎯 が正しい値に直している → いつもどおり数える
+        const g2 = RE2.planGap({ level: 1, bosses: [Bs(1, 100, 55, '2026-12-07T11:00:00Z')], attacks: [A(1, 50, 50, '2026-12-07T10:30:00Z')] });
+        assert.deepEqual([g2.rows[0].expectedB, +g2.rows[0].actualB.toFixed(1), g2.est], [50, 45, 0]);
+        assert.equal(RE2.planGap({ level: 4, bosses: [], attacks: [] }).est, 0);
+        assert.ok(/🎯 のあとに ✓ の見込みで HP を減らした/.test(html), '予定とのずれの画面が見込みの凸を外したことを言わない');
+    });
+    test('SQL 61: 使ったキャラ・実際のダメージ・HP の見込み (sub / kill / would_kill) と取り消し (hp_newer)・updated_at は 🎯 のまま・古い 12 引数を消す・99', () => {
+        assert.ok(/ALTER TABLE attacks ADD COLUMN IF NOT EXISTS hp_applied_raw BIGINT;/.test(s61), '列が無い');
+        assert.ok(/IF COALESCE\(current_setting\('pad\.hp_soft', true\), ''\) = 'on' THEN\s*\n\s*NEW\.updated_at = OLD\.updated_at;/.test(s61), '✓ の見込みで HP の鮮度 (updated_at) を進めてしまう');
+        assert.ok(/DROP FUNCTION IF EXISTS mark_attack_done\(BIGINT, BIGINT, DATE, INT, TEXT, INT, JSONB, BIGINT, TEXT, TEXT, BIGINT, TEXT\);/.test(s61), '古い 12 引数の関数を残す (PostgREST が呼び分けられない)');
+        assert.ok(/p_damage_raw BIGINT DEFAULT NULL/.test(s61) && /p_hp_mode TEXT DEFAULT NULL/.test(s61) && /p_hp_raw BIGINT DEFAULT NULL/.test(s61), '足した引数に既定値が無い (古い版の 12 引数の呼び出しが落ちる)');
+        assert.ok(/v_hp_note := 'would_kill';/.test(s61), 'sub で 0 になるときに止めない');
+        assert.equal((s61.match(/PERFORM set_config\('pad\.hp_soft', 'on', true\);/g) || []).length, 2, 'sub と取り消しの戻しを soft にしていない');
+        assert.ok(/v_note := 'hp_newer';/.test(s61), '🎯 で合わせたあとの取り消しで HP を戻す');
+        assert.ok(!/WHERE id = v_boss\.id/.test(s61) && (s61.match(/WHERE season_id = [^\n]*AND boss_number = /g) || []).length >= 3, 'bosses に id 列は無い (season_id + boss_number で更新する)');
+        assert.ok(/GRANT EXECUTE ON FUNCTION mark_attack_done\(BIGINT, BIGINT, DATE, INT, TEXT, INT, JSONB, BIGINT, TEXT, TEXT, BIGINT, TEXT, BIGINT, TEXT, BIGINT\)/.test(s61) && /GRANT EXECUTE ON FUNCTION undo_attack_done\(BIGINT, TEXT\) TO anon, authenticated;/.test(s61), 'GRANT');
+        const c99 = _fs2b.readFileSync(new URL('../supabase/99_check_applied.sql', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+        const row61 = c99.slice(c99.indexOf("UNION ALL SELECT '61_attack_done_hp',"), c99.indexOf('⚔️ ✓ 凸の記録の確かめ'));
+        assert.ok(/column_name = 'hp_applied_raw'/.test(row61) && /to_regprocedure\('public\.undo_attack_done\(bigint,text\)'\) IS NOT NULL/.test(row61)
+            && /to_regprocedure\('public\.mark_attack_done\(bigint,bigint,date,integer,text,integer,jsonb,bigint,text,text,bigint,text,bigint,text,bigint\)'\) IS NOT NULL/.test(row61) && !/\bOR\b/.test(row61), '99 の 61 の判定');
+        // クライアント: 61 が無ければ 56 の引数で呼び直す (キャラは記録できる)・取り消しは ✓ の行なら RPC
+        assert.ok(/no61 = true;\s*\n\s*\(\{ data, error \} = await supabase\.rpc\('mark_attack_done', base\)\);/.test(client), '61 未適用で ✓ そのものが付けられなくなる');
+        assert.ok(/supabase\.rpc\('undo_attack_done', \{ p_attack_id: /.test(client), '✓ の取り消しが RPC を通らない (HP を戻せない)');
+        assert.ok(/const ATK_HP = ', hp_applied_raw'/.test(client), '盤面の凸が hp_applied_raw を読まない (取り消しの確認・予定とのずれ)');
+    });
+    test('配線: 札はシートを開く / シートは予定の 5 人とダメージ・予定どおり / 変更あり / HP / 撃破を聞く / 記録は _opsTapMark (撃破の検知は invalidate の前) / 盤の「✓ 完了 · 変更」/ 📥 は読み取った 5 人を記録できる', () => {
+        assert.ok(html.includes('<script defer src="./js/domain/attackTap.js"></script>'), 'attackTap.js を読んでいない');
+        assert.ok(/<div class="player-select-modal" id="opsTapModal">[\s\S]*?<button class="ps-close" onclick="closeOpsTap\(\)">閉じる<\/button>[\s\S]*?<div id="tpsBody"><\/div>/.test(html), 'シートが無い');
+        assert.ok(/const d = ev\.target\.closest\('\[data-tap-done\]'\);[\s\S]{0,200}?if \(d\) \{ _opsTapOpen\(d\.dataset\.tapDone\); return; \}/.test(html), '札を押してもシートが開かない (そのまま ✓ が付く)');
+        const mk = fnT('async function _opsTapMark(', 'async function _opsTapUndo(');
+        assert.ok(mk.indexOf('_checkRaidEvents()') > 0 && mk.indexOf('_checkRaidEvents()') < mk.indexOf('opsStore.invalidate'), '✓ で HP を動かしたのに撃破の検知が invalidate のあと (比較元が消える)');
+        const un = fnT('async function _opsTapUndo(', 'function renderOpsAttacksList()');
+        assert.ok(un.indexOf('_checkRaidEvents()') > 0 && un.indexOf('_checkRaidEvents()') < un.indexOf('opsStore.invalidate'), '取り消しで HP を戻したのに撃破の検知が invalidate のあと');
+        const cm = fnT('async function _tpsCommit(', '\n        }\n');
+        assert.ok(/_opsTapMark\(/.test(cm), 'シートの記録が _opsTapMark を通らない');
+        // 📥 結果の取り込み (Q3): 読み取った 5 人が模擬と違えば選べる・既定は読み取った 5 人・予約の紐づけは模擬の編成で
+        const save = fnT('async function handleOpsResultSave()', '// ========== 📸 模擬の取り込み');
+        assert.ok(/const tc = _opsResultTeamChoice\(d, lo\);\s*\n\s*const team = tc\.team;/.test(save) && /_reservationIdForAttack\(ctx\.season\.id, d\.playerId, d\.level, boss\.boss_number, tc\.mockTeam\.length \? tc\.mockTeam : team\)/.test(save), '📥 が読み取った 5 人を記録しない / 予約の紐づけを読み取った 5 人でする');
+        assert.ok(/teamSrc: 'ocr',/.test(html) && /function _opsResultSetTeamSrc\(v\)/.test(html), '読み取った 5 人を既定にしていない / 選び直せない');
+        // 実際に動かす: 読み取った 5 人が模擬と 1 人違う → 選べる・既定は読み取った 5 人 / 模擬に戻す / 同じなら選ばせない / 4 人しか読めなければ使わない / マスタに無い名前は使わない
+        const src = fnT('        // ⚔️ 凸の記録の確かめ Q3', '        function _opsResultWarnings(d) {');
+        const byName = new Map(['A', 'B', 'C', 'D', 'E', 'X'].map(n => [n, { canonical_name: n }]));
+        const mkTc = new Function('_nikkeCharsByName', 'window', '_tpsCanon', src + '\nreturn _opsResultTeamChoice;')(byName, { attackTapDomain: at }, (x) => x);
+        const lo = { options: [{ slot: 1, team: ['A', 'B', 'C', 'D', 'E'], dmgB: 30 }] };
+        let tc = mkTc({ ocrChars: ['A', 'B', 'C', 'D', 'X'], slot: 1, teamSrc: 'ocr' }, lo);
+        assert.deepEqual([tc.choosable, tc.useOcr, tc.team, tc.diff.text], [true, true, ['A', 'B', 'C', 'D', 'X'], '編成 E → X']);
+        tc = mkTc({ ocrChars: ['A', 'B', 'C', 'D', 'X'], slot: 1, teamSrc: 'mock' }, lo);
+        assert.deepEqual([tc.useOcr, tc.team], [false, ['A', 'B', 'C', 'D', 'E']], '模擬の編成に戻せない');
+        tc = mkTc({ ocrChars: ['E', 'D', 'C', 'B', 'A'], slot: 1, teamSrc: 'ocr' }, lo);
+        assert.deepEqual([tc.choosable, tc.team], [false, ['A', 'B', 'C', 'D', 'E']], '同じ 5 人 (並びが違うだけ) で選ばせた');
+        tc = mkTc({ ocrChars: ['A', 'B', 'C', 'X'], slot: 1, teamSrc: 'ocr' }, lo);
+        assert.equal(tc.choosable, false, '4 人しか読めないのに読み取った編成で記録する');
+        tc = mkTc({ ocrChars: ['A', 'B', 'C', 'D', '読めない名前'], slot: 1, teamSrc: 'ocr' }, lo);
+        assert.equal(tc.choosable, false, 'マスタに無い名前 (読み違い) で記録する');
+        tc = mkTc({ ocrChars: ['A', 'B', 'C', 'D', 'X'], slot: 1, teamSrc: 'ocr' }, { options: [] });
+        assert.deepEqual([tc.choosable, tc.useOcr, tc.team], [true, true, ['A', 'B', 'C', 'D', 'X']], '模擬が無いときに読み取った 5 人を記録できない');
     });
 }
 

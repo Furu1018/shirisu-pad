@@ -65,6 +65,7 @@
         bossHpInput: ['#opsBossHpModal [data-boss-num="1"] input.ops-hp-rem'],
         bossHpSave: ['#opsBossHpModal [data-boss-num="1"] button[onclick^="handleOpsBossHpSave("]'],
         tapDone: ['#opsAtkTapBody [data-tap-done]'],   // ✓ 凸の記録 の盤の、まだ ✓ の無い名前の札 (S5・2026-10-28 から組むと同じ盤)
+        tapOk: ['#opsTapOk'],                          // 札を押すと開く確かめのシートの「✓ 予定どおり — 完了にする」(2026-12-07)
         finishPick: ['.dc-boss-card[data-boss-card="1"] .js-finish[data-action="finish-pick"]:not([disabled])'],
         finishCopy: ['#opsFinishPlans button[onclick^="handleOpsFinishPlanCopy("]'],
     };
@@ -363,17 +364,24 @@
                     var b1 = c.T.bosses.filter(function (b) { return eq(b.season_id, c.season.id) && eq(b.boss_number, 1); })[0];
                     return stray(c, []) || (c.tab !== 'ops' ? nav('navOps', '運営')
                         : { text: 'D 夕方 (17〜21時) のブロックの頭です。まずボスの残HPを BlaBlaLINK の画像と合わせます。PAD の B1 は ' + (b1 ? (Number(b1.remaining_hp_raw) / 1e9).toFixed(1) : '?') + 'B のままです。先頭の「🎯 ボス HP を更新する」を押します。',
-                            real: '✓ にはダメージが入らないので、PAD の残HPは 30 分〜1 時間おきに画像で合わせます。古い HP で組むと、無駄凸や取りこぼしが出ます。', target: pick('bossHpOpen') });
+                            real: '✓ を付けると予定のダメージぶん HP も減らしますが、見込みの数字です。PAD の残HPはブロックの頭 (再編成の時間) に画像で合わせます。古い HP で組むと、無駄凸や取りこぼしが出ます。', target: pick('bossHpOpen') });
                 } },
             { key: 'tap', title: '✓ Discord の報告を見て ✓ を付ける',
                 done: function (c) { var at = store.get('ops-day:setupAt') || ''; return c.T.attacks.some(function (a) { return a.source === 'ops_tap' && String(a.reported_at || '') > at; }); },
                 guide: function (c) {
-                    if (c.tab !== 'ops') return stray(c, []) || nav('navOps', '運営');
-                    if (opsTab('battle')) return stray(c, []) || opsTab('battle');
+                    if (c.modalId === 'opsTapModal') {
+                        var ok = pick('tapOk');
+                        if (!ok) return { text: '予定と違うところを直しています。直したら「✓ この内容で完了にする」を押します (やめるなら「予定どおりに戻す」)。' };
+                        if (ok.disabled) return { text: '予定のダメージで HP が 0 になります。「ボスの HP」の欄で、撃破したかどうかを先に選びます (スクショで撃破していなければ「撃破していない」)。', target: q('#tpsHp') };
+                        return { text: '予定の 5 人とダメージが出ています。スクショと同じなら「✓ 予定どおり — 完了にする」を押します。キャラやダメージが違えば「変更あり」で直します。',
+                            real: '✓ を付けると、その人の残り凸と使ったキャラが減り、ボスの HP も予定のダメージぶん減ります (見込み)。次のブロックの頭で 🎯 の画像に合わせます。', target: ok };
+                    }
+                    if (c.tab !== 'ops') return stray(c, ['opsTapModal']) || nav('navOps', '運営');
+                    if (opsTab('battle')) return stray(c, ['opsTapModal']) || opsTab('battle');
                     var btn = pick('tapDone');
-                    if (!btn) return stray(c, []) || { text: '「✓ 凸の記録」を読み込んでいます…' };
-                    return stray(c, []) || { text: 'Discord に、まだ ✓ の無い人の結果のスクショが貼られた、とします。「✓ 凸の記録」の盤で その人の「未完了」の名前の札を押すと「✓ 完了」になります (数字は入れません)。',
-                        real: '✓ を付けると、その人の残り凸と使ったキャラが減り、次のブロックを組むときに正しくなります。押し間違えたら、「✓ 完了」の札をもう一度押して取り消し。', target: btn };
+                    if (!btn) return stray(c, ['opsTapModal']) || { text: '「✓ 凸の記録」を読み込んでいます…' };
+                    return stray(c, ['opsTapModal']) || { text: 'Discord に、まだ ✓ の無い人の結果のスクショが貼られた、とします。「✓ 凸の記録」の盤で その人の「未完了」の名前の札を押します。予定の編成とダメージが出ます。',
+                        real: '押し間違えたら、「✓ 完了」の札をもう一度押して取り消し (減らした HP も戻ります)。', target: btn };
                 } },
             { key: 'rebuild', title: '🧱 夕方 (いまのブロック) を組み直す',
                 // 印に加えて「いま組んだ結果がある」か「もう決定し直した」(読み込み直して消えたら組み直す: S5 レビュー PR-1)

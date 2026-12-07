@@ -465,8 +465,8 @@ window.supabaseLoadLatestSeasons = async function (limit = 2) {
         if (aErr && _isMissingColumnErr(aErr, 'source')) ({ data: atks, error: aErr } = await loadAtks(ATK_BASE));
         if (aErr) throw aErr;
         const atkCount0 = (atks || []).length;
-        atks = (atks || []).filter(a => !(a.source && !(Number(a.damage_raw) > 0)));
-        // ✓ (数字なし) の行が 1 つでもある回は分析の比較に使えない。すべて ✓ なら全員 0 凸・0 ダメージ (S4 レビュー [20])、
+        atks = (atks || []).filter(a => !a.source);   // ✓ の行は数字があっても外す (61 で運営が入れたダメージは見込みの直し・画像の読み取りではない)
+        // ✓ の行 (数字なし・61 の数字あり とも) が 1 つでもある回は分析の比較に使えない。すべて ✓ なら全員 0 凸・0 ダメージ (S4 レビュー [20])、
         //   混ざっていれば「数字の凸だけ」の欠けた月が確定した結果に見え、✓ だけの人は 0 凸に並ぶ (S5 レビュー GP-4) → 返さない (月次の JSON を置けばそちらを読む)
         if (atks.length < atkCount0) continue;
 
@@ -1358,37 +1358,59 @@ window.supabaseLoadMyAttacks = async function (playerId, seasonId, date) {
     return data || [];
 };
 
-// ✓ 凸しました (シンプル化 S4・supabase/56): ダメージ 0・予定の編成の行を 1 つ。ボスの残り HP は動かさない。
+// ✓ 凸しました (シンプル化 S4・supabase/56): 予定の凸に ✓ の行を 1 つ。
 //   同じ凸 (planKey) に二重に付けても 1 行 (already: true)。reservationId = その凸の 📌 / 約束 (📌 は外し、約束は実行済みに)
 //   56 未適用なら code 'NO_RPC' で投げる (呼び出し側が「SQL 56 を実行してください」と出す)
-window.supabaseMarkAttackDone = async function ({ seasonId, playerId, attackDate, bossNumber, bossCode, level, characters, plannedDamageRaw, planKey, reservationId = null }, opts = {}) {
+// ★ 61 (2026-12-07 ✓ 凸の記録の確かめ): characters = 実際に使った 5 人 (予定どおりなら予定の 5 人)・damageRaw = 分かれば実際のダメージ (変更あり)・
+//   hpMode = 'sub' (hpRaw だけボスの HP を減らす・0 にはしない) / 'kill' (0 にする = 撃破) / null (動かさない)。
+//   戻り値の hp = { mode, applied, after, note } (サーバがいまの残りで決め直した結果)。
+//   61 未適用 (足した引数の関数が無い = PGRST202) なら 56 の引数で呼び直す — キャラは記録できる・ダメージと HP は落ちる (hp.note 'no61')
+window.supabaseMarkAttackDone = async function ({ seasonId, playerId, attackDate, bossNumber, bossCode, level, characters, plannedDamageRaw, planKey, reservationId = null,
+    damageRaw = null, hpMode = null, hpRaw = null }, opts = {}) {
     await _gateGuard('attack');
     const source = opts.byOps ? 'ops_tap' : 'tap';
-    const { data, error } = await supabase.rpc('mark_attack_done', {
+    const base = {
         p_season_id: seasonId, p_player_id: playerId, p_attack_date: attackDate,
         p_boss_number: bossNumber, p_boss_code: bossCode || null, p_level: level || 1,
         p_characters: Array.isArray(characters) ? characters : [],
         p_planned_damage_raw: Math.max(0, Math.round(Number(plannedDamageRaw) || 0)),
         p_plan_key: planKey, p_source: source,
         p_reservation_id: reservationId ?? null, p_actor: opts.actorName || null,
-    });
+    };
+    const dmg = Math.max(0, Math.round(Number(damageRaw) || 0));
+    const mode = hpMode === 'sub' || hpMode === 'kill' ? hpMode : null;
+    const extra = (dmg > 0 || mode) ? { p_damage_raw: dmg > 0 ? dmg : null, p_hp_mode: mode, p_hp_raw: mode === 'sub' ? Math.max(0, Math.round(Number(hpRaw) || 0)) : null } : null;
+    const missingFn = (err) => { const msg = String(err?.message || ''); return (/mark_attack_done/.test(msg) && /does not exist|schema cache|function/i.test(msg)) || err?.code === 'PGRST202'; };
+    let no61 = false;
+    let { data, error } = await supabase.rpc('mark_attack_done', extra ? { ...base, ...extra } : base);
+    if (error && extra && missingFn(error)) {
+        // 61 が無い: 56 の 12 引数で呼び直す (キャラは記録される・ダメージと HP は動かない)
+        no61 = true;
+        ({ data, error } = await supabase.rpc('mark_attack_done', base));
+    }
     if (error) {
         const msg = String(error.message || '');
-        if (/mark_attack_done/.test(msg) && /does not exist|schema cache|function/i.test(msg) || error.code === 'PGRST202') {
+        if (missingFn(error)) {
             const e = new Error('✓ を付けるには supabase/56_attack_done_tap.sql の適用が必要です (SQL Editor で実行してください)');   // S5: ✓ は運営だけが付ける (S5 レビュー TP-10)
             e.code = 'NO_RPC';
             throw e;
         }
         throw error;
     }
+    const hp = no61 ? { mode: null, applied: 0, after: null, note: 'no61' }
+        : (data?.hp && typeof data.hp === 'object') ? { mode: data.hp.mode || null, applied: Number(data.hp.applied) || 0, after: data.hp.after == null ? null : Number(data.hp.after), note: data.hp.note || null }
+        : { mode: null, applied: 0, after: null, note: extra ? 'no61' : null };
     if (!data?.already) {
         // 運営の ✓ (S5) は attack_tap — 代理凸 (proxy_attack・👥 メンバー状況の「代理 登録」) に数えない (✓ はほぼ全員が運営の記録になるため)
+        const hpTxt = hp.mode === 'kill' ? ' · HP 0 (撃破)' : hp.mode === 'sub' ? ` · HP −${(hp.applied / 1e9).toFixed(1)}B` : '';
         window.supabaseLogActivity?.(opts.byOps ? 'attack_tap' : 'attack',
-            `✓ B${bossNumber} Lv${level || 1} 凸しました (${data?.attack_number}凸目${opts.byOps ? '・運営が代わりに' : ''})`,
+            `✓ B${bossNumber} Lv${level || 1} 凸しました (${data?.attack_number}凸目${opts.byOps ? '・運営が代わりに' : ''})`
+                + (opts.changeNote ? ` — 予定と違う: ${opts.changeNote}` : '') + hpTxt,
             { playerId, actorName: opts.actorName || null });
     }
     return { id: data?.id ?? null, attack_number: data?.attack_number ?? null, already: !!data?.already, reservation: data?.reservation || null,
-        reservationsAtRisk: Array.isArray(data?.reservations_at_risk) ? data.reservations_at_risk : [] };   // 凸は拒まず、守れなくなる予約を返す (report_attack と同じ)
+        reservationsAtRisk: Array.isArray(data?.reservations_at_risk) ? data.reservations_at_risk : [],   // 凸は拒まず、守れなくなる予約を返す (report_attack と同じ)
+        hp };
 };
 
 // ✅ 決定の配信 (シンプル化 S4・supabase/56): シーズンごとに直列化し、押したときの最新の決定 (expectedDecisionId・無ければ 0) がまだ最新か確かめてから 1 行入れる。
@@ -1546,13 +1568,26 @@ window.supabaseAddAttack = async function ({ seasonId, playerId, attackDate, bos
 };
 
 // 凸を削除 (ボス残HPを復元: damage_raw 分を total_hp_raw で頭打ちにして加算)
-window.supabaseDeleteAttack = async function (attackId) {
-    const { data: old, error: oErr } = await supabase
-        .from('attacks')
-        .select('damage_raw, season_id, boss_number')
-        .eq('id', attackId)
-        .single();
+// ✓ の行 (source あり) は 61 の undo_attack_done で消す: この ✓ で減らした HP (hp_applied_raw) を戻す — 🎯 で合わせたあと・レベルが変わったあとは戻さない。
+//   戻り値 = { hp: { restored, after, note } | null } (数字の報告は従来どおり null)
+window.supabaseDeleteAttack = async function (attackId, opts = {}) {
+    const loadOld = (cols) => supabase.from('attacks').select(cols).eq('id', attackId).single();
+    let { data: old, error: oErr } = await loadOld('damage_raw, season_id, boss_number, source, hp_applied_raw');
+    if (oErr && _isMissingColumnErr(oErr, 'hp_applied_raw')) ({ data: old, error: oErr } = await loadOld('damage_raw, season_id, boss_number, source'));
+    if (oErr && _isMissingColumnErr(oErr, 'source')) ({ data: old, error: oErr } = await loadOld('damage_raw, season_id, boss_number'));
     if (oErr) throw oErr;
+    if (old?.source) {
+        const { data, error } = await supabase.rpc('undo_attack_done', { p_attack_id: attackId, p_actor: opts.actorName || null });
+        if (!error) {
+            return { hp: { restored: Number(data?.restored) || 0, after: data?.after == null ? null : Number(data.after), note: data?.note || null }, deleted: data?.deleted !== false };
+        }
+        const msg = String(error.message || '');
+        if (!(error.code === 'PGRST202' || (/undo_attack_done/.test(msg) && /does not exist|schema cache|function/i.test(msg)))) throw error;
+        // 61 未適用: ✓ の行は HP を動かしていない (56 は HP に触らない) — 行を消すだけ
+        const { error: dErr } = await supabase.from('attacks').delete().eq('id', attackId);
+        if (dErr) throw dErr;
+        return { hp: { restored: 0, after: null, note: 'no61' }, deleted: true };
+    }
 
     const { error } = await supabase
         .from('attacks')
@@ -1579,6 +1614,7 @@ window.supabaseDeleteAttack = async function (attackId) {
             }
         } catch (e) { console.warn('[boss hp restore on delete] failed:', e?.message || e); }
     }
+    return { hp: null, deleted: true };
 };
 
 // 凸の使用キャラを更新 (2026-12-05): ✓ の凸 (決定したときの模擬の写し) を、直した模擬の編成に合わせるため (🧱 組む の 🧭 ガイド _obSyncTapChars)。
@@ -4601,11 +4637,20 @@ window.supabaseLoadOpsDashboardData = async function (opts = {}) {
         const ATK_CONFIRM = ', confirmed_at, confirmed_by';
         // ✓ 凸しました (56): どの予定の凸か (plan_key)・数字の無い ✓ か (source)。列が無い (56 未適用) ときだけ落とす
         const ATK_TAP = ', source, plan_key, planned_damage_raw';
+        // ✓ で減らした HP (61・2026-12-07): ✓ の取り消しで戻す量・📏 予定とのずれで見込みを数えない。列が無い (61 未適用) ときだけ落とす
+        const ATK_HP = ', hp_applied_raw';
         let { data: atks, error: aErr } = await supabase
             .from('attacks')
-            .select(`${ATK_COLS}, characters${ATK_CONFIRM}${ATK_TAP}`)
+            .select(`${ATK_COLS}, characters${ATK_CONFIRM}${ATK_TAP}${ATK_HP}`)
             .eq('season_id', season.id)
             .eq('attack_date', season.hard_date);
+        if (aErr && _isMissingColumnErr(aErr, 'hp_applied_raw')) {
+            ({ data: atks, error: aErr } = await supabase
+                .from('attacks')
+                .select(`${ATK_COLS}, characters${ATK_CONFIRM}${ATK_TAP}`)
+                .eq('season_id', season.id)
+                .eq('attack_date', season.hard_date));
+        }
         if (aErr && (_isMissingColumnErr(aErr, 'source') || _isMissingColumnErr(aErr, 'plan_key') || _isMissingColumnErr(aErr, 'planned_damage_raw'))) {
             ({ data: atks, error: aErr } = await supabase
                 .from('attacks')

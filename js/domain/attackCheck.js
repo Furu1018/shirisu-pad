@@ -132,8 +132,8 @@
                     const rest = [...new Set(mine.filter(p => !p.used).map(p => `B${p.bossNumber}`))];
                     flags.push({ key: 'unplanned', text: mine.length === 0 ? '配信に割当なし' : (rest.length ? `計画は ${rest.join('・')}` : '計画より多い') });
                 } else {
-                    // ✓ 凸しました (56・数字の無い行) はダメージを持たないので「予定より低い」にしない
-                    const tapOnly = !!a.source && !(Number(a.damage_raw) > 0);
+                    // ✓ 凸しました (56) の行は「予定より低い」にしない — 数字が無いか、61 の「変更あり」で運営が確かめて入れた数字 (もう見てある)
+                    const tapOnly = !!a.source;
                     if (!tapOnly && matched.dmgB > 0 && damageB < matched.dmgB * lowRatio) flags.push({ key: 'low', text: `予定 ${matched.dmgB.toFixed(1)}B → ${damageB.toFixed(1)}B` });
                     // ✓ 凸しました の行 (押した時刻) と 決定の割当 (ブロックだけを約束) には「予定の時刻とずれ」を付けない (S4 レビュー [19][21])
                     if (!tapOnly && !matched.blockEnd && !matched.flex && matched.hourIdx != null && hourIdx != null && Math.abs(matched.hourIdx - hourIdx) >= timeGapH) {
@@ -143,7 +143,7 @@
             }
             return {
                 id: a.id, playerId: a.player_id, name: a.name || String(a.player_id),
-                source: a.source || null, tapOnly: !!a.source && !(Number(a.damage_raw) > 0),   // ✓ の行 (数字なし・56): 一覧はダメージの代わりに — を出し、運営の ✓ は確認のトグルを出さない (S5 レビュー TP-11)
+                source: a.source || null, tapOnly: !!a.source,   // ✓ の行 (56・61 から数字を持てる): 一覧は数字が無ければ — を出し、運営の ✓ は確認のトグルを出さない (S5 レビュー TP-11)
                 bossNumber, bossCode: a.boss_code || null, damageB, atMs, hourIdx,
                 level, attackNumber: a.attack_number == null ? null : Number(a.attack_number),
                 // S5: 運営が ✓ 凸の記録で付けた ✓ (source 'ops_tap') は運営が見て付けたもの = 確認済み (⚔️ 戦況の数を ✓ のたびに増やさない)

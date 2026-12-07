@@ -295,6 +295,53 @@ test('✓ 凸しました (mark_attack_done): ダメージ 0・HP は動かさ�
     assert.ok([r1, r2].includes(over.reservations_at_risk[0]));
     assert.deepEqual((await sb2.rpc('mark_attack_done', args({ p_plan_key: 'a3', p_boss_number: 4, p_boss_code: 'B4', p_reservation_id: r1 }))).data.reservations_at_risk.length, 1, 'その凸の予約を数えている');
 });
+test('✓ の確かめ (mark_attack_done / undo_attack_done・61 の写し): 使ったキャラと実際のダメージ / sub は soft (HP の鮮度は 🎯 のまま) / 0 になるなら動かさない / kill は 0 / レベル違いは動かさない / 取り消しで戻す・🎯 のあとは戻さない', async () => {
+    const sb = mini();
+    const OLD = '2026-09-01T00:00:00.000Z';   // 🎯 で合わせた時刻 (T0 より前)
+    for (const n of [1, 2, 3, 4]) await sb.from('bosses').update({ updated_at: OLD }).eq('boss_number', n);
+    const args = (o = {}) => ({ p_season_id: 1, p_player_id: 10, p_attack_date: '2026-10-03', p_boss_number: 1, p_boss_code: 'B1', p_level: 1, p_characters: ['a', 'b', 'c', 'd', 'e'],
+        p_planned_damage_raw: 30e9, p_plan_key: 'k1', p_source: 'ops_tap', ...o });
+    const boss = async (n) => (await sb.from('bosses').select('remaining_hp_raw, updated_at').eq('boss_number', n).single()).data;
+    // 変更あり: 使ったキャラ・実際のダメージ 25B・HP を 25B 減らす (soft = updated_at は 🎯 のまま)
+    let r = await sb.rpc('mark_attack_done', args({ p_characters: ['a', 'b', 'c', 'd', 'x'], p_damage_raw: 25e9, p_hp_mode: 'sub', p_hp_raw: 25e9 }));
+    assert.deepEqual(clean(r.data).hp, { mode: 'sub', applied: 25e9, after: 75e9, note: null });
+    assert.deepEqual(await boss(1), { remaining_hp_raw: 75e9, updated_at: OLD }, '✓ の見込みで HP の鮮度 (updated_at) を進めた');
+    const row1 = (await sb.from('attacks').select('id, characters, damage_raw, planned_damage_raw, hp_applied_raw').eq('plan_key', 'k1').single()).data;
+    assert.deepEqual([row1.characters, row1.damage_raw, row1.planned_damage_raw, row1.hp_applied_raw], [['a', 'b', 'c', 'd', 'x'], 25e9, 30e9, 25e9]);
+    // 二重押し: HP をもう一度減らさない
+    r = await sb.rpc('mark_attack_done', args({ p_hp_mode: 'sub', p_hp_raw: 25e9 }));
+    assert.deepEqual([r.data.already, r.data.hp.note, (await boss(1)).remaining_hp_raw], [true, 'already', 75e9], '二重押しで HP を 2 回減らした');
+    // 0 になる見込み → 動かさない (撃破は 'kill' で明示する)
+    r = await sb.rpc('mark_attack_done', args({ p_plan_key: 'k2', p_boss_number: 2, p_boss_code: 'B2', p_hp_mode: 'sub', p_hp_raw: 100e9 }));
+    assert.deepEqual([r.data.hp.mode, r.data.hp.note, (await boss(2)).remaining_hp_raw], [null, 'would_kill', 100e9], '見込みのダメージで 0 にした (倒していないのに撃破の通知が飛ぶ)');
+    assert.equal((await sb.from('attacks').select('hp_applied_raw').eq('plan_key', 'k2').single()).data.hp_applied_raw, null);
+    // 撃破した → 0 (updated_at も進む = 事実)
+    r = await sb.rpc('mark_attack_done', args({ p_plan_key: 'k3', p_boss_number: 3, p_boss_code: 'B3', p_hp_mode: 'kill' }));
+    assert.deepEqual([r.data.hp.mode, r.data.hp.applied, r.data.hp.after], ['kill', 100e9, 0]);
+    const b3 = await boss(3);
+    assert.ok(b3.remaining_hp_raw === 0 && b3.updated_at !== OLD, '撃破で HP の更新時刻を進めていない');
+    assert.match((await sb.rpc('mark_attack_done', args({ p_player_id: 11, p_plan_key: 'k9', p_hp_mode: 'x' }))).error.message, /HP の動かし方が不正です/);
+    // レベル違い (いまの盤は Lv1) → 動かさない
+    r = await sb.rpc('mark_attack_done', args({ p_player_id: 11, p_plan_key: 'k5', p_boss_number: 4, p_boss_code: 'B4', p_level: 2, p_hp_mode: 'sub', p_hp_raw: 10e9 }));
+    assert.deepEqual([r.data.hp.note, (await boss(4)).remaining_hp_raw], ['level', 100e9], '別のレベルの凸でいまのボスの HP を減らした');
+    // 取り消し: 減らした HP を戻す (soft)・行を消す
+    r = await sb.rpc('undo_attack_done', { p_attack_id: row1.id, p_actor: '運営' });
+    assert.deepEqual(clean(r.data), { deleted: true, restored: 25e9, after: 100e9, note: null });
+    assert.deepEqual(await boss(1), { remaining_hp_raw: 100e9, updated_at: OLD }, '取り消しで HP を戻していない / 鮮度を進めた');
+    assert.equal((await sb.from('attacks').select('id').eq('plan_key', 'k1')).data.length, 0);
+    // ✓ のあとに 🎯 で合わせた → 戻さない (合わせた値が正しい)
+    r = await sb.rpc('mark_attack_done', args({ p_player_id: 11, p_plan_key: 'k6', p_boss_number: 4, p_boss_code: 'B4', p_hp_mode: 'sub', p_hp_raw: 10e9 }));
+    const id6 = r.data.id;
+    await sb.from('attacks').update({ reported_at: '2026-09-10T00:00:00.000Z' }).eq('id', id6);
+    await sb.from('bosses').update({ remaining_hp_raw: 50e9 }).eq('boss_number', 4);   // 🎯 (updated_at が進む)
+    r = await sb.rpc('undo_attack_done', { p_attack_id: id6 });
+    assert.deepEqual([r.data.note, r.data.restored, (await boss(4)).remaining_hp_raw], ['hp_newer', 0, 50e9], '🎯 で合わせたあとの取り消しで HP を戻した');
+    assert.equal((await sb.from('attacks').select('id').eq('id', id6)).data.length, 0, '🎯 のあとでも ✓ の行は消す');
+    // 数字で報告した凸は取り消さない / もう無い行は gone
+    const rep = (await sb.rpc('report_attack', { p_season_id: 1, p_player_id: 11, p_attack_date: '2026-10-03', p_boss_number: 5, p_boss_code: 'B5', p_damage_raw: 1e9, p_level: 1, p_characters: [] })).data;
+    assert.match((await sb.rpc('undo_attack_done', { p_attack_id: rep.id })).error.message, /この凸は ✓ の記録ではありません/);
+    assert.equal((await sb.rpc('undo_attack_done', { p_attack_id: 99999 })).data.note, 'gone');
+});
 test('✅ 決定の配信 (publish_decided_plan): 押したときの最新の決定がまだ最新のときだけ入る / 決定のあるシーズンに従来の配信は入らない (56 の写し・S4 Codex 監査 A・B)', async () => {
     const sb = mini();
     const dec = (k) => ({ levels: [], decided: { blocks: [{ key: k }] } });
@@ -685,6 +732,29 @@ test('本物のクライアント: 時間の確認 → 模擬 → 予約 → 承
     assert.equal(mem.get('db'), undefined, 'やめたあとに途中経過を書き戻している');
     W.PAD_PRACTICE.closed = false;
     assert.equal(fetched.length, 1, '途中で本物へ通信している');
+});
+test('本物のクライアント: ✓ の確かめ (61・2026-12-07) — 使ったキャラ・実際のダメージ・HP の見込みを 1 回で / 取り消しで減らした HP を戻す (✓ の行は undo_attack_done)', async () => {
+    const S = IDS.season;
+    const season = DB().seasons.find(x => x.id === S);
+    const lv = Number(season.current_level) || 1;
+    const used = new Set(DB().attacks.filter(a => a.season_id === S).map(a => a.player_id));
+    const pl = DB().players.find(x => !x.archived && !used.has(x.id));
+    const boss = DB().bosses.find(b => b.season_id === S && Number(b.remaining_hp_raw) > 30e9);
+    assert.ok(pl && boss, '(前提) 凸の無い人と HP の残るボスがいる');
+    const rem0 = Number(boss.remaining_hp_raw), upd0 = boss.updated_at;
+    const r = await W.supabaseMarkAttackDone({ seasonId: S, playerId: pl.id, attackDate: season.hard_date, bossNumber: boss.boss_number, bossCode: boss.boss_code, level: lv,
+        characters: ['a', 'b', 'c', 'd', 'x'], plannedDamageRaw: 20e9, planKey: 'pm-61', damageRaw: 12e9, hpMode: 'sub', hpRaw: 12e9 }, { byOps: true, actorName: OPS_NAME, changeNote: '編成 e → x' });
+    assert.deepEqual([r.already, r.hp.mode, r.hp.applied, r.hp.after], [false, 'sub', 12e9, rem0 - 12e9]);
+    const b1 = DB().bosses.find(b => b.season_id === S && b.boss_number === boss.boss_number);
+    assert.deepEqual([b1.remaining_hp_raw, b1.updated_at], [rem0 - 12e9, upd0], 'HP を減らしていない / 鮮度を進めた');
+    const row = DB().attacks.find(a => a.plan_key === 'pm-61');
+    assert.deepEqual([row.characters, row.damage_raw, row.hp_applied_raw, row.source], [['a', 'b', 'c', 'd', 'x'], 12e9, 12e9, 'ops_tap']);
+    await new Promise(res => setTimeout(res, 20));   // 活動ログは待たずに書く (fire-and-forget)
+    assert.ok(DB().activity_log.some(l => l.event_type === 'attack_tap' && /予定と違う: 編成 e → x · HP −12\.0B/.test(l.detail || '')), '活動ログに違うところ・HP が残らない');
+    const res = await W.supabaseDeleteAttack(row.id, { actorName: OPS_NAME });
+    assert.deepEqual([res.deleted, res.hp.restored, res.hp.note], [true, 12e9, null]);
+    assert.equal(DB().bosses.find(b => b.season_id === S && b.boss_number === boss.boss_number).remaining_hp_raw, rem0, '取り消しで HP を戻していない');
+    assert.ok(!DB().attacks.some(a => a.plan_key === 'pm-61'));
 });
 // ★ 2026-10-07: 通知の宛先は js/domain/notifyPolicy.js が決め、送る関数 (sendPushNotification) が必ず通す。
 //   本物の関数を偽のサーバ相手に動かして、**実際に誰へ送ったか** (Edge Function に渡した playerIds) を見る
