@@ -1591,11 +1591,14 @@ window.supabaseDeleteAttack = async function (attackId, opts = {}) {
         return { hp: { restored: 0, after: null, note: 'no61' }, deleted: true };
     }
 
-    const { error } = await supabase
+    // 消した行を返してもらう: 読んだあとにほかの運営が先に消していたら 0 行 → HP を戻さない (2 回戻すと同じダメージが 2 回 HP に足される: Codex 監査 2026-12-07)
+    const { data: gone, error } = await supabase
         .from('attacks')
         .delete()
-        .eq('id', attackId);
+        .eq('id', attackId)
+        .select('id');
     if (error) throw error;
+    if (Array.isArray(gone) && gone.length === 0) return { hp: { restored: 0, after: null, note: 'gone' }, deleted: false };
 
     const dmg = Math.round(Number(old?.damage_raw) || 0);
     if (dmg > 0 && old) {

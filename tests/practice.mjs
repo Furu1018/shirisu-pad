@@ -768,6 +768,24 @@ test('本物のクライアント: ✓ の確かめ (61・2026-12-07) — 使っ
     const again = await W.supabaseDeleteAttack(row.id, { actorName: OPS_NAME });
     assert.deepEqual([again.deleted, again.hp.note, again.hp.restored], [false, 'gone', 0], '先に取り消されていた ✓ の取り消しで落ちる / 戻したと言う');
     assert.equal(DB().bosses.find(b => b.season_id === S && b.boss_number === boss.boss_number).remaining_hp_raw, rem0, '2 回目の取り消しで HP をまた戻した');
+    // 数字の凸: 読んだあと・消す前に、ほかの運営が先に消した → 0 行 = HP を戻さない (2 回戻すと同じダメージが 2 回足される: Codex 監査 2026-12-07)
+    const SC = await imp('js/supabase-client.js');
+    const num = W.PAD_PRACTICE.db.insert('attacks', { season_id: S, player_id: pl.id, attack_date: season.hard_date, boss_number: boss.boss_number, boss_code: boss.boss_code, damage_raw: 5e9, attack_number: 1, level: lv, characters: [] });
+    const origFrom = SC.supabase.from;
+    let raced = false;
+    SC.supabase.from = (t) => {
+        const q = origFrom.call(SC.supabase, t);
+        if (t !== 'attacks' || raced) return q;
+        const ms = q.maybeSingle.bind(q);
+        q.maybeSingle = () => { raced = true; const r = ms(); return { then: (ok, ng) => r.then(v => { W.PAD_PRACTICE.db.tx(() => { const i = DB().attacks.findIndex(x => x.id === num.id); if (i >= 0) DB().attacks.splice(i, 1); }); return v; }).then(ok, ng) }; };
+        return q;
+    };
+    try {
+        const raceRes = await W.supabaseDeleteAttack(num.id, { actorName: OPS_NAME });
+        assert.ok(raced, '(前提) 読んだあとに消した');
+        assert.deepEqual([raceRes.deleted, raceRes.hp && raceRes.hp.note], [false, 'gone'], '先に消されていたのに消したと言う');
+        assert.equal(DB().bosses.find(b => b.season_id === S && b.boss_number === boss.boss_number).remaining_hp_raw, rem0, '先に消されていた凸のダメージをもう一度 HP に足した');
+    } finally { SC.supabase.from = origFrom; }
 });
 test('本物のクライアント: ✓ の確かめ — SQL 61 が無い DB (PGRST202) では足した 3 つを外して 56 の 12 引数で呼び直す (キャラは記録・HP は動かさない) / ほかの失敗は呼び直さない', async () => {
     const SC = await imp('js/supabase-client.js');

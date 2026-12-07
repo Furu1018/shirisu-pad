@@ -18834,7 +18834,7 @@
                 const hpTxt = !hp ? '' : hp.restored > 0 ? ` — ${bn} の HP を ${fmt(hp.restored)}B 戻しました`
                     : hp.note === 'hp_newer' ? ' — HP は 🎯 で合わせたあとなので戻していません'
                     : hp.note === 'level' ? ' — レベルが進んだので HP は戻していません' : '';
-                window.supabaseLogActivity?.('attack_tap', `✓ を取り消し${row ? `: B${Number(row.boss_number)} Lv${Number(row.level) || 1}` : ''} (運営)${hpTxt}`, { playerId: row?.player_id ?? null, actorName: me?.name || null });
+                if (!(res && res.deleted === false)) window.supabaseLogActivity?.('attack_tap', `✓ を取り消し${row ? `: B${Number(row.boss_number)} Lv${Number(row.level) || 1}` : ''} (運営)${hpTxt}`, { playerId: row?.player_id ?? null, actorName: me?.name || null });   // もう消えていた = 取り消していない (ログに書かない)
                 showNotification(res && res.deleted === false ? 'この ✓ はもう取り消されていました' : `✓ を取り消しました${hpTxt}`);
                 if (typeof _myTodayAttacksCache !== 'undefined') _myTodayAttacksCache = null;
                 if (typeof seasonStore !== 'undefined') seasonStore.invalidate?.();
