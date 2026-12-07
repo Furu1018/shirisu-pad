@@ -276,7 +276,10 @@
      *   teams = teamsOf の形 (運営除外・ダメージの無い行は除いたもの)。late = 18 時以降に出られる (mockIntakeDomain.b5SecondOf が null でない)。
      *   resolve = キャラの名前の正規化 (index.html の fuzzyResolveCharacter。無ければそのまま)
      * @returns {{ squads:number, attrs:number, missing:string[], steps:Array<{key:'three'|'b5'|'five', done:boolean, have:number, need:number}>,
-     *             current:'three'|'b5'|'five'|null, triples:number|null, complete:boolean, b5:{have:number, need:number}|null }}
+     *             current:'three'|'b5'|'five'|null, triples:number|null, complete:boolean, b5:{have:number, need:number, overlap:boolean}|null, counts:Object<string, number> }}
+     *   counts = 属性ごとの編成の数 (同じ顔ぶれは 1 つ — タイルの「N 編成」と b5.have を同じ数え方にする: Codex 2026-12-07)
+     *   b5.overlap = ボス 5 の弱点に別の編成が 2 つ以上あるのに、キャラが被っていて 2 つそろわない
+     *   ★ squads / triples は Lv1〜3 で使える編成だけ (ボス 5 の弱点に 2 編成以上あれば枠 ② 以降を除く = ソルバーの secondB5Lv4Only)
      */
     function homeSummary({ order, teams, b5Weak = null, late = false, resolve = null } = {}) {
         const ord = (Array.isArray(order) && order.length ? order : ATTR_KEYS).filter(isAttr);
@@ -294,17 +297,23 @@
                     if (seen.has(key)) continue;
                     seen.add(key);
                 }
-                list.push({ attr: a, chars });
+                list.push({ attr: a, chars, slot: Number(t && t.slot) || 1 });
             }
         }
-        const squads = maxDisjoint(list);
+        // ① と組の数は Lv1〜3 で使える編成だけで数える: ボス 5 の弱点に 2 編成以上あると、枠 ② 以降は Lv4 (ボス 5 だけ・HP 無限) でだけ使う
+        //   (ソルバーの secondB5Lv4Only・段階 5 — 数え方は行の数 = optimal-plan.js の clean.length >= 2 と同じ)。数えると、朝しか出られない人が「3 凸ぶん ✓」なのに 2 凸しか組まれない
+        const b5Rows = isAttr(b5Weak) ? tm(b5Weak).length : 0;
+        const early = list.filter(x => !(b5Rows >= 2 && x.attr === b5Weak && x.slot >= 2));
+        const squads = maxDisjoint(early);
+        const counts = {};
+        for (const x of list) counts[x.attr] = (counts[x.attr] || 0) + 1;
         let triples = null;
-        if (!list.some(x => x.chars.length === 0)) {
+        if (!early.some(x => x.chars.length === 0)) {
             const dis = (x, y) => !x.chars.some(c => y.chars.includes(c));
             triples = 0;
-            for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
-                if (!dis(list[i], list[j])) continue;
-                for (let k = j + 1; k < list.length; k++) if (dis(list[i], list[k]) && dis(list[j], list[k])) triples++;
+            for (let i = 0; i < early.length; i++) for (let j = i + 1; j < early.length; j++) {
+                if (!dis(early[i], early[j])) continue;
+                for (let k = j + 1; k < early.length; k++) if (dis(early[i], early[k]) && dis(early[j], early[k])) triples++;
             }
         }
         const attrs = ATTR_KEYS.filter(a => tm(a).length > 0).length;
@@ -312,13 +321,15 @@
         const steps = [{ key: 'three', have: squads, need: 3, done: squads >= 3 }];
         let b5 = null;
         if (late && isAttr(b5Weak)) {
-            const have = Math.min(2, list.filter(x => x.attr === b5Weak).length);
-            b5 = { have, need: 2 };
+            // ボス 5 用の 2 編成 = キャラの被らない 2 つ (同じキャラは 1 日 1 回 — 被っていると Lv4 の 2 凸目に使えない)
+            const b5List = list.filter(x => x.attr === b5Weak);
+            const have = Math.min(2, maxDisjoint(b5List));
+            b5 = { have, need: 2, overlap: b5List.length >= 2 && have < 2 };
             steps.push({ key: 'b5', have, need: 2, done: have >= 2 });
         }
         steps.push({ key: 'five', have: attrs, need: 5, done: attrs >= 5 });
         const cur = steps.find(s => !s.done) || null;
-        return { squads, attrs, missing, steps, current: cur ? cur.key : null, triples, complete: !cur, b5 };
+        return { squads, attrs, missing, steps, current: cur ? cur.key : null, triples, complete: !cur, b5, counts };
     }
 
     /**
@@ -330,7 +341,13 @@
     function homePhase({ season, dayKey, today } = {}) {
         if (!season) return { phase: 'none', days: null };
         const hd = season.hard_date ? String(season.hard_date).slice(0, 10) : '';
-        const ok = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d || ''));
+        // 暦にある日だけ (2026-02-30 のような日は「分からない」= pre / days null に倒す: Codex 2026-12-07)
+        const ok = (d) => {
+            const t = String(d || '');
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) return false;
+            const ms = Date.parse(`${t}T00:00:00Z`);
+            return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === t;
+        };
         if (!ok(hd) || !ok(dayKey)) return { phase: 'pre', days: null };
         if (dayKey === hd) return { phase: 'day', days: 0 };
         if (dayKey > hd) return { phase: 'after', days: null };

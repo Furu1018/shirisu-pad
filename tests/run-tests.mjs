@@ -9541,20 +9541,23 @@ console.log('\ngrowthDomain:');
         // 📸 あなたの模擬 (2026-12-07 上に置くカード): 世代 + 名乗り (2 回目の await のあとも)・lite だけ・読めなければ隠す (Checked)・中身はドメイン
         assert.ok(/const seq = \+\+_myMocksSeq;/.test(rm) && /const stale = \(\) => seq !== _myMocksSeq \|\| String\(getCurrentIdentity\(\)\?\.id \?\? ''\) !== String\(identity\.id\);/.test(rm)
             && (rm.match(/if \(stale\(\)\) return;/g) || []).length === 2, '世代と名乗りの守りが無い (当日の凸を読んだあとも)');
-        assert.ok(/typeof _memberLite !== 'function' \|\| !_memberLite\(\)\) \{ _myMocksHide\(card\); return; \}/.test(rm), '運営の画面にも出してしまう');
-        assert.ok(/if \(!_memberLite\(\)\) \{ _myMocksHide\(card\); return; \}/.test(rm), '待っている間に運営の画面へ切り替わったときに描いてしまう');
-        assert.ok(/window\.supabaseLoadPlayerDamagesChecked \? window\.supabaseLoadPlayerDamagesChecked\(identity\.id\)/.test(rm) && /if \(!res \|\| !res\.ok \|\| !Array\.isArray\(res\.rows\)\) \{ _myMocksHide\(card\);/.test(rm), '取れなかったときに「未登録」に偽装する (読めなくても [] を返す口を使っている)');
+        assert.ok(/typeof _memberLite !== 'function' \|\| !_memberLite\(\)\) \{ _myMocksHide\(card, identity\); return; \}/.test(rm), '運営の画面にも出してしまう');
+        assert.equal((rm.match(/if \(!_memberLite\(\)\) \{ _myMocksHide\(card, identity\); return; \}/g) || []).length, 2, '待っている間に運営の画面へ切り替わったときに描いてしまう (2 か所の await のあと)');
+        assert.ok(/window\.supabaseLoadPlayerDamagesChecked \? window\.supabaseLoadPlayerDamagesChecked\(identity\.id\)/.test(rm) && /if \(!res \|\| !res\.ok \|\| !Array\.isArray\(res\.rows\)\) \{ _myMocksHide\(card, identity\); return; \}/.test(rm), '取れなかったときに「未登録」に偽装する (読めなくても [] を返す口を使っている)');
+        assert.ok(/if \(identity\?\.id && String\(getCurrentIdentity\(\)\?\.id \?\? ''\) !== String\(identity\.id\)\) return;\s*\n\s*const seq = \+\+_myMocksSeq;/.test(rm), 'いまの名乗りでない人のぶんで世代を進める (いまの人の描きかけを捨てる)');
+        assert.ok(/_smkOnIdentityChange\(\);[^\n]*\n\s*_myMocksOnIdentityChange\(\);/.test(html) && /function _myMocksOnIdentityChange\(\) \{\s*\n\s*try \{/.test(html), '名乗り直したときに前の人の模擬のカード・並び・黒を外していない (起動の途中でも落ちないように try)');
         assert.ok(/sm\.teamsOf\(res\.rows, mockDamageOf\)/.test(rm) && /sm\.homeSummary\(\{ order, teams, b5Weak, late,/.test(rm) && /_homeRaidPhase\(season\)/.test(rm), '段・数・時期をドメインで決めていない');
         assert.ok(/dom\.b5SecondOf\(\{ availableSlots: Array\.isArray\(slots\) \? slots : \[\], loadoutsByAttr: \{\} \}, b5Weak\)/.test(rm), '18 時以降の判定が b5SecondOf でない');
         assert.ok(!/次は/.test(rm), 'ボタン・文に「次は ○○」を付けている (ふるり ⑤)');
-        assert.ok(/function _myMocksHide\(card\) \{\s*\n\s*card\.style\.display = 'none';\s*\n\s*card\.classList\.remove\('dc-hero'\);\s*\n\s*_myMocksPlace\(null\);/.test(html), '隠すときに並びの class / 黒を外していない');
-        assert.equal((html.match(/_myMocksPlace\(/g) || []).length, 3, '並びの class を付け外す所が _myMocksPlace の定義 + 描画 + 隠す、でない');
+        assert.ok(/function _myMocksHide\(card, identity\) \{\s*\n\s*card\.style\.display = 'none';\s*\n\s*card\.classList\.remove\('dc-hero'\);\s*\n\s*_myMocksPlace\(null\);\s*\n\s*_myMocksSetHero\(null, identity\);/.test(html), '隠すときに並びの class / 黒 / ヒーローへ渡した黒を外していない');
+        assert.equal((html.match(/_myMocksPlace\(/g) || []).length, 4, '並びの class を付け外す所が _myMocksPlace の定義 + 描画 + 隠す + 名乗り直し、でない');
         assert.equal((html.match(/classList\.toggle\('mym-(?:pre|day)'/g) || []).length, 2, '並びの class を _myMocksPlace の外で付け外している');
         // 並びは CSS の order (上の組をひとまとめに負の値) + PC は dense
         for (const r of ['body.member-lite:is(.mym-pre, .mym-day) #tab-mypage > .container > :first-child { order: -4; }', 'body.member-lite:is(.mym-pre, .mym-day) #tab-mypage > .container > .dc-profile-card { order: -3; }',
             'body.member-lite.mym-pre #tab-mypage #myMocksCard { order: -2; }', 'body.member-lite.mym-pre #tab-mypage #myNextActionCard { order: -1; }',
             'body.member-lite.mym-day #tab-mypage #myNextActionCard { order: -2; }', 'body.member-lite.mym-day #tab-mypage #myMocksCard { order: -1; }',
-            '@media (min-width: 700px) { body.member-lite #tab-mypage > .container { grid-auto-flow: row dense; } }']) assert.ok(css.includes(r), '並びの CSS が無い: ' + r);
+            '@media (min-width: 700px) { body.member-lite:is(.mym-pre, .mym-day) #tab-mypage > .container { grid-auto-flow: row dense; } }']) assert.ok(css.includes(r), '並びの CSS が無い: ' + r);
+        assert.ok(!/body\.member-lite #tab-mypage > \.container \{ grid-auto-flow/.test(css), '上げていないときのホームまで詰めている (dense は上げている間だけ: Codex)');
         assert.ok(/function _afterOpsModeChanged\(\) \{[\s\S]{0,900}?const p = renderMyMocksReadonly\(getCurrentIdentity\(\)\);/.test(html), '運営モードの切替で模擬のカード (と並びの class) を描き直していない');
         assert.equal((html.match(/renderMyTodayBlocks\(identity\); renderMyMocksReadonly\(identity\);/g) || []).length, 2, 'きょうの凸と同じ場所で描いていない');
         assert.equal((html.match(/renderMyTodayBlocks\(null\); renderMyMocksReadonly\(null\);/g) || []).length, 1, '名乗りなしの経路で隠していない');
@@ -9578,7 +9581,8 @@ console.log('\ngrowthDomain:');
             && /\} else if \(!lite && season && attrs >= 5\) \{/.test(hero) && /\} else if \(!lite && season\) \{/.test(hero), '模擬の状態 (B1 / C0 / C1 / C3 / C2) がメンバーにも出る');
         assert.ok(!/openMySelfMock/.test(hero) && !/liteNote|missAttrs/.test(hero), 'メンバーのヒーローに模擬のボタン・文が残っている');
         assert.equal((hero.match(/cta = mockCta\(\);/g) || []).length, 3, 'mockCta を使う場所が 3 か所 (運営で足りないとき: B1 / C0 / C1) でない');
-        assert.ok(/hero = !mocksBlack;\s*\n\s*_heroLiteSetup = lite;/.test(hero) && (hero.match(/hero = !mocksBlack;/g) || []).length === 2, 'S1 / S2 が模擬のカードの黒を見ていない (黒は 1 枚)');
+        assert.ok(/hero = !mocksBlack\(\);\s*\n\s*_heroLiteSetup = lite;/.test(hero) && (hero.match(/hero = !mocksBlack\(\);/g) || []).length === 2, 'S1 / S2 が模擬のカードの黒を見ていない (黒は 1 枚)');
+        assert.ok(/const mocksBlack = \(\) => /.test(hero), '模擬のカードの黒を、通知・時間の確認を待つ前に読んでいる (待つ間に黒になると 2 枚になる)');
         assert.ok(/\} else if \(lite && ph\.phase === 'pre' && ph\.days != null && ph\.days <= 1\) \{/.test(hero), 'メンバーの前日 (B2) が homePhase を見ていない');
         assert.ok(/card\.style\.display = 'none';\s*\n\s*card\.innerHTML = '';\s*\n\s*return;/.test(hero), 'メンバーで出すものが無いときに隠していない');
         // Discord の逃げ道 (決めたこと ⑤) は模擬のカードの 0 件のとき
@@ -16496,6 +16500,80 @@ console.log('\n📸 自分の模擬を登録する (2026-12-06):');
         const d = sm.crossDups({ teams: { fire: [{ team: T('ABCDE') }, { team: T('AFGHI') }], water: [{ team: T('AKLMN') }], wind: [{ team: T('OPQRB') }] }, order: ['wind', 'fire', 'water'] });
         assert.deepEqual(d, [{ a: 'wind', b: 'fire', chars: ['B'] }, { a: 'fire', b: 'water', chars: ['A'] }], '組の順・同じ属性の中を数えない、が違う');
     });
+    test('selfMockDomain.maxDisjoint (ホームの模擬のカード・運営のヒーロー): 3 つとも互いに被らないときだけ 3 / キャラの無い編成は被らない / 0 件は 0', () => {
+        const S = (str) => ({ chars: str.split('') });
+        assert.equal(sm.maxDisjoint([]), 0);
+        assert.equal(sm.maxDisjoint([S('AB')]), 1);
+        assert.equal(sm.maxDisjoint([S('AB'), S('AC')]), 1, '被る 2 つを 2 と数えた');
+        assert.equal(sm.maxDisjoint([S('AB'), S('CD'), S('CE')]), 2, '2 つ目と 3 つ目が被るのに 3 と数えた');
+        assert.equal(sm.maxDisjoint([S('AB'), S('CD'), S('AE')]), 2, '1 つ目と 3 つ目が被るのに 3 と数えた');
+        assert.equal(sm.maxDisjoint([S('AB'), S('CD'), S('EF')]), 3);
+        assert.equal(sm.maxDisjoint([S('AB'), { chars: [] }, S('AC')]), 2, 'キャラの無い編成は被らない (緩い側) — でも A の 2 つは被る');
+        assert.equal(sm.maxDisjoint([S('AB'), S('CD'), S('CE'), S('FG')]), 3, '4 つの中から 3 つ選べない');
+    });
+    test('selfMockDomain.homeSummary: 段 ① 3 凸ぶん → ② ボス 5 用 2 編成 (18 時以降の人だけ) → ③ 5 属性 / 同じ属性の同じ顔ぶれは 1 つ (b5・counts も) / triples は互いに被らない 3 つ組の数 (キャラの無い編成があれば null) / いま = 済んでいない最初の段', () => {
+        const tm = (str) => ({ team: str.split('').map(c => 'キャラ' + c), dmgB: 10 });
+        const order = ['wind', 'iron', 'fire', 'electric', 'water'];
+        // 0 件
+        const z = sm.homeSummary({ order, teams: {}, b5Weak: 'water', late: true });
+        assert.equal(z.squads, 0); assert.equal(z.attrs, 0); assert.deepEqual(z.missing, order); assert.equal(z.current, 'three'); assert.equal(z.triples, 0);
+        assert.deepEqual(z.steps.map(x => x.key), ['three', 'b5', 'five']); assert.deepEqual(z.b5, { have: 0, need: 2, overlap: false }); assert.deepEqual(z.counts, {});
+        // 18 時以降でない人 / ボス 5 の弱点が分からない人は 2 段
+        assert.deepEqual(sm.homeSummary({ order, teams: {}, b5Weak: 'water', late: false }).steps.map(x => x.key), ['three', 'five']);
+        assert.deepEqual(sm.homeSummary({ order, teams: {}, b5Weak: null, late: true }).steps.map(x => x.key), ['three', 'five']);
+        assert.equal(sm.homeSummary({ order, teams: {}, b5Weak: 'water', late: false }).b5, null);
+        // 同じ顔ぶれは 1 つ (並びが違っても・名前の書き方が違っても)
+        const dup = sm.homeSummary({ order, teams: { water: [tm('ABCDE'), { team: ['キャラE', 'キャラD', 'キャラC', 'キャラB', 'キャラA'], dmgB: 11 }], fire: [tm('FGHIJ')] }, b5Weak: 'water', late: true });
+        assert.equal(dup.b5.have, 1, '同じ顔ぶれの 2 行をボス 5 用の 2 編成と数えた');
+        assert.deepEqual(dup.counts, { water: 1, fire: 1 }, 'counts が同じ顔ぶれを 2 つと数えた');
+        assert.equal(dup.squads, 2, '同じ顔ぶれの 2 行で部隊が増えた');
+        const nf = sm.homeSummary({ order, teams: { water: [tm('ABCDE'), { team: ['ｷｬﾗA', 'キャラB', 'キャラC', 'キャラD', 'キャラE'], dmgB: 11 }] }, b5Weak: 'water', late: true, resolve: (c) => c.normalize('NFKC') });
+        assert.equal(nf.b5.have, 1, '正規化した名前で同じ顔ぶれをまとめていない');
+        // キャラの無い編成はまとめない (照合できない)・triples は null
+        const cl = sm.homeSummary({ order, teams: { water: [{ team: [], dmgB: 5 }, { team: [], dmgB: 6 }], fire: [tm('ABCDE')] }, b5Weak: 'water', late: true });
+        assert.equal(cl.b5.have, 2, 'キャラの無い編成どうしをまとめた'); assert.equal(cl.triples, null, 'キャラの無い編成があるのに組の数を出した'); assert.equal(cl.squads, 3);
+        // triples: 互いに被らない 3 つ組の数 (同じ属性の 2 編成も 1 凸ずつ)
+        const tr = sm.homeSummary({ order, teams: { wind: [tm('ABCDE')], iron: [tm('FGHIJ')], fire: [tm('KLMNO'), tm('AFKPQ')], water: [tm('PRSTU')] }, b5Weak: 'water', late: true });
+        // 組: {ABCDE,FGHIJ,KLMNO} / {ABCDE,FGHIJ,PRSTU} / {ABCDE,KLMNO,PRSTU} / {FGHIJ,KLMNO,PRSTU} = 4 (AFKPQ は A・F・K・P と被る)
+        assert.equal(tr.triples, 4, '互いに被らない 3 つ組の数が違う');
+        const tr2 = sm.homeSummary({ order, teams: { wind: [tm('ABCDE')], iron: [tm('FGHIJ')], fire: [tm('FKLMN')] }, b5Weak: 'water', late: true });
+        assert.equal(tr2.triples, 0, '2 つ目と 3 つ目が被るのに組に数えた'); assert.equal(tr2.squads, 2);
+        // いま = 済んでいない最初の段 (5 属性が先に済んでいても ② がいま)
+        const five = sm.homeSummary({ order, teams: { wind: [tm('ABCDE')], iron: [tm('FGHIJ')], fire: [tm('KLMNO')], electric: [tm('PQRST')], water: [tm('UVWXY')] }, b5Weak: 'water', late: true });
+        assert.equal(five.current, 'b5'); assert.deepEqual(five.steps.map(x => x.done), [true, false, true]); assert.equal(five.complete, false); assert.equal(five.attrs, 5); assert.deepEqual(five.missing, []);
+        const all = sm.homeSummary({ order, teams: { ...{ wind: [tm('ABCDE')], iron: [tm('FGHIJ')], fire: [tm('KLMNO')], electric: [tm('PQRST')] }, water: [tm('UVWXY'), tm('Zabcd')] }, b5Weak: 'water', late: true });
+        assert.equal(all.complete, true); assert.equal(all.current, null); assert.deepEqual(all.b5, { have: 2, need: 2, overlap: false }); assert.equal(all.counts.water, 2);
+        // ボス 5 の 2 編成はキャラが被らない 2 つ (被っていれば overlap)
+        const ov = sm.homeSummary({ order, teams: { water: [tm('ABCDE'), tm('AFGHI')] }, b5Weak: 'water', late: true });
+        assert.deepEqual(ov.b5, { have: 1, need: 2, overlap: true }, 'キャラが被る 2 編成をボス 5 用の 2 編成と数えた');
+        // ① と組の数は Lv1〜3 で使える編成だけ: ボス 5 の弱点に 2 行以上あれば枠 ② 以降は Lv4 だけ (ソルバーの secondB5Lv4Only)。遅くない人も同じ
+        const slotOf = (str, slot) => ({ ...tm(str), slot });
+        const l4 = sm.homeSummary({ order, teams: { fire: [slotOf('ABCDE', 1)], water: [slotOf('AFGHI', 1), slotOf('KLMNO', 2)], iron: [slotOf('PQRST', 1)] }, b5Weak: 'water', late: false });
+        assert.equal(l4.squads, 2, 'Lv4 でだけ使うボス 5 の 2 つ目を 3 凸ぶんに数えた'); assert.equal(l4.triples, 0);
+        const l4b = sm.homeSummary({ order, teams: { fire: [slotOf('ABCDE', 1)], water: [slotOf('KLMNO', 2)], iron: [slotOf('PQRST', 1)] }, b5Weak: 'water', late: false });
+        assert.equal(l4b.squads, 3, 'ボス 5 の弱点に 1 行だけなら枠 ② でも Lv1〜3 で使う (ソルバーと同じ)');
+        const l4c = sm.homeSummary({ order, teams: { fire: [slotOf('ABCDE', 1), slotOf('UVWXY', 2)], water: [slotOf('KLMNO', 1)], iron: [slotOf('PQRST', 1)] }, b5Weak: 'water', late: false });
+        assert.equal(l4c.squads, 3); assert.equal(l4c.triples, 4, 'ボス 5 の弱点でない属性の 2 つ目は Lv1〜3 でも使う');
+        // 属性の数は 1 編成でも 1 つ / missing はボスの順
+        const two = sm.homeSummary({ order, teams: { fire: [tm('ABCDE')], wind: [tm('FGHIJ')] } });
+        assert.equal(two.attrs, 2); assert.deepEqual(two.missing, ['iron', 'electric', 'water']);
+    });
+    test('selfMockDomain.homePhase: シーズン無し = none / レイド日 = day / そのあと = after / それより前 = pre + 暦の日数 (ハード日の 0〜4 時 = 0) / 壊れた日付 (暦に無い日も) は pre・日数なし', () => {
+        const S = { hard_date: '2026-12-12' };
+        assert.deepEqual(sm.homePhase({ season: null, dayKey: '2026-12-10', today: '2026-12-10' }), { phase: 'none', days: null });
+        assert.deepEqual(sm.homePhase({ season: S, dayKey: '2026-12-12', today: '2026-12-12' }), { phase: 'day', days: 0 });
+        assert.deepEqual(sm.homePhase({ season: S, dayKey: '2026-12-12', today: '2026-12-13' }), { phase: 'day', days: 0 }, '翌 2 時もレイド日');
+        assert.deepEqual(sm.homePhase({ season: S, dayKey: '2026-12-13', today: '2026-12-13' }), { phase: 'after', days: null });
+        assert.deepEqual(sm.homePhase({ season: S, dayKey: '2026-12-11', today: '2026-12-11' }), { phase: 'pre', days: 1 });
+        assert.deepEqual(sm.homePhase({ season: S, dayKey: '2026-12-11', today: '2026-12-12' }), { phase: 'pre', days: 0 }, 'ハード日の 0〜4 時は「きょう 5 時から」');
+        assert.deepEqual(sm.homePhase({ season: S, dayKey: '2026-12-01', today: '2026-12-01' }), { phase: 'pre', days: 11 });
+        assert.deepEqual(sm.homePhase({ season: { hard_date: '2026-12-12T00:00:00+09:00' }, dayKey: '2026-12-11', today: '2026-12-11' }), { phase: 'pre', days: 1 }, '日時の形のハード日を読めない');
+        for (const bad of [{ hard_date: null }, { hard_date: '' }, { hard_date: 'あした' }, { hard_date: '2026-02-30' }]) {
+            assert.deepEqual(sm.homePhase({ season: bad, dayKey: '2026-03-01', today: '2026-03-01' }), { phase: 'pre', days: null }, `壊れたハード日 ${JSON.stringify(bad)} を読んだ`);
+        }
+        assert.deepEqual(sm.homePhase({ season: S, dayKey: '2026-12-32', today: '2026-12-10' }), { phase: 'pre', days: null }, '暦に無い dayKey を読んだ');
+        assert.deepEqual(sm.homePhase({ season: S, dayKey: '2026-12-10', today: 'x' }), { phase: 'pre', days: null }, 'today が読めないのに日数を出した');
+    });
     test('★ 配線: 入口・シート・保存と削除の経路・受け口・撮り方の写真・活動ログの一言・更新履歴', () => {
         assert.ok(html.includes('<script defer src="./js/domain/selfMock.js"></script>'), 'selfMock.js を読んでいない');
         assert.ok(/<div class="player-select-modal" id="mySelfMockModal">[\s\S]*?<button class="ps-close" onclick="closeMySelfMock\(\)">閉じる<\/button>[\s\S]*?<div id="smkBody"><\/div>\s*<input type="file" id="smkFileInput" accept="image\/\*" multiple style="display:none;" onchange="handleSmkFiles\(event\)">/.test(html), 'シート (閉じる・本文・写真の選択 = 2 枚を一緒に) が無い');
@@ -16525,8 +16603,9 @@ console.log('\n📸 自分の模擬を登録する (2026-12-06):');
         // 📸 あなたの模擬 (2026-12-07 上に置くカード): タイル (押すとその属性のシート・ボス 5 用の 2 つ目は add)・一覧の「直す」(その編成)・大きなボタン (属性なし / 2 編成目)
         assert.ok(html.includes('<div id="myMocksTitle" class="mym-title">📸 あなたの模擬</div>'), 'カードの名前が 📸 あなたの模擬 でない');
         const rm = html.match(/\n        async function renderMyMocksReadonly\(identity\) \{[\s\S]*?\n        \}\n/)?.[0] || '';
-        assert.ok(/openMySelfMock\('\$\{a\}', \$\{Number\(t\.slot\) \|\| 1\}\)">直す<\/button>/.test(rm) && /onclick="openMySelfMock\('\$\{a\}'\$\{needB5 \? ", 'add'" : ''\}\)"/.test(rm)
-            && /onclick="_homeOpenSelfMock\(\)"/.test(rm) && /onclick="openMySelfMock\('\$\{b5Weak\}', 'add'\)">＋ ボス 5 用の 2 編成目を登録する<\/button>/.test(rm), '📸 の タイル・「直す」・大きなボタン が無い');
+        assert.ok(/openMySelfMock\('\$\{a\}', \$\{Number\(t\.slot\) \|\| 1\}\)">直す<\/button>/.test(rm) && /onclick="openMySelfMock\('\$\{a\}'\$\{how\}\)"/.test(rm)
+            && /const how = needB5 \? \(b5Ask \? '' : ", 'add'"\) : '';/.test(rm) && /const b5Ask = !!\(sum\.b5 && \(teams\[b5Weak\] \|\| \[\]\)\.length > sum\.b5\.have\);/.test(rm)
+            && /onclick="_homeOpenSelfMock\(\)"/.test(rm) && /onclick="openMySelfMock\('\$\{b5Weak\}'\$\{b5Ask \? '' : ", 'add'"\}\)">＋ ボス 5 用の 2 編成目を登録する<\/button>/.test(rm), '📸 の タイル・「直す」・大きなボタン が無い');
         assert.ok(!/＋ スクショから|＋ 2 編成目</.test(rm), '一覧にタイルと同じ意味の ＋ を置いている (ボタンの監査 ①)');
         // ホームから属性なしで開くときは飛ばした属性も候補に戻す (そのままだと開く先が「全部見ました」になる: Codex)
         assert.ok(/function _homeOpenSelfMock\(\) \{\s*\n\s*if \(!_smk\.busy\) _smk\.skipped = new Set\(\);\s*\n\s*return openMySelfMock\(\);/.test(html), 'ホームのボタンが飛ばした属性を戻していない');
