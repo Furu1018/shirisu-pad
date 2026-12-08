@@ -383,7 +383,7 @@
             const avail = availableBlocks(p, bl);
             if (!avail.includes(idx)) continue;
             // ★ 3 凸を済ませた人は札を作らない (2026-12-08 ふるり「本番の 🧱 組む で凸が終わった人を候補に出さない」)。始まりの盤面で数える = 手前のブロックの予定で 3 凸になる人も
-            //   (このブロックでは置けない)。名前は trayDone が返す (置き場の上に「✓ 3 凸済み N 人は出していません」)。
+            //   (このブロックでは置けない)。名前は trayDone が返す (「置けない」の一覧の最後に「✓ 3 凸済み N 人は出していません」)。
             //   3 凸は済んでいないが置ける凸が 0 の人 (凸数の希望・後ろのブロックに置いた駒) は今までどおり「凸なし」の札で出す (ふるり 12/8: 外せば置けるので居ることが分かるほうがよい)
             if (doneAtStart(p)) continue;
             // 残り凸 = 1 日の残り (始まりの盤面 = 前のブロックの凸は済んだこと) − 後ろのブロックに置いた数。凸数を言った人は、このブロックの凸数 − このブロックで済んだ数 まで (レビュー)
@@ -444,6 +444,31 @@
         if (row.done) return { ok: false, label: `${row.name} は Lv${level} で撃破済みです (次のレベルは次のブロックから)` };
         if (Number(piece.remaining) - Number(usedHere || 0) <= 0) return { ok: false, label: `${piece.name} はこのブロックで置ける凸がありません (3 凸 / 凸数の希望 / 後ろのブロックに置いた分)` };
         return { ok: true };
+    }
+
+    /** そのブロックの盤に、その人の駒がいくつ置いてあるか (canDrop の usedHere と同じ数え方) */
+    function usedHereOf(o, memberId) {
+        return ((o && Array.isArray(o.rows)) ? o.rows : []).reduce((t, r) => t + ((r && Array.isArray(r.pieces)) ? r.pieces : []).filter(a => a && String(a.memberId) === String(memberId)).length, 0);
+    }
+
+    /**
+     * 🧩 ピース置き場の札の区分 (2026-12-08 ふるり「置いたピースが灰色になるだけで畳まれていない。『置けるピース』の判別が分かりにくい」)。
+     *   ok = いま盤に置ける / placed = もう置いた (here = このブロック・else = 別のブロック) /
+     *   ng = いまは置けない (used = きょう使ったキャラ / dup = 置いた別の編成とキャラが被る / none = このブロックで置ける凸が無い / boss = 相手のボスがいない・撃破)。
+     * ★ 見せるだけ — 決まりは canDrop / bossState のまま (増やさない)。ok は「その属性の行に canDrop が通る」と同じ (テストが突き合わせる)。
+     *   残りは canDrop と同じ数え方 = remaining (このブロックの始まりの残り) − このブロックにもう置いた凸 (usedHere)。
+     *   以前の札は remaining だけを見ていたので、このブロックの凸を置き切った人の残りの札が白いまま (押して初めて断られる) だった。
+     * @returns {{ group:'ok', row, level }|{ group:'placed', why:'here'|'else' }|{ group:'ng', why:'used'|'dup'|'none'|'boss', st? }|null}
+     */
+    function trayState({ piece, ov, idx, first = 0, usedHere = 0 } = {}) {
+        if (!piece) return null;
+        if (piece.placedIdx != null) return { group: 'placed', why: Number(piece.placedIdx) === Number(idx) ? 'here' : 'else' };
+        if (piece.blocked === 'used') return { group: 'ng', why: 'used' };
+        if (piece.blocked) return { group: 'ng', why: 'dup' };
+        if (!(Number(piece.remaining) - Number(usedHere || 0) > 0)) return { group: 'ng', why: 'none' };
+        const st = bossState({ ov, idx, first, attr: piece.attr });
+        if (!st || !st.ok) return { group: 'ng', why: 'boss', st: st || null };
+        return { group: 'ok', row: st.row, level: st.level };
     }
 
     /**
@@ -566,5 +591,5 @@
         }) };
     }
 
-    root.blockBuildDomain = { usedConflicts, pinBlockIdx, blockPins, pinsPlan, pinsFingerprint, attacksAt, overview, availableBlocks, inBlockOf, trayPieces, trayDone, todayLine, canDrop, hourIdxOfIso, dropPiece, withoutPieces, lockKind, bossState, lockOutlook, pieceGuide, pinChanges, EPS };
+    root.blockBuildDomain = { usedConflicts, pinBlockIdx, blockPins, pinsPlan, pinsFingerprint, attacksAt, overview, availableBlocks, inBlockOf, trayPieces, trayDone, todayLine, canDrop, usedHereOf, trayState, hourIdxOfIso, dropPiece, withoutPieces, lockKind, bossState, lockOutlook, pieceGuide, pinChanges, EPS };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -33,7 +33,10 @@ const DONE = {
         'member:1366:mymtop+rows12', 'member:900:mymtop+rows12', 'member:1366:mocks=0+rows12', 'member&start=report:1366:mymday+rows12', 'member&start=report:900:rows12'],
     // 🧱 組む (2026-11-17): 前日は「このブロックのみ」の段が開いている (PC 幅の見出しは 1 行 = hit40 が効く) / 当日は盤に駒・置いた札・やり直す。:piece = ピースを押して 🧭 ガイドを出した所
     //   :done = 置き場の人を 1 人 3 凸済みにして「✓ 3 凸済みの N 人は出していません」を開いた所 (2026-12-08)。done+piece = そのうえでピースを押して 🧭 の「きょう」の 1 行も
-    'ops/組む': ['ops-eve:390', 'ops-eve:1366', 'ops-day:390', 'ops-day:1366', 'ops-eve:390:piece', 'ops-day:390:piece', 'ops-day:1366:piece', 'ops-day:390:done', 'ops-day:1366:done+piece'],
+    //   2026-12-08 (並びの練り直し): ℹ そのほか を開いた所 (click=…summary — 畳んだままの中身は押せる範囲を測れない)・🧭 の帯の「くわしく」の箱 (panel=#obGuidePop = その箱だけを測る)
+    'ops/組む': ['ops-eve:390', 'ops-eve:1366', 'ops-day:390', 'ops-day:1366', 'ops-eve:390:piece', 'ops-day:390:piece', 'ops-day:1366:piece', 'ops-day:390:done', 'ops-day:1366:done+piece',
+        'ops-eve:390:click=#opsBuild .ob-etc > summary', 'ops-eve:1366:click=#opsBuild .ob-etc > summary', 'ops-day:1366:click=#opsBuild .ob-etc > summary',
+        'ops-day:390:piece+click=#obBar [data-ob-more]+panel=#obGuidePop', 'ops-day:1366:piece+click=#obBar [data-ob-more]+panel=#obGuidePop', 'ops-eve:320:piece'],
     // 👥 メンバー (段階 3・2026-11-26): 👥 状況 / 📸 模擬 の切り替えで 1 枚ずつ。前日は 📸 模擬 / 当日は 👥 状況 から開く。1 人 1 行 (押すと開く) は前日・当日・320px・PC (2 列) で測る
     'ops/メンバー': ['ops-eve:390', 'ops-day:390', 'ops-day:1366',
         'ops-eve:390:click=[onclick="setOpsMv(\'status\')"]+need=#opsMbRows .dc-mb-row.one+gone=#opsSecMockIntake .mk-tbl', 'ops-eve:390:click=[onclick="setOpsMv(\'status\')"]+click=#opsMbRows .dc-mb-who+need=#opsMbRows .dc-mb-row.open .mb1-det', 'ops-day:390:click=#opsMbRows .dc-mb-who+need=#opsMbRows .dc-mb-row.open .mb1-det',
@@ -182,7 +185,8 @@ const CHECK = (sheetSel) => `(() => {
         //   ① 押せる範囲 (::before) の高さが 40px 以上 (数字)  ② その範囲の点が、実際にこのボタンに当たる (::before が無い・消えている・pointer-events が無い・親で切れている・別の部品に覆われている、を拾う)。
         //   ② はボタンを画面の真ん中に寄せ (すぐ動かす — なめらかなスクロールの途中を測らない)、左・中・右 × 上 19.5px・真ん中・下 19.5px の 9 点で elementFromPoint を見る。押したあとの動き (disabled など) までは見ない
         //   さらに ③ 広げた範囲が、すぐ上下の別の押せる部品を取っていないか (下の ③)
-        if (e.classList.contains('hit40')) {
+        //   ★ 畳んだ <details> の中の部品は測らない (2026-12-08: 🧱 組む の ℹ そのほか の中に hit40 を置いた)。箱はあるが描かれておらず (content-visibility)、指も当たらない — 開いた場面 (click=…summary) で測る
+        if (e.classList.contains('hit40') && (typeof e.checkVisibility !== 'function' || e.checkVisibility())) {
             const hb = parseFloat(getComputedStyle(e, '::before').height);
             e.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
             const q = e.getBoundingClientRect(); const cy = q.top + q.height / 2;
@@ -343,9 +347,15 @@ const runScene = async (tab, scene) => {
             for (const a of (act || '').split('+').filter(Boolean)) {
                 if (active !== 'tab-' + tabId) break;
                 if (a === 'piece') {
-                    const pressed = await ev(`(() => { const b = document.querySelector('#opsBuild .obt:not(.off):not(.ng)'); if (!b) return false; b.click(); return true; })()`);
+                    // 2026-12-08 (並びの練り直し): 置き場は「置ける」に戻してから押す (:done のあとは「置けない」を見ている)。押すと画面の下の帯 (#obBar) に 残り N 凸・「B◯ に置く」が出る。
+                    const pressed = await ev(`(async () => { const ok = document.querySelector('#opsBuild [data-ob-view="ok"][aria-pressed="false"]'); if (ok) { ok.click(); await new Promise(r => setTimeout(r, 200)); } const b = document.querySelector('#opsBuild .obt:not(.off):not(.ng)'); if (!b) return false; b.click(); return true; })()`);
                     if (!pressed) { active = 'ピースが無い (押せない)'; }
-                    else { await settle(); if (!(await ev(`(() => { const vis = (e) => !!e && e.getClientRects().length > 0 && e.getBoundingClientRect().height > 0 && getComputedStyle(e).visibility !== 'hidden'; return vis(document.querySelector('#opsBuild .obt.sel')) && vis(document.querySelector('#obGuide .obg-h')) && vis(document.querySelector('#obGuide .obg-today')) && /^残り \\d 凸/.test(document.querySelector('#obGuide .obg-today .k')?.textContent || '') && /凸済み: /.test(document.querySelector('#obGuide .obg-today')?.textContent || ''); })()`))) active = '押したのにピースが選ばれない / ガイド (「きょう」の 残り N 凸・凸済み) が見えない'; }
+                    else {
+                        await settle();
+                        const VIS = `const vis = (e) => !!e && e.getClientRects().length > 0 && e.getBoundingClientRect().height > 0 && getComputedStyle(e).visibility !== 'hidden';`;
+                        if (!(await ev(`(() => { ${VIS} return vis(document.querySelector('#opsBuild .obt.sel')) && vis(document.querySelector('#obBar .ob-bar-id .nm')) && /^残り \\d 凸/.test(document.querySelector('#obBar .ob-bar-left')?.textContent || '') && vis(document.querySelector('#obBar [data-ob-put]')) && getComputedStyle(document.getElementById('obBar')).position === 'sticky'; })()`))) active = '押したのにピースが選ばれない / 下の帯 (名前・残り N 凸・「B◯ に置く」) が見えない';
+                        // 🧭 の中身 (くわしく = 帯の上に開く箱) は、click=#obBar [data-ob-more]+panel=#obGuidePop の場面で測る (開いたままタブ全体を測ると、箱の下の部品が「押せない」と出る)
+                    }
                 } else if (a === 'done') {
                     // ✓ 3 凸済みの 1 行 (2026-12-08): 置き場のいちばん上の人を、練習の偽のサーバ (このページのメモリだけ) で 3 凸済みにして盤面を読み直す →
                     //   その人の札が消えて置き場の上に「✓ 3 凸済みの N 人は出していません」が出る。押して名前を開き、開いた中身が見えていること
@@ -353,6 +363,10 @@ const runScene = async (tab, scene) => {
                         const pid = String(b.dataset.obPiece || '').split(':')[0]; const have = P.db.tables.attacks.filter(x => String(x.season_id) === String(s.season.id) && String(x.player_id) === pid).length;
                         for (let i = have; i < 3; i++) P.db.insert('attacks', { season_id: s.season.id, player_id: Number(pid), attack_date: s.season.hard_date, attack_number: i + 1, boss_number: 1 + i, damage_raw: 1e9, reported_at: new Date(Date.now() - (3 - i) * 36e5).toISOString() });
                         opsStore.invalidate(); await opsStore.load(); renderOpsBuild();
+                        if (document.querySelector('#opsBuild .obt[data-ob-piece^="' + pid + ':"]')) return false;
+                        // 2026-12-08: 1 行は「置けない」の一覧の最後 (置ける札の上の 1 行をやめた) → 切り替えてから開く。「置ける」の一覧には出ていないこと
+                        if (document.querySelector('#opsBuild details.ob-done')) return false;
+                        const ng = document.querySelector('#opsBuild [data-ob-view="ng"]'); if (!ng) return false; ng.click(); await new Promise(r => setTimeout(r, 200));
                         if (document.querySelector('#opsBuild .obt[data-ob-piece^="' + pid + ':"]')) return false;
                         const d = document.querySelector('#opsBuild details.ob-done'); if (!d) return false; d.querySelector('summary').click(); const me = (opsStore.get().players || []).find(x => String(x.id) === pid); return (me && me.name) || false; })()`);
                     if (!ok) active = '3 凸済みの人の札が消えない / 1 行が出ない';
@@ -548,6 +562,15 @@ const runScene = async (tab, scene) => {
                     //   開いている = class open + シートの面 (中身の箱・ドロワーはそのもの) が見えていて指で押せる (HITTABLE: 透明・見えない・pointer-events: none・覆われたシートを通さない)
                     const ok = await ev(`(() => { const hittable = ${HITTABLE}; const e = document.querySelector(${JSON.stringify(q)}); if (!e || !e.classList.contains('open')) return false; const face = e.querySelector('.player-select-content, .player-modal-content, .fururi-help-content') || e; return hittable(face); })()`);
                     if (!ok) { active = 'シート「' + q + '」が開かない'; break; }
+                    sheetSel = q;
+                    await settle();
+                } else if (a.startsWith('panel=')) {
+                    // 重ねて出す箱 (シートではない・2026-12-08: 🧱 組む の 🧭 の帯の「くわしく」= 帯の上に開く箱): 手前の動作で開いた箱が見えていて指で押せること → ここから後ろはその箱だけを測る
+                    //   (開いたままタブ全体を測ると、箱の下に隠れた部品が「押せない」と出る。タブは箱を閉じた場面で測っている)。開いていなければ失敗
+                    const q = a.slice(6);
+                    if (!/^#[\w-]+$/.test(q)) { active = 'panel= は箱の #id で指定する (' + q + ')'; break; }
+                    const ok = await ev(`(() => { const hittable = ${HITTABLE}; return hittable(document.querySelector(${JSON.stringify(q)})); })()`);
+                    if (!ok) { active = '箱「' + q + '」が開かない'; break; }
                     sheetSel = q;
                     await settle();
                 } else { active = '知らない動作: ' + a; break; }

@@ -169,7 +169,7 @@ const DEAD_SRC = between('        function _obDeadText(st, blocks, pt, attr) {',
 const PT_ATTRS = [{ key: 'fire', name: '灼熱' }, { key: 'wind', name: '風圧' }, { key: 'iron', name: '鉄甲' }, { key: 'electric', name: '電撃' }, { key: 'water', name: '水冷' }];
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const mkGuide = (_ob, el = { innerHTML: '' }) => new Function('window', '_ob', 'PT_ATTRS', 'SLOT_JP', '_bbFill', '_charIconHtml', 'escapeHtml', '_obHours', 'document',
-    `${DEAD_SRC}\n${GUIDE_SRC}\nreturn { _obGuideKey, _obGuideHtml };`)(
+    `${DEAD_SRC}\n${GUIDE_SRC}\nreturn { _obGuideKey, _obGuideHtml, _obBarHtml, _obDropTxt };`)(
     { blockBuildDomain: bb }, _ob, PT_ATTRS, { 1: '①', 2: '②', 3: '③' }, () => ['var(--x)', 'var(--y)'], (c, n) => `<i data-c="${esc(c)}" data-n="${n}"></i>`, esc,
     (b) => b.attackRange || b.range, { getElementById: (id) => (id === 'obGuide' ? el : null) });
 test('ガイドの描画: 名前・属性・キャラのアイコン 5 つ・ダメージ / 置くとどうなるか / 出られるブロックのタイル / ほかの編成 (✕ 使えなくなる・○ 残る) / 合計の差', () => {
@@ -264,6 +264,50 @@ test('✓ 3 凸済みの 1 行 (2026-12-08 ふるり「凸が終わった人を�
     assert.ok(!ctx.tray.some(p => p.memberId === 2) && ctx.trayDone.map(d => d.name).join() === 'おはぎ', '3 凸済みの人の札が残った / 1 行に名前が無い');
 });
 
+test('🧭 の帯 (_obBarHtml・2026-12-08 ふるり「詳細は下で固定に」): 名前・編成・絵・ダメージ・残り凸・置くとどうなるか (🧭 と同じ文) /「B◯ に置く」は置けるピースを選んでいるときだけ / 置いたピースに外すボタンは置かない (外すのは駒の ✕) / くわしく = 🧭 の中身 / 何も選んでいなければ案内', () => {
+    const ctx = ctxOf(mkBoard(), { withBoard: true });
+    const ob = { sel: '1:fire:1', view: null, more: false, busy: false };
+    const G = mkGuide(ob);
+    const drop = (x) => (x.match(/<div class="ob-bar-drop">([\s\S]*?)<\/div>/) || [])[1];
+    let h = G._obBarHtml(ctx, G._obGuideKey(ctx));
+    assert.ok(h.startsWith('<div class="ob-bar" id="obBar">') && h.includes('<b class="nm">こむぎ</b>') && h.includes('B1 灼熱PT') && h.includes('<span class="obg-dmg">24.1B</span>'), `帯の見出しが違う: ${h.slice(0, 400)}`);
+    assert.equal((h.match(/<div class="ob-bar-id">[\s\S]*?<\/div>/)[0].match(/data-c=/g) || []).length, 5, 'キャラの絵が 5 つ出ていない');
+    assert.match(h, /<div class="ob-bar-left">残り \d 凸/, '残り凸 (🗓 きょう と同じ数え方) が無い');
+    // 置くとどうなるか は 🧭 と同じ文 (_obDropTxt が唯一)
+    assert.equal(drop(h), '<span class="obg-drop ok">B1 ボス1: あと 18.2B → 置くと 撃破 ✓ 余り 5.9B</span>');
+    assert.ok(G._obGuideHtml(ctx, '1:fire:1').includes(drop(h)), '帯と 🧭 で置き先の文が違う');
+    // 「B◯ に置く」: 置けるピースを選んでいるときだけ・処理中は押せない
+    assert.match(h, /<button type="button" class="ob-put" data-ob-put="1">B1 に置く<\/button>/, '「B1 に置く」が無い');
+    ob.busy = true; assert.match(G._obBarHtml(ctx, '1:fire:1'), /data-ob-put="1" disabled>/, '処理中も置ける'); ob.busy = false;
+    // くわしく: 閉じている間は中身を隠す (hidden)・開くと 🧭 の中身
+    assert.ok(/<div class="ob-guide ob-pop" id="obGuidePop" hidden>/.test(h) && /data-ob-more aria-expanded="false" aria-controls="obGuidePop">くわしく/.test(h) && /data-ob-close aria-label="詳細を閉じる"/.test(h), 'くわしく / 閉じる のボタン');
+    ob.more = true; h = G._obBarHtml(ctx, '1:fire:1');
+    assert.ok(/<div class="ob-guide ob-pop" id="obGuidePop"><div class="obg-h">/.test(h) && /aria-expanded="true"/.test(h) && h.includes('この編成を使うと、ほかの編成は') && h.includes('出られるブロック'), 'くわしく を開いても 🧭 の中身が出ない');
+    ob.more = false;
+    // 盤面が無い (実行テストの ctx) でも落ちない: 残りは「このブロックであと置ける凸」
+    assert.match(G._obBarHtml(ctxOf(mkBoard()), '1:fire:1'), /<div class="ob-bar-left">このブロックであと置ける凸 \d<\/div>/);
+    // 選べないピース (押して見ているだけ): 置くボタンは出さず、理由を言う
+    ob.sel = null; ob.view = { key: '1:wind:1', idx: ctx.idx };
+    h = G._obBarHtml(ctx, G._obGuideKey(ctx));
+    assert.ok(!h.includes('data-ob-put') && drop(h).includes('⚠ 置けない: 風圧PT の相手 B2 ボス2 は Lv2 を もう撃破済み'), '置けないピースに「置く」が出る / 理由が無い');
+    assert.ok(drop(G._obBarHtml(ctxOf(mkBoard()), '2:iron:1')).includes('⚠ 使えない: この編成のキャラは、きょうもう使っています'));
+    // 選んでいたピースが置けなくなった (選んだあとで相手のボスが倒れた など) → 置くボタンを出さない
+    ob.view = null; ob.sel = '1:wind:1';
+    assert.ok(!G._obBarHtml(ctx, G._obGuideKey(ctx)).includes('data-ob-put'), '置けなくなったピースに「置く」が出る');
+    // 置いてあるピース: 置くボタンも外すボタンも無い (外すのは盤の駒の ✕ の 1 つ)
+    const placed = ctxOf(mkBoard(), { placed: new Map([['1:iron:1', 3]]), withBoard: true });
+    ob.sel = null; ob.view = { key: '1:iron:1', idx: placed.idx };
+    h = G._obBarHtml(placed, G._obGuideKey(placed));
+    assert.ok(drop(h).includes('D 夕方 に置いてあります') && !h.includes('data-ob-put') && !/data-ob-unpin|data-ob-drop/.test(h), '置いてあるピースの帯に 置く / 外す のボタンがある');
+    // 何も選んでいない: 案内だけ (くわしく の箱も無い)
+    ob.view = null;
+    const he = G._obBarHtml(ctx, G._obGuideKey(ctx));
+    assert.ok(he.startsWith('<div class="ob-bar empty" id="obBar">') && he.includes('ピースを押すと') && !he.includes('obGuidePop') && !he.includes('ポインタ'), '何も選んでいないときの帯');
+    // 名前は HTML にしない
+    const bx = mkBoard(); bx.players[0].name = '<b>x';
+    assert.ok(G._obBarHtml(ctxOf(bx, { withBoard: true }), '1:fire:1').includes('<b class="nm">&lt;b&gt;x</b>'), '名前をエスケープしていない');
+});
+
 // ============================== ③ 🔄 反映 (index.html から切り出して実行) ==============================
 const SYNC_SRC = between("        const _OB_SYNC_AUTO_KEY = 'shirisuko_ob_sync_auto_v1';", '        // ✅ 決定 (シンプル化 S4): 最新の決定の行を読む');
 const FP_SRC = between('        const _obFpRows = (rows) =>', '        const _obPinsFp = ');
@@ -277,7 +321,7 @@ function mkSync({ pins, sel = null, visible = true, auto = true, opsMode = true,
         supabaseLoadReservations: async () => { log.push('load'); if (gate.hold) await gate.hold; if (gate.next instanceof Error) throw gate.next; return gate.next; } };
     const board = mkBoard();
     const api = new Function('window', '_ob', 'localStorage', 'opsStore', 'document', 'renderOpsBuild', 'showNotification', 'PT_ATTRS', 'SLOT_JP', 'escapeHtml', '_obTimeOf', '_opsModeOf', 'setTimeout', 'clearTimeout',
-        `const _obSame = (epoch, sid) => _ob.epoch === epoch && _ob.pinsSeason === sid;\n${FP_SRC}\n${SYNC_SRC.replace(/!_opsMode/g, '!_opsModeOf()')}\nreturn { _obSyncPins, _obSyncNow, _obSyncApply, _obSyncHtml, _obSetSyncAuto, _obSyncDismiss, _obSyncAuto, _obRawSig };`)(
+        `const _obSame = (epoch, sid) => _ob.epoch === epoch && _ob.pinsSeason === sid;\n${FP_SRC}\n${SYNC_SRC.replace(/!_opsMode/g, '!_opsModeOf()')}\nreturn { _obSyncPins, _obSyncNow, _obSyncApply, _obSyncHtml, _obSyncAutoHtml, _obSetSyncAuto, _obSyncDismiss, _obSyncAuto, _obRawSig };`)(
         W2, _ob, { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) },
         { get: () => board }, { getElementById: (id) => (id === 'opsBuild' ? { offsetParent: visible ? {} : null } : (id === 'obSync' ? el : null)) },
         () => log.push('render'), (m) => log.push('note:' + m), PT_ATTRS, { 1: '①', 2: '②', 3: '③' }, esc, () => '12/5 08:45', () => opsMode, () => 0, () => {});
@@ -303,7 +347,10 @@ test('反映: 手が空いていれば自動で反映 — 駒を差し替え・�
     assert.ok(h.includes('ob-sync done') && h.includes('✓ ほかの運営の変更 2 件を反映しました'), '反映の知らせが無い');
     assert.ok(h.includes('<li>さくら が A 朝 · B3 に おはぎ 鉄甲 30.0B を置いた</li>') && h.includes('<li>さくら が A 朝 · B3 の おはぎ 鉄甲 24.1B を外した</li>'), `だれが・何を が違う: ${h}`);
     s.api._obSyncDismiss();
-    assert.ok(s.el.innerHTML.includes('ob-sync idle') && s.el.innerHTML.includes('ほかの運営の駒を自動で反映する'), '閉じたあとにスイッチだけ残っていない');
+    // 2026-12-08: 知らせが無ければ盤の上には何も出さない (スイッチは ℹ そのほか の中 = _obSyncAutoHtml)
+    assert.equal(s.el.innerHTML, '', '閉じたあとに知らせが残った');
+    assert.ok(/<label class="ob-sync-auto hit40"[^>]*><input type="checkbox" onchange="_obSetSyncAuto\(this\.checked\)" checked>ほかの運営の駒を自動で反映する<\/label>/.test(s.api._obSyncAutoHtml()), '自動で反映のスイッチ (ℹ そのほか の中に出す) が無い');
+    assert.ok(mkSync({ pins: base(), auto: false }).api._obSyncAutoHtml().includes('onchange="_obSetSyncAuto(this.checked)">'), '自動 OFF なのにスイッチが入っている');
 });
 test('反映: ピースを選んでいる間は知らせるだけ (駒は差し替えない・盤は描き直さない) → 手が空いたら次の見回りで自動 / 相手が元に戻したら知らせを消す', async () => {
     const s = mkSync({ pins: base(), sel: '1:fire:1', plans: new Map([[0, { fromDecided: null }]]) }); const before = s._ob.pins;
@@ -314,7 +361,7 @@ test('反映: ピースを選んでいる間は知らせるだけ (駒は差し�
     assert.ok(s.el.innerHTML.includes('この端末で 🧮 した結果のうち'), '🧮 した結果が組み直しになり得ると言っていない');
     s.gate.next = base();
     await s.api._obSyncPins();
-    assert.equal(s._ob.syncPending, null); assert.ok(s.el.innerHTML.includes('ob-sync idle'), '元に戻ったのに知らせが残った');
+    assert.equal(s._ob.syncPending, null); assert.equal(s.el.innerHTML, '', '元に戻ったのに知らせが残った');
     s.gate.next = other(); s._ob.sel = null;
     await s.api._obSyncPins();
     assert.equal(s._ob.pins, s.gate.next); assert.equal(s._ob.syncPending, null);
@@ -347,7 +394,7 @@ test('反映 (Codex A): 知らせたあとにこの端末が駒を置いたら�
     assert.ok(s._ob.syncPending, '知らせていない');
     const mine = [...other(), pin(60, { player_id: 1, boss_number: 2, pinned_by: 'ふるり' })];   // 自分で置いた (置く処理が読み直した行 = 相手の変更も入っている)
     s._ob.pins = mine; s.gate.next = mine.map(r => ({ ...r }));
-    assert.ok(s.api._obSyncHtml().includes('ob-sync idle'), 'この端末が駒を書き換えたのに、古い知らせが残った');
+    assert.equal(s.api._obSyncHtml(), '', 'この端末が駒を書き換えたのに、古い知らせが残った');
     assert.equal(s._ob.syncPending, null);
     s.api._obSetSyncAuto(true);
     await new Promise(r => setTimeout(r, 0));
@@ -460,7 +507,7 @@ test('配線: 盤の下にガイド・先頭に知らせの置き場 / 置ける
     assert.ok(r.includes('<div class="ob-main"><div class="ob-board">${rows}</div><div class="ob-guide" id="obGuide">${_obGuideHtml(ctx, _obGuideKey(ctx))}</div></div>'), 'ガイドが盤の下 (左の列) に無い — ピース置き場の中に置くと、乗せるたびにピースが動く');
     assert.ok(r.includes('<div id="obSync">${_obSyncHtml()}</div>'), '知らせの置き場が無い');
     assert.ok(/const viewKey = \(_ob\.view && _ob\.view\.idx === idx\) \? _ob\.view\.key : null;/.test(r) && r.includes("${p.key === viewKey ? ' view' : ''}"), '押して見ているピースの印が無い');
-    assert.ok(/const ifB = \(can === true && !r\.infinite\) \? r\.remB - sel\.dmgB : null;/.test(r) && r.includes('<span class="hp">${hp}</span>${ifTxt}</div>'), '置ける行に「置くと」が無い');
+    assert.ok(/const ifB = \(can === true && !r\.infinite\) \? r\.remB - sel\.dmgB : null;/.test(r) && r.includes('<span class="hp obr-if">${escapeHtml(sel.name)} を置くと → '), '置ける行に「置くと」が無い (2026-12-08: HP の所に出す = 行を増やさない)');
     assert.ok(/_ob\.syncPending = null; _ob\.syncNote = null; _ob\.flash = null; _ob\.view = null;/.test(r), 'シーズンが変わっても前の知らせを持ち越す');
     const poll = between('        function _startCoordPolling() {', '        function _stopCoordPolling() {');
     assert.ok(/if \(_opsMode && document\.getElementById\('tab-ops'\)\?\.classList\.contains\('active'\) && typeof _obSyncPins === 'function'\) _obSyncPins\(\)\.catch\(/.test(poll), '見回りが確かめていない');
@@ -474,24 +521,23 @@ test('配線: 盤の下にガイド・先頭に知らせの置き場 / 置ける
     assert.ok(/if \(!Array\.isArray\(rows\) \|\| !_obSame\(epoch, sid\) \|\| _ob\.busy \|\| _ob\.pins !== before\) return;/.test(sync), '読み取りの追い越しを見ていない');
     assert.ok(/bb\.pinChanges\(_obFpRows\(before\), _obFpRows\(rows\), blocks,/.test(sync), '✓ で実行済みの駒を実行前に戻さずに比べている');
 });
-test('★ 配線: PC のガイドは高さを中身で変えない・画面の下端に貼り付く (2026-11-16 ふるり「スクロールしないと出ない・消えるのと出るのを繰り返してページが上下する」)', () => {
-    // 高さが中身で変わると: 乗せる → ページが伸びる → 離す → 縮む → いちばん下ではスクロール位置がずれて別のピースに乗る → … の繰り返しになる
+test('★ 配線: 🧭 の詳細は画面の下の帯 (貼り付く)・中身は帯の上に重ねて開く / 縦に広い PC は盤の下 — どれもページの長さを中身で変えない (2026-11-16 ふるり「ページが上下する」→ 2026-12-08「スクロールと一緒に動くとわかりにくいので下で固定に」)', () => {
+    // 高さが中身で変わる所をページの流れの中に置くと: 押す → ページが伸びる → 押した札が動く。帯は高さを決めて貼り付け、長い中身は「帯に重ねて」か「高さの決まった枠の中」に出す
     const css = between('        .ob-guide { border:', '        .obg-h {');
     const media = [...css.matchAll(/@media ([^{]+) \{\n([\s\S]*?)\n        \}/g)].map(m => ({ q: m[1].trim(), body: m[2] }));
-    const ruleOf = (b, sel) => (b.body.match(new RegExp('(?:^|\\n)\\s*' + sel.replace(/[.>]/g, '\\$&') + ' \\{([^}]*)\\}')) || [])[1] || '';
-    const hover = media.find(b => b.q === '(hover: hover) and (pointer: fine)');
-    assert.ok(hover, 'ポインタのある端末むけの指定が無い');
-    const g = ruleOf(hover, '.ob-guide');
-    assert.match(g, /(?:^|[;\s])height: \d+px;/, '高さを決めていない (中身で伸び縮みする)');
-    assert.ok(!/min-height|max-height/.test(g), '高さに幅を持たせている (中身で伸び縮みする)');
-    assert.match(g, /position: sticky; bottom: \d+px;/, '画面の下端に貼り付けていない (スクロールしないと見えない)');
-    assert.match(g, /overflow-y: auto;/, '長い中身を枠の中で動かせない');
-    const wide = media.find(b => /min-width: 901px/.test(b.q));
-    assert.ok(wide && /\(hover: hover\) and \(pointer: fine\)/.test(wide.q));
+    const ruleOf = (b, sel) => (b.body.match(new RegExp('(?:^|\\n)\\s*' + sel.replace(/[.>#]/g, '\\$&') + ' \\{([^}]*)\\}')) || [])[1] || '';
+    // 素の指定: 高さ・貼り付けを決めない。盤の下の枠 (#obGuide) はふだん出さない (帯の「くわしく」が既定)
+    const base = (css.match(/^\s*\.ob-guide \{([^}]*)\}/) || [])[1] || '';
+    assert.ok(base && !/height|position/.test(base), '素の指定で高さ・貼り付けを決めている');
+    assert.match(css, /\n\s*#opsBuild #obGuide \{ display: none; \}/, '盤の下の枠をいつも出している (狭い画面で盤の下に長い中身が入る = 押すたびにページが伸びる)');
+    assert.equal(media.length, 2, 'ガイドの @media は 2 つ (2 列の幅 / 縦に広い PC)');
+    // 2 列の幅: 中身は 3 列・区画は中で動かす・名前の行は帯が出すので出さない。ここでは高さも場所も決めない (帯の上 / 盤の下 の箱が決める)
+    const wide = media.find(b => b.q === '(min-width: 901px)');
+    assert.ok(wide, '2 列の幅の指定が無い');
     const gw = ruleOf(wide, '.ob-guide');
-    assert.match(gw, /(?:^|[;\s])height: \d+px;/); assert.ok(!/min-height|max-height|height: auto/.test(gw), '2 列の幅で高さを中身に任せている');
-    assert.ok(!/position:/.test(gw), '2 列の幅で貼り付けを外している');
-    assert.match(gw, /grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1\.3fr\) minmax\(0, 1fr\);/, '3 列に並べていない (高さに収まらない)');
+    assert.match(gw, /grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1\.3fr\) minmax\(0, 1fr\);/, '3 列に並べていない');
+    assert.ok(!/position:|(?:^|[;\s])height:/.test(gw), '2 列の幅で、ガイドそのものに高さ・場所を決めている');
+    assert.match(ruleOf(wide, '.ob-guide > .obg-h'), /display: none;/, '名前の行を帯と 2 つ出している');
     for (const s of ['.obg-s-drop', '.obg-s-blk', '.obg-s-mates', '.obg-sum']) assert.ok(ruleOf(wide, '.ob-guide > ' + s), s + ' の置き場が無い');
     assert.match(ruleOf(wide, '.ob-guide > .obg-s-mates'), /overflow-y: auto;/, 'ほかの編成が多い人の行が切れる');
     // 枠の中で動かす区画は、端の部品の縁取り (outline 2px + 1px = 3px) が切れないだけの余白を内側に持ち、同じだけ外へ広げる (並びをずらさない)
@@ -502,18 +548,22 @@ test('★ 配線: PC のガイドは高さを中身で変えない・画面の�
     }
     const tileNow = (html.match(/\.obg-blks span\.now \{ outline: (\d+)px solid var\(--bad\); outline-offset: (\d+)px; \}/) || []).slice(1).map(Number);
     assert.ok(tileNow.length === 2 && tileNow[0] + tileNow[1] <= 4, 'いまのブロックの縁取りが、区画の余白 (4px) より外に出る');
-    // 1 列の幅: ガイドをピース置き場のあとへ (盤の下のままだと、ピース置き場まで下がったとき画面の外に出る)
-    const narrow = media.find(b => /max-width: 900px/.test(b.q));
-    assert.ok(narrow && /\(hover: hover\) and \(pointer: fine\)/.test(narrow.q));
-    assert.match(ruleOf(narrow, '.ob-main'), /display: contents;/); assert.match(ruleOf(narrow, '.ob-guide'), /order: 3;/);
-    // タッチの端末は今までどおり (押したピースのぶんだけ出る・貼り付けない): 素の指定に高さ・貼り付けが無く、@media はどれもポインタのある端末だけ
-    const base = (css.match(/^\s*\.ob-guide \{([^}]*)\}/) || [])[1] || '';
-    assert.ok(base && !/height|position/.test(base), 'タッチの端末でも高さ・貼り付けを決めている');
-    assert.ok(media.length === 3 && media.every(b => /\(hover: hover\) and \(pointer: fine\)/.test(b.q)), 'ポインタの無い端末にも効く指定がある');
-    // ドラッグしている間は透かしてポインタを通す (貼り付いたガイドが盤の下の行に重なっていても落とせる: Codex 監査 b7cba66)。高さは変えない
-    const dragRule = ruleOf(hover, '.ob-dragging .ob-guide');
-    assert.match(dragRule, /pointer-events: none;/, 'ドラッグの間もガイドがポインタを取る (下の行に落とせない)');
-    assert.ok(!/height|display|position/.test(dragRule), 'ドラッグの間にガイドの大きさ・場所を変えている (ページが動く)');
+    // 縦に広い PC: 盤の下の枠にいつも出す。高さは左の列の残り (flex) で、中身では変えない (overflow: hidden・区画の中で動かす)。同じ中身を 2 つ出さない (帯の くわしく は隠す)
+    const tall = media.find(b => /min-width: 901px/.test(b.q) && /min-height: \d+px/.test(b.q));
+    assert.ok(tall && Number(tall.q.match(/min-height: (\d+)px/)[1]) >= 900, '縦に広い PC の指定が無い / 低い画面でも盤の下に出す');
+    const gt = ruleOf(tall, '#opsBuild #obGuide');
+    assert.match(gt, /display: grid;/); assert.match(gt, /flex: 1 1 0;/, '盤の下の枠が左の列の残りを埋めない'); assert.match(gt, /overflow: hidden;/, '盤の下の枠が中身で伸びる');
+    assert.ok(!/(?:^|[;\s])height:|max-height|position/.test(gt), '盤の下の枠に高さ・場所を直に決めている');
+    assert.match(ruleOf(tall, '#opsBuild .ob-more, #opsBuild #obGuidePop'), /display: none;/, '縦に広い PC で、同じ中身を 帯の上 と 盤の下 の 2 か所に出せる');
+    // 帯: 画面の下に貼り付く (一覧の外)・高さは 1 行 (中身で変えない)。くわしく は帯に重ねて出す (absolute) = ページの長さも押した札の位置も変わらない
+    const barRule = (html.match(/\n\s*#opsBuild \.ob-bar \{([^}]*)\}/) || [])[1] || '';
+    assert.match(barRule, /position: sticky; bottom: 0;/, '帯が画面の下に貼り付かない'); assert.match(barRule, /min-height: 60px;/); assert.match(barRule, /z-index: 95;/, '帯が下メニュー (90) の下に潜る');
+    const popRule = (html.match(/\n\s*#opsBuild \.ob-pop \{([^}]*)\}/) || [])[1] || '';
+    assert.match(popRule, /position: absolute;/, 'くわしく がページの流れの中にある (開くとページが伸びる)'); assert.match(popRule, /bottom: calc\(100% \+ 8px\);/); assert.match(popRule, /max-height: min\(60vh, 440px\); overflow-y: auto;/, '長い中身を枠の中で動かせない');
+    // ドラッグしている間は帯を透かしてポインタを通す (貼り付いた帯が盤の下の行に重なっていても落とせる: Codex 監査 b7cba66 の決まりのまま)。大きさ・場所は変えない
+    const dragRule = (html.match(/\n\s*\.ob-dragging \.ob-bar \{([^}]*)\}/) || [])[1] || '';
+    assert.match(dragRule, /pointer-events: none;/, 'ドラッグの間も帯がポインタを取る (下の行に落とせない)');
+    assert.ok(!/height|display|position/.test(dragRule), 'ドラッグの間に帯の大きさ・場所を変えている (ページが動く)');
     {
         const del = between('        function _obDelegate(host) {', '        function _obSelect(key) {');
         const lines = del.split('\n').filter(l => /ob-dragging|_obDragOff/.test(l)).join('\n');

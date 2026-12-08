@@ -2966,7 +2966,7 @@
         .ob-auto { padding: 8px 13px; min-height: 40px; border-radius: 8px; border: none; background: linear-gradient(var(--grad-ops-a), var(--grad-ops-b)); color: var(--on-fill); font: inherit; font-size: 12px; font-weight: 900; cursor: pointer; }
         .ob-reset { padding: 8px 12px; min-height: 40px; border-radius: 8px; border: none; background: var(--s2); color: var(--t-ink); font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
         .ob-auto:disabled, .ob-reset:disabled { opacity: .5; cursor: progress; }
-        .ob-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px); gap: 10px; align-items: start; }
+        .ob-wrap { display: grid; grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); gap: 12px; align-items: stretch; }   /* 盤 | ピース (2026-12-08: ピースの列を広く = 3 列以上の格子) */
         @media (max-width: 900px) { .ob-wrap { grid-template-columns: minmax(0, 1fr); } }
         .ob-board { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
         .obr { border: 1.5px dashed var(--line); border-radius: 14px; padding: 7px 9px; cursor: pointer; min-width: 0; }
@@ -3015,7 +3015,6 @@
         .db-others { margin-top: 8px; padding: 7px 9px; border-radius: 14px; border: 1.5px dashed var(--line); }
         .db-mine { margin: 0 0 8px; padding: 7px 10px; border-radius: 8px; background: var(--ops-bg); font-size: 12px; font-weight: 800; color: var(--ops-deep); line-height: 1.6; }
         .ob-tray { border: 1px solid rgba(var(--ink-rgb), 0.08); border-radius: 14px; padding: 8px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-        .ob-tray-h { font-size: 12px; font-weight: 900; color: var(--t-ink); } .ob-tray-h span { font-weight: 700; color: var(--t-muted); font-size: 11px; }
         /* ⑥ 2026-11-27 ふるり「高さはこのまま・情報を見やすく触りやすく」: 札は 2 行 (1 行目 = ボス・名前・ダメージ / 2 行目 = このブロックのみ・ほか・置いた) を 2 列以上の格子に */
         .ob-tray-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); align-content: start; gap: 5px; max-height: 480px; overflow-y: auto; overflow-x: hidden; }
         .obt { display: flex; flex-direction: column; justify-content: center; gap: 1px; padding: 4px 8px; min-height: 40px; min-width: 0; border-radius: 8px; border: 1.5px solid var(--line); background: var(--card); color: var(--t-ink); font: inherit; font-size: 11px; font-weight: 700; cursor: grab; text-align: left; }
@@ -3027,13 +3026,13 @@
         /* ⑥ 並べ替え・絞り込み (いつも出す・押す / 打つとすぐ置き場が変わる = メニューを開かない)。見せ方だけ — 置けるかの判定・ピースの中身は変えない */
         .ob-tools { display: flex; flex-direction: column; gap: 6px; padding: 6px 8px; border-radius: 8px; background: var(--s1); }
         .ob-tool { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
-        .ob-tl { flex: none; width: 52px; font-size: 11px; font-weight: 900; color: var(--t-muted); }
+        .ob-tl { flex: none; font-size: 11px; font-weight: 900; color: var(--t-muted); }
         .ob-seg, .ob-chips, .ob-rng { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; min-width: 0; }
         .ob-seg button, .ob-fa, .ob-fclear { min-height: 40px; padding: 0 10px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--card); color: var(--t-body); font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
         .ob-seg button[aria-pressed="true"], .ob-fa[aria-pressed="true"] { background: var(--t-ink); border-color: var(--t-ink); color: var(--card); }
         .ob-in { width: 56px; min-height: 40px; padding: 0 8px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--card); color: var(--t-ink); font: inherit; font-size: 14px; font-weight: 900; font-variant-numeric: tabular-nums; }
         .ob-rng > span { font-size: 12px; font-weight: 800; color: var(--t-body); }
-        #obTrayClearWrap { margin-left: auto; }
+        #obTrayClearWrap:empty { display: none; }
         /* ② 📝 下書きの共有・👤 開いているブロック (2026-11-27・SQL 60) */
         .obb-who { align-self: flex-start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 800; color: var(--t-ink); background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 0 7px; }
         .ob-draft { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 8px; padding: 8px 10px; border-radius: 14px; border: 1.5px solid var(--ops); background: var(--ops-bg); font-size: 12px; color: var(--t-ink); line-height: 1.5; }
@@ -3046,31 +3045,20 @@
         /* 「このブロックのみ / このブロックで最後」(第46回の反省 ②・2026-11-02): ピースの文字・置けないピースの赤・ボタンの人数・新しい段 */
         .obt .rigid.last { color: var(--warn-deep); }
         .obt.ng { border-color: var(--bad); background: var(--bad-bg); } .obt .where.ng { color: var(--bad-deep); font-weight: 800; }
-        /* 🧭 ピースのガイド (2026-11-12): 盤の下 (左の列) に置く — ピース置き場の中に置くと、ポインタを乗せるたびに高さが変わって下のピースが動く */
+        /* 🧭 ピースの詳細 (2026-11-12 → 2026-12-08 に置き場所を変えた・ふるり「スクロールと一緒に動くとわかりにくいので下で固定に」): 短い帯 (#obBar) が画面の下に貼り付き、
+           中身 (_obGuideHtml) は 2 か所のどちらかに出す — 帯の「くわしく」で帯の上に開く (#obGuidePop・既定) / 縦に広い PC (2 列・高さ 930px〜) は盤の下の空きにいつも出す (#obGuide)。
+           ★ ピース置き場の中には置かない (押すたびに高さが変わって下のピースが動く)。
+           ★ 盤の下に出す枠は高さを中身で変えない (左の列の残りを埋める・長いぶんは区画の中で動かす) — 押すたびにページが伸び縮みしない (2026-11-16 ふるり「ページがすごい速さで上下する」の決まりのまま) */
         .ob-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
         .ob-guide { border: 1px solid rgba(var(--ink-rgb), 0.08); border-radius: 14px; padding: 9px 10px; background: var(--s1); min-width: 0; }
         .ob-guide .obg-empty { margin: 0; }
-        /* 🧭 ポインタのある端末 (PC): ガイドの**高さを中身で変えない** (2026-11-16 ふるり「スクロールしないと出ない・無理に下まで行くと、消えるのと出るのを繰り返してページがすごい速さで上下する」)。
-           ポインタを乗せると伸びる → ページが伸びる → 離すと縮む → いちばん下ではスクロール位置がずれて別のピースに乗る → … の繰り返しだった
-           (同じ日に、ポインタを乗せて出すこと自体をやめた = 押したピースの詳細が出る。高さを決めて貼り付けるのは、押したときにページを動かさず・スクロールしなくても見えるように残す)。
-           2 列の幅では画面の下端に貼り付ける (スクロールしなくても見える)。中身は 3 列: 置き先と出られるブロック / ほかの編成 / 残りの合計。長いぶんは枠の中で動かす (押したピースは押し直すまで残る) */
-        @media (hover: hover) and (pointer: fine) {
-            .ob-guide { position: sticky; bottom: 8px; z-index: 5; height: 240px; overflow-y: auto; overflow-x: hidden; box-shadow: 0 -8px 20px rgba(var(--ink-rgb), 0.12); }
-            /* ドラッグしている間は透かしてポインタを通す — 貼り付いたガイドが盤の下の行に重なっていても、その行へ落とせる (高さは変えない = ページは動かない) */
-            .ob-dragging .ob-guide { pointer-events: none; opacity: 0.2; }
-        }
-        /* 1 列の幅 (PC の窓を狭くしたとき): ガイドをピース置き場の**あと**に回す — 盤の下のままだと、ピース置き場まで下がったときに画面の外へ出る (貼り付くのは自分の箱の中だけ) */
-        @media (hover: hover) and (pointer: fine) and (max-width: 900px) {
-            .ob-main { display: contents; }
-            .ob-guide { order: 3; }
-        }
-        @media (hover: hover) and (pointer: fine) and (min-width: 901px) {
-            /* 🗓 その人の「きょう」(2026-12-08) を見出しの下の全幅の段 (2 段目) に置くので、区画は 1 段下げ、高さを 226 → 256px に (高さは中身で変えない)。
-               「きょう」は横に並べて 1〜2 行に (縦に 3 行積むと、下の区画 (出られるブロック・合計) が切れる) */
-            .ob-guide { height: 256px; overflow: hidden;
-                display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr); column-gap: 14px; align-content: start; }
-            .ob-guide > .obg-h, .ob-guide > .obg-empty { grid-column: 1 / -1; }
-            .ob-guide > .obg-today { grid-column: 1 / -1; grid-row: 2; flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 14px; row-gap: 0; padding: 3px 9px; }
+        #opsBuild #obGuide { display: none; }   /* 盤の下の枠は、縦に広い PC だけ (下の media) */
+        @media (min-width: 901px) {
+            /* 2 列の幅: 中身は 3 列 = 置き先と出られるブロック / ほかの編成 / 残りの合計。🗓 きょう は全幅の段。名前の行 (.obg-h) は帯が出しているので出さない */
+            .ob-guide { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr); column-gap: 14px; align-content: start; }
+            .ob-guide > .obg-h { display: none; }
+            .ob-guide > .obg-empty { grid-column: 1 / -1; }
+            .ob-guide > .obg-today { grid-column: 1 / -1; grid-row: 2; flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 14px; row-gap: 0; padding: 3px 9px; margin-top: 0; }
             .ob-guide > .obg-sec { margin-top: 7px; padding-top: 7px; min-height: 0; }
             .ob-guide > .obg-s-drop { grid-column: 1; grid-row: 3; }
             /* ★ 枠の中で動かす区画は、内側に 4px の余白を持つ (外側へ同じだけ広げるので、並びはずれない)。余白が無いと、端の部品の縁取り
@@ -3079,6 +3067,11 @@
             .ob-guide > .obg-s-mates { grid-column: 2; grid-row: 3 / 5; overflow-y: auto; overflow-x: hidden; margin-inline: -4px; padding-inline: 4px; }
             .ob-guide > .obg-sum { grid-column: 3; grid-row: 3 / 5; overflow-y: auto; overflow-x: hidden; margin-inline: -4px; padding-inline: 4px; }
             .ob-guide > .obg-s-used { grid-column: 1 / -1; grid-row: 5; }   /* 被っている凸 (2026-12-05) は全幅の最後の段 (auto)。高さは 4 段目 (1fr = 動かす区画) が譲る — 区画は中でスクロールする (Codex 監査 e5e47eb E: 段を書いておく) */
+        }
+        @media (min-width: 901px) and (min-height: 930px) {
+            /* 縦に広い PC: 盤の下の空きにいつも出す (盤に重ねない)。高さ = 左の列の残り (右のピースの列と同じ高さまで)。中身では変えない (overflow: hidden・区画の中で動かす) */
+            #opsBuild #obGuide { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.5fr) minmax(0, 1fr); flex: 1 1 0; min-height: 190px; overflow: hidden; }
+            #opsBuild .ob-more, #opsBuild #obGuidePop { display: none; }
         }
         .obg-used { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 6px; font-size: 11.5px; font-weight: 800; color: var(--t-ink); }
         .obg-used .why { color: var(--bad); font-weight: 900; }
@@ -3114,15 +3107,13 @@
         /* 🔄 ほかの運営の変更 (2026-11-12) */
         .ob-sync { display: flex; align-items: flex-start; gap: 14px 12px; flex-wrap: wrap; margin: 0 0 8px; font-size: 12px; color: var(--t-body); }
         .ob-sync.pend { padding: 8px 10px; border-radius: 8px; background: var(--warn-bg); color: var(--warn-deep); } .ob-sync.done { padding: 8px 10px; border-radius: 8px; background: var(--ok-bg); color: var(--ok-on); }
-        .ob-sync.idle { padding-top: 8px; }   /* 「自動で反映する」(hit40 = 上下に約 12px 広がる) がカードの見出し (押すと畳む) の下を取らないように: 見出しの下 6px + 8px */
         .ob-sync-b { flex: 1 1 220px; min-width: 0; } .ob-sync ul { margin: 3px 0 0; padding-left: 18px; font-weight: 700; } .ob-sync-n { display: block; margin-top: 4px; font-size: 11px; font-weight: 800; }
         .ob-sync-btn { font: inherit; font-size: 12px; font-weight: 900; border: 0; border-radius: 8px; padding: 7px 14px; min-height: 40px; background: var(--t-ink); color: var(--card); cursor: pointer; } .ob-sync-btn:disabled { opacity: .5; cursor: default; }
         .ob-sync-x { font: inherit; font-weight: 900; border: 0; background: none; color: inherit; cursor: pointer; padding: 2px 6px; min-height: 40px; min-width: 40px; }
-        .ob-sync-auto { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; color: var(--t-muted); cursor: pointer; flex-basis: 100%; } .ob-sync.idle .ob-sync-auto { flex-basis: auto; }
+        .ob-sync-auto { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; color: var(--t-muted); cursor: pointer; flex-basis: 100%; }
         .obpc.flash { animation: obFlash 1.2s ease-out 3; }
         @keyframes obFlash { 0% { box-shadow: 0 0 0 0 var(--warn); } 100% { box-shadow: 0 0 0 9px transparent; } }
         @media (prefers-reduced-motion: reduce) { .obpc.flash { animation: none; outline: 2px solid var(--warn); } }
-        .obr-if { flex-basis: 100%; text-align: right; font-size: 11px; font-weight: 900; color: var(--ops-on); font-variant-numeric: tabular-nums; }
         .obb .lk { font-size: 11px; font-weight: 900; color: var(--ops-on); } .obb .lk.ng { color: var(--bad-deep); }
         .obb.lk-ng { border-color: var(--bad); }
         .ob-lock { margin: 10px 0 4px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
@@ -3189,9 +3180,170 @@
         .ob-decide-st { font-size: 12px; color: var(--t-sub, var(--t-ink)); min-width: 0; overflow-wrap: anywhere; }
         .ob-same { display: flex; align-items: center; gap: 6px; margin: 14px 0 0; font-size: 12px; font-weight: 700; color: var(--t-body); cursor: pointer; }
         .ob-same input { width: 16px; height: 16px; margin: 0; flex: none; accent-color: var(--ops); }
-        .ob-decide .qh { margin-top: 12px; }   /* すぐ上の「変更なしでも…通知」(hit40) の押せる範囲と重ねない (段階 3 続き) */
         .ob-skip button { padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--t-ink); font: inherit; font-size: 11px; font-weight: 800; cursor: pointer; }
         .ob-skip:has(> button) { min-height: 40px; }   /* 「✕ 外す」(hit40) のある札は 40px — 折り返した次の段の札と押せる範囲を取り合わない */
+        /* ===== 🧱 組む の並び (2026-12-08 ふるり「ピースを組むのがメイン。盤を画面の上へ・ピースの詳細は下に固定・属性の絞り込みは属性アイコン・置いたピースは畳む。
+           PC の広い画面をうまく使い、それをスマホの縦にも落とし込む」・見本 https://claude.ai/artifact/Vy9Ng4W7MCe1rT1QAADgbh) =====
+           上から: 知らせ (出るときだけ) → ブロック + ✅ 決定 → 見出し (ℹ そのほか・🧮・やり直す) → 盤 | ピース (置ける / 置いた / 置けない) → 🧭 の帯 (画面の下に貼り付く)。
+           ★ ブロックのボタン (.obb)・行 (.obr) は ⚔️ ✓ 凸の記録・📅 レイド予定表 と同じ部品 — ここの並びは #opsBuild の中だけに効かせる */
+        #opsBuild { gap: 8px; }
+        #opsBuild .ob-rebuild, #opsBuild .ob-sync, #opsBuild .ob-lock, #opsBuild .ob-draft { margin: 0; } #opsBuild .ob-tools { padding: 6px; } #opsBuild .ob-seg:not(.ob-view) button { padding: 0 9px; }
+        #opsBuild #obSync:empty { display: none; }
+        /* ブロックの行: 過ぎた (文字) + ブロックのボタン (細く = 2 行 + 帯) + 右端に ✅ 決定。入り切らなければ ✅ 決定が次の段へ */
+        #opsBuild .ob-top { display: flex; align-items: stretch; gap: 8px 10px; flex-wrap: wrap; min-width: 0; }
+        #opsBuild .ob-blk { display: flex; align-items: stretch; gap: 8px; flex: 1 1 380px; min-width: 0; }
+        #opsBuild .obb-past { margin: 0; flex: none; align-self: center; max-width: 9em; padding: 6px 10px; font-size: 11px; line-height: 1.5; }
+        #opsBuild .obb-grid { display: flex; gap: 6px; flex: 1 1 auto; min-width: 0; }
+        #opsBuild .obb { flex: 1 1 150px; min-width: 132px; max-width: 240px; min-height: 76px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; align-items: baseline; gap: 1px 6px; padding: 6px 8px 7px; }
+        #opsBuild .obb .nm { grid-area: 1 / 1; } #opsBuild .obb .lv { grid-area: 1 / 2; justify-self: end; } #opsBuild .obb .hr { grid-area: 2 / 1; } #opsBuild .obb .ct { grid-area: 2 / 2; text-align: right; word-break: keep-all; }   /* 1 行目 = 名前 | Lv の状態 / 2 行目 = 時刻 | 凸数 */
+        #opsBuild .obb .nm, #opsBuild .obb .hr, #opsBuild .obb .lv { white-space: nowrap; }
+        #opsBuild .obb .lk, #opsBuild .obb .obb-who, #opsBuild .obb .minis { grid-column: 1 / -1; }
+        #opsBuild .obb .obb-who { justify-self: start; }
+        #opsBuild .obb .minis { margin-top: 3px; align-self: end; }
+        #opsBuild .ob-decide { margin: 0 0 0 auto; border: 0; border-radius: 0; background: none; display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-start; gap: 14px; min-width: 0; max-width: 100%; padding: 0 0 6px; }   /* 下の 6px: 通知のスイッチ (hit40) の押せる範囲が、下の行の 🧮・やり直す の縁を取らない */
+        #opsBuild .ob-decide-h { flex-direction: column-reverse; flex-wrap: nowrap; align-items: flex-end; gap: 0; max-width: 100%; }
+        #opsBuild button.ob-decide-btn { min-height: 40px; padding: 0 16px; white-space: nowrap; }
+        #opsBuild label.ob-same { font-size: 11px; line-height: 1.4; }   /* ✅ 決定との間 14px は .ob-same の margin (hit40 の押せる範囲がボタンの縁を取らない) */
+        #opsBuild .ob-decide-st { font-size: 11px; color: var(--t-muted); text-align: right; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        #opsBuild .ob-decide-st b { color: var(--t-body); }
+        #opsBuild .ob-decide .ob-note { text-align: right; }
+        /* 見出しの行: 題名 → ℹ そのほか → (右へ) 🧮・やり直す */
+        #opsBuild .ob-head { justify-content: flex-start; }
+        #opsBuild .ob-acts { margin-left: auto; }
+        /* ℹ そのほか: 盤より上に置いていた、組む手を止めない情報を畳む (きょうの凸の数・模擬とのずれ・「このブロックのみ」の人・自動反映のスイッチ・説明の「？」) */
+        .ob-etc { min-width: 0; }
+        .ob-etc > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border-radius: 999px; background: var(--s2); color: var(--t-ink); font-size: 12px; font-weight: 800; }
+        .ob-etc > summary::-webkit-details-marker { display: none; }
+        .ob-etc > summary::after { content: '▾'; } .ob-etc[open] > summary::after { content: '▴'; }
+        .ob-etc > summary:focus-visible { outline: 2px solid var(--nav-accent); outline-offset: 2px; }
+        .ob-etc-w { color: var(--bad-deep); font-weight: 900; }
+        .ob-etc-b { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+        .ob-etc-b .ob-count { margin: 0; }
+        .ob-etc-row { display: flex; padding: 12px 0; }   /* hit40 のスイッチ: 上下の押せる部品 (「このブロックのみ」の見出し・説明の「？」) と押せる範囲を取り合わない */
+        .ob-etc-row .ob-sync-auto { flex-basis: auto; }
+        /* 盤の行の頭の属性アイコン (置き場の属性の絞り込みと同じ絵)・置ける行は HP の所に「置くとどうなるか」(行を増やさない) */
+        .obr-ic { width: 20px; height: 20px; flex: none; display: block; }
+        .obr-at { font-size: 11px; font-weight: 800; color: var(--t-muted); white-space: nowrap; }
+        .obr-h .hp.obr-if { color: var(--ops-on); font-weight: 900; }
+        /* 🧩 置ける / 置いた / 置けない の切り替え (枚数つき)・属性の絞り込み = 属性アイコン + いま出している一覧の中の枚数 */
+        .ob-view button { font-size: 14px; font-weight: 900; padding: 0 12px; }
+        .ob-view .n, .ob-fa .n { font-variant-numeric: tabular-nums; }
+        .ob-view .n { margin-left: 5px; }
+        .ob-fa { display: inline-flex; align-items: center; gap: 3px; padding: 0 8px 0 5px; }
+        .ob-fa img { width: 26px; height: 26px; display: block; }
+        .ob-chips.some .ob-fa[aria-pressed="false"] { opacity: .5; }
+        .ob-tool .ob-rng { margin-left: auto; }
+        .ob-shown { font-size: 11px; font-weight: 800; color: var(--t-muted); font-variant-numeric: tabular-nums; }
+        .ob-tray-note { margin: 0; padding: 6px 10px; border-radius: 8px; background: var(--s1); font-size: 12px; font-weight: 800; color: var(--t-body); line-height: 1.5; }
+        .ob-tray-note .ng { color: var(--bad-deep); } .ob-tray-note .ok { color: var(--ok-on); }
+        .ob-tray-list > .ob-tray-grp, .ob-tray-list > .ob-note, .ob-tray-list > .ob-done { grid-column: 1 / -1; }
+        .ob-tray-grp { margin: 4px 0 0; font-size: 12px; font-weight: 900; color: var(--t-ink); }
+        .ob-tray-grp small { margin-left: 6px; font-size: 11px; font-weight: 700; color: var(--t-muted); }
+        /* 置いた・置けない の一覧では札を薄くしない (その区分だけを出しているので、読めるほうがよい)。🧭 に出している人のほかの札は点線 */
+        #obTrayList[data-view="placed"] .obt.off, #obTrayList[data-view="ng"] .obt.off { opacity: 1; background: var(--s1); }
+        .obt.mate { border-style: dashed; border-color: var(--ops); }
+        /* 一覧の行は中身の高さ (max-content) — 一覧の高さが決まっていると (PC: 列を同じ高さに伸ばす)、格子の行が札の下限 (min-height 40px) まで縮んで 2 行目が欠ける */
+        #opsBuild .ob-tray-list { grid-auto-rows: max-content; }
+        /* 🧭 の帯: 画面の下に貼り付く (一覧を送っても・ページを送っても動かない)。高さは中身で変えない (1 行)。カードの幅いっぱい (カードの余白 16px ぶん外へ)。
+           下メニュー (z-index 90) より上 — スマホでは出ている間、下メニューに重なる (何も選んでいないときは出さない) */
+        #opsBuild .ob-bar { position: sticky; bottom: 0; z-index: 95; display: flex; align-items: center; gap: 6px 12px; min-height: 60px; margin: 0 -16px; padding: 8px 16px; background: var(--card); border-top: 1px solid var(--line); box-shadow: 0 -8px 20px rgba(var(--ink-rgb), 0.10); }
+        #opsBuild .ob-bar.empty { z-index: 4; box-shadow: none; }
+        .ob-bar-empty { margin: 0; font-size: 12px; font-weight: 700; color: var(--t-muted); line-height: 1.5; }
+        .ob-bar-id { display: flex; align-items: center; gap: 7px; min-width: 0; flex: none; }
+        .ob-bar-id .nm { font-size: 16px; font-weight: 900; color: var(--t-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 12em; }
+        .ob-bar-id .obg-dmg { font-size: 16px; font-weight: 900; color: var(--t-ink); font-variant-numeric: tabular-nums; }
+        .ob-bar-left { flex: none; padding: 3px 9px; border-radius: 8px; border: 1.5px solid var(--ops); background: var(--ops-bg); font-size: 14px; font-weight: 900; color: var(--t-ink); white-space: nowrap; }
+        .ob-bar-left em { font-style: normal; font-size: 11px; font-weight: 800; color: var(--ops-on); margin-left: 6px; }
+        .ob-bar-drop { flex: 1 1 auto; min-width: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .ob-bar-acts { flex: none; display: flex; gap: 6px; align-items: center; margin-left: auto; }
+        .ob-put { min-height: 40px; padding: 0 16px; border-radius: 8px; border: 0; background: var(--t-ink); color: var(--card); font: inherit; font-size: 14px; font-weight: 900; white-space: nowrap; cursor: pointer; }
+        .ob-put:disabled { opacity: .5; cursor: progress; }
+        .ob-more { min-height: 40px; padding: 0 12px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--card); color: var(--t-ink); font: inherit; font-size: 12px; font-weight: 900; white-space: nowrap; cursor: pointer; }
+        .ob-bar-x { width: 40px; height: 40px; flex: none; border-radius: 50%; border: 0; background: var(--s2); color: var(--t-ink); font: inherit; font-size: 14px; font-weight: 900; cursor: pointer; }
+        .ob-put:focus-visible, .ob-more:focus-visible, .ob-bar-x:focus-visible { outline: 2px solid var(--nav-accent); outline-offset: 2px; }
+        /* くわしく = 🧭 の中身を帯の上に開く (帯に重ねて出すので、ページの長さも押した札の位置も変わらない) */
+        #opsBuild .ob-pop { position: absolute; left: 8px; right: 8px; bottom: calc(100% + 8px); max-height: min(60vh, 440px); overflow-y: auto; overflow-x: hidden; background: var(--card); box-shadow: 0 -10px 30px rgba(var(--ink-rgb), 0.18); }
+        #opsBuild .ob-pop[hidden] { display: none; }
+        /* ドラッグしている間は帯を透かしてポインタを通す — 貼り付いた帯が盤の下の行に重なっていても、その行へ落とせる (2026-11-16 のガイドと同じ決まり) */
+        .ob-dragging .ob-bar { pointer-events: none; opacity: 0.2; }
+        /* 🧱 組む のあいだは「📌 いちばん先に」を 1 行に細く・カードの見出し (「凸プランを組む」) を出さない (畳んであるときは開けるように出す) = 盤を画面の上へ */
+        #tab-ops[data-otab="build"] .ops-stage-hero { display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; padding: 4px 6px 4px 14px; min-height: 48px; margin-bottom: 8px; box-shadow: none; }
+        #tab-ops[data-otab="build"] .ops-stage-hero .k { margin: 0; flex: none; }
+        #tab-ops[data-otab="build"] .ops-stage-hero .h { flex: 1 1 auto; min-width: 0; font-size: 12px; }
+        #tab-ops[data-otab="build"] .ops-stage-hero .s { display: none; }
+        #tab-ops[data-otab="build"] .ops-stage-hero .b { flex: none; width: auto; margin: 0; min-height: 40px; padding: 0 14px; font-size: 12px; }
+        body.ops-mode #tab-ops[data-otab="build"] #opsSecPlan:not(.ops-closed) > .ops-card-head { display: none !important; }   /* 見出しの行は HTML に display を直に書いてある */
+        @media (min-width: 901px) {
+            /* PC (2 列): 盤 46% | ピース 54%。ピースの一覧は、開いた直後の 1 画面に帯まで入る高さ (それより長いぶんは一覧の中で送る) */
+            #opsBuild .ob-tray-list { max-height: max(280px, calc(100vh - var(--ob-above, 480px))); max-height: max(280px, calc(100dvh - var(--ob-above, 480px))); }   /* --ob-above = 一覧より上の高さ + 帯 (_obFit が測って入れる) */
+            #opsBuild .ob-decide.same .ob-decide-st { display: none; }   /* 変更なしのとき: ボタンの下は通知のスイッチの 1 行 (決定の状態は ℹ そのほか) = 行の高さを状態で変えない */
+            #opsBuild .ob-etc { position: relative; }
+            #opsBuild .ob-etc-b { position: absolute; top: 100%; left: 0; z-index: 8; width: min(560px, 78vw); max-height: min(70vh, 560px); overflow-y: auto; overflow-x: hidden; box-shadow: 0 12px 30px rgba(var(--ink-rgb), 0.18); }
+        }
+        @media (min-width: 1100px) {
+            /* PC の広い幅: 「📌 いちばん先に」はサブタブの右に並べる (1 行ぶん上がる) */
+            #tab-ops[data-otab="build"] #opsTopBar { display: flex; align-items: center; gap: 10px; }
+            #tab-ops[data-otab="build"] #opsSubTabs { flex: none; margin: 0; }
+            #tab-ops[data-otab="build"] #opsTabLine { display: none; }
+            #tab-ops[data-otab="build"] #opsStageHero { flex: 1 1 auto; min-width: 0; }
+            #tab-ops[data-otab="build"] .ops-stage-hero { margin: 0; flex-wrap: nowrap; }
+            #tab-ops[data-otab="build"] .ops-stage-hero .h { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        }
+        @media (max-width: 900px) {
+            /* スマホ (1 列): 中の箱をほどいて (display: contents) 順に並べる = ブロック (横に送る) → 🧮 → 知らせ → 盤 → ピース → ✅ 決定 → ℹ そのほか */
+            #opsBuild .ob-top, #opsBuild .ob-panel, #opsBuild .ob-head, #opsBuild .ob-wrap, #opsBuild .ob-main { display: contents; }
+            #tab-ops[data-otab="build"] .ops-stage-hero .k { display: none; }
+            #opsBuild .ob-decide-h { align-items: stretch; }
+            #opsBuild .ob-blk { order: 1; flex: none; overflow-x: auto; scrollbar-width: none; padding: 3px; margin: -3px; }
+            #opsBuild .ob-blk::-webkit-scrollbar { display: none; }
+            #opsBuild .obb-grid { flex: none; }
+            #opsBuild .obb { flex: none; min-width: 138px; max-width: none; }
+            #opsBuild .ob-head > b { display: none; }
+            #opsBuild .ob-acts { order: 2; margin-left: 0; flex-wrap: nowrap; }
+            #opsBuild .ob-acts > button.ob-auto { flex: 1 1 auto; }
+            #opsBuild .ob-panel > .ob-draft, #opsBuild .ob-panel > .ob-note { order: 3; }
+            #opsBuild .ob-board { order: 4; }
+            #opsBuild .ob-tray { order: 5; }
+            #opsBuild .ob-tray-list { max-height: none; overflow: visible; }
+            #opsBuild .ob-tool .ob-rng { margin-left: 0; }
+            #opsBuild .ob-view { flex: 1 1 100%; flex-wrap: nowrap; }
+            #opsBuild .ob-view button { flex: 1 1 0; padding: 0 4px; font-size: 12px; }
+            #opsBuild .ob-decide { order: 6; margin: 0; align-items: stretch; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); gap: 8px; }
+            #opsBuild button.ob-decide-btn { white-space: normal; padding: 8px 12px; }
+            #opsBuild label.ob-same { font-size: 12px; }
+            #opsBuild .ob-decide-st { text-align: left; font-size: 12px; white-space: normal; }
+            #opsBuild .ob-decide .ob-note { text-align: left; }
+            #opsBuild .ob-etc { order: 7; }
+            #opsBuild .ob-etc > summary { display: flex; border-radius: 8px; background: var(--s1); }
+            #opsBuild .ob-etc > summary::after { margin-left: auto; }
+            /* 帯は 2〜3 行に (名前・ダメージ / 残り凸・置くとどうなるか / ボタン)。キャラの絵は「くわしく」の中 */
+            #opsBuild .ob-bar { order: 9; flex-wrap: wrap; padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px)); border-radius: 14px 14px 0 0; }
+            #opsBuild .ob-bar-id { flex: 1 1 100%; }
+            #opsBuild .ob-bar-id .obg-faces { display: none; }
+            #opsBuild .ob-bar-id .obg-dmg { margin-left: auto; }
+            #opsBuild .ob-bar-left { font-size: 12px; padding: 2px 7px; }
+            #opsBuild .ob-bar-left em { display: none; }
+            #opsBuild .ob-bar-drop { flex: 1 1 55%; white-space: normal; font-size: 12px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+            #opsBuild .ob-bar-acts { flex: 1 1 100%; }
+            #opsBuild .ob-put { flex: 1 1 auto; }
+            #opsBuild .ob-pop { left: 0; right: 0; max-height: 56vh; }
+        }
+        @media (max-width: 767px) {
+            /* 下メニューのある幅: 何も選んでいないときは帯を出さない (下メニューに重ねない) */
+            #opsBuild .ob-bar.empty { display: none; }
+        }
+        @media (max-width: 900px) and (min-height: 640px) {
+            /* スマホ: 盤は上に貼り付く — ピースの一覧を下へ送っても、置く先の盤が見えたまま (低い画面では貼り付けない = 一覧の見える所が無くなる)。
+               上の帯 (.header) は下へ送ると隠れる → その高さ (--hdr-offset・隠れている間は 0) ぶん下に貼り付く */
+            #opsBuild .ob-board { position: sticky; top: calc(var(--hdr-offset, 72px) + 4px); z-index: 5; margin: 0 -16px; padding: 6px 16px; gap: 4px; background: var(--card); box-shadow: 0 10px 14px -10px rgba(var(--ink-rgb), 0.30); transition: top 0.28s cubic-bezier(0.4, 0, 0.2, 1); }
+            /* 🎮 練習モードでは貼り付けない: 上の案内の帯が高い (スマホで 260px ほど) ので、盤まで貼り付くと見える所がほとんど残らず、案内の枠が指す部品 (ピース・✅ 決定) が盤の裏に入る */
+            html[data-practice] #opsBuild .ob-board { position: static; margin: 0; padding: 0; box-shadow: none; }
+            #opsBuild .obr { padding: 4px 8px 5px; }
+            #opsBuild .obr-bar { min-height: 26px; margin-top: 3px; }
+            #opsBuild .obpc { height: 26px; }
+            #opsBuild .obr-at { display: none; }
+        }
+        @media (prefers-reduced-motion: reduce) { #opsBuild .ob-board { transition: none; } }
         /* ▶︎ 模擬ダメージ表 (S1・2026-10-26): 人 × 属性。色はトークン (属性の薄い地) */
         /* 📅 レイド予定表 (S5)。色はトークンだけ (時間割の .mt-* と模擬表の .mk-* を使い回す) */
         .rt-card-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
@@ -4887,12 +5039,13 @@
                     <div class="help-grp">運営</div>
                     <section id="help-plan-ops" class="help-section" data-sum="ブロックを押して置く → 残りを自動で → ✅ 決定">
                         <h2>🧮 10. 凸プランを組む <span class="help-pill">運営</span></h2>
-                        <p>🧱 組む のタブの <strong>凸プランを組む</strong>。6 つのブロックの大きなボタン (何時〜何時・Lv・置いた凸の数・ボスの HP の帯) が並びます。</p>
+                        <p>🧱 組む のタブ。上にブロックのボタン (何時〜何時・Lv・置いた凸の数・ボスの HP の帯) と <strong>✅ 決定</strong>、その下に <strong>盤</strong> と <strong>ピース</strong> が並びます (PC は左に盤・右にピース / スマホは盤が画面の上に残ったまま、その下にピース)。</p>
                         <h3>① ブロックを押す → 置く → 自動</h3>
                         <ul>
-                            <li>ブロックのボタンを押すと、そのブロックの始まりのボスの HP と、<strong>その時間帯に出られる人の模擬</strong>のピースが出ます (<strong>このブロックのみ</strong> = ほかのブロックに出られない人・<strong>このブロックで最後</strong> = 後ろに出られるブロックが無い人 = 先に置く / ほか: 出られる別のブロック)。<strong>赤く塗ったピース</strong> (⚠ 置けない) は、いまは置けません (相手のボスが撃破済み・Lv4 はボス 5 だけ — 理由がピースに出ます。押しても選ばれません)。赤い枠だけのピースは別の編成とキャラが被る印で、置けます</li>
-                            <li><strong>「このブロックのみ」「このブロックで最後」の人</strong> — ブロックのボタンに「このブロックのみ N 人」、その下の段にブロックごとの人と模擬、置ける見込み (段に出すのは、このブロックのみの人と、ほかのブロックがもう過ぎて実質このブロックだけの人 =「このブロックで最後 (ほか ○○ は済)」。手前のブロックにも出られる「このブロックで最後」の人は、ピースに文字だけ) (✓ 置ける / ⚠ 相手のボスが前のブロックで撃破の見込み → そのブロックに次の Lv は出ない見込み)。⚠ のときは、前のブロックを組むときに <strong>5 体とも倒して次の Lv を出す</strong> か <strong>相手のボスを残す</strong> かを決めます (「○○ を開く」で撃破の見込みのブロックへ)。見せるだけで、🧮 はこの人を優先しません</li>
-                            <li>ピースを押してボスの行を押す (PC はドラッグ) → <strong>📌 仮置き</strong>。幅 = ダメージで、ボスの残り HP が減るのが見えます。駒の本体を押すと 🧭 に詳細が出ます (外れません)。外すのは駒の <strong>✕</strong> で、1 個ずつ外せます (手で置いた駒も自動の駒も・ほかの駒はそのまま)。ピース置き場の上で <strong>並べ替え</strong> (いつもの順 / ダメージ順 / 属性順) と <strong>絞り込み</strong> (属性・ダメージの範囲) ができます (見せ方だけ)。外した駒は 🧮 では使いません (置き直すか「このブロックをやり直す」で戻ります)。<strong>🧮 を押さず、手で置いた駒だけでも ✅ 決定できます</strong> (朝と夜に出られる人を朝に置かず、夜まで温存できます。だれも置いていないブロックは飛ばして、まだ決まっていないブロックのまま残ります)。置けないときは理由が出ます</li>
+                            <li>ブロックのボタンを押すと、そのブロックの始まりのボスの HP と、<strong>その時間帯に出られる人の模擬</strong>のピースが出ます (<strong>このブロックのみ</strong> = ほかのブロックに出られない人・<strong>このブロックで最後</strong> = 後ろに出られるブロックが無い人 = 先に置く / ほか: 出られる別のブロック)。一覧に出るのは <strong>いま置けるピースだけ</strong>です。<strong>置いた</strong>ピースと <strong>置けない</strong>ピース (相手のボスが撃破済み・Lv4 はボス 5 だけ・キャラ被り・このブロックで置ける凸が無い — 理由がピースに出ます。押しても選ばれません) は、「置ける / 置いた / 置けない」の切り替えの先にあります。駒を置く・外すたびに入れ替わり、何枚が移ったかが 1 行で出ます。赤い枠のピースは別の編成とキャラが被る印で、置けます</li>
+                            <li><strong>「このブロックのみ」「このブロックで最後」の人</strong> — ブロックのボタンに「このブロックのみ N 人」、<strong>ℹ そのほか</strong> の中の段にブロックごとの人と模擬、置ける見込み (段に出すのは、このブロックのみの人と、ほかのブロックがもう過ぎて実質このブロックだけの人 =「このブロックで最後 (ほか ○○ は済)」。手前のブロックにも出られる「このブロックで最後」の人は、ピースに文字だけ) (✓ 置ける / ⚠ 相手のボスが前のブロックで撃破の見込み → そのブロックに次の Lv は出ない見込み)。⚠ のときは、前のブロックを組むときに <strong>5 体とも倒して次の Lv を出す</strong> か <strong>相手のボスを残す</strong> かを決めます (「○○ を開く」で撃破の見込みのブロックへ)。見せるだけで、🧮 はこの人を優先しません</li>
+                            <li>ピースを押すと、<strong>画面の下の帯</strong>に詳細 (名前・編成・残り凸・置くとどうなるか) が出ます。帯の <strong>「B◯ に置く」</strong>か、ボスの行を押す (PC はドラッグ) → <strong>📌 仮置き</strong>。幅 = ダメージで、ボスの残り HP が減るのが見えます。帯の「くわしく」で 出られるブロック・ほかの編成への影響・残り凸の合計 が開きます (縦に広い PC は盤の下にいつも出ます)。駒の本体を押しても帯に詳細が出ます (外れません)。外すのは駒の <strong>✕</strong> で、1 個ずつ外せます (手で置いた駒も自動の駒も・ほかの駒はそのまま)。ピースの上で <strong>並べ替え</strong> (いつもの順 / ダメージ順 / 属性順) と <strong>絞り込み</strong> (属性アイコン・ダメージの範囲) ができます (見せ方だけ)。外した駒は 🧮 では使いません (置き直すか「このブロックをやり直す」で戻ります)。<strong>🧮 を押さず、手で置いた駒だけでも ✅ 決定できます</strong> (朝と夜に出られる人を朝に置かず、夜まで温存できます。だれも置いていないブロックは飛ばして、まだ決まっていないブロックのまま残ります)。置けないときは理由が出ます</li>
+                            <li><strong>ℹ そのほか</strong> (PC は見出しの行・スマホはいちばん下) — きょうの凸の数・模擬とのずれ・「このブロックのみ」の人・ほかの運営の駒の自動反映・説明の「？」をまとめてあります。「このブロックのみ」の人に置けない見込みがあると、札に ⚠ が付きます</li>
                             <li><strong>🧮 残りを自動で組む</strong> — 手で置いた 📌 は動かさず、そのブロックの始まりの盤面から本物のソルバーが組みます。本人の凸数 (ブロックごとの上限)・ボス 5 の 2 編成目は Lv4 だけ・時間未登録の人は候補にしない、も自動で効きます</li>
                             <li>次のブロックは、前のブロックを組んだとおりに削れたとして残り HP を引き継ぎます。5 体倒したブロックの次から Lv が上がります</li>
                         </ul>
@@ -16720,6 +16873,9 @@
             notifySame: false,   // 「変更なしでも割当のある人に通知する」(2026-11-02 ふるり Q1 のスイッチ・既定 OFF・端末のメモリだけ)
             lockOpen: null,   // 「このブロックのみ / 最後」の段を開いているか (null = 既定で開く・畳んだら覚える・端末のメモリだけ)
             doneOpen: false,  // 「✓ 3 凸済みの N 人は出していません」の名前を開いているか (2026-12-08・既定は閉じる・端末のメモリだけ = 描き直しでは保つ)
+            etcOpen: false,   // 「ℹ そのほか」を開いているか (2026-12-08・既定は閉じる・描き直しでは保つ・外を押す / ブロックを替えると閉じる)
+            more: false,      // 🧭 の帯の「くわしく」を開いているか (2026-12-08・開いている間だけ覚える)
+            trayPrev: null, trayNote: null,   // 🧩 前の描画の札の区分 (ブロックごと) と「N 枚が 置けない へ」の知らせ (2026-12-08)
             peers: null, peersSeq: 0, peersSig: null, draftTimer: null, draftSig: null, draftBusy: false, draftAgain: null, openKey: null, openAt: 0 };   // draftAgain = もう一度保存するシーズン (null = 無し)   // ② 📝 ほかの運営の下書きと札 (SQL 60)・自分の下書きを置く
         // 操作の途中でシーズンが変わったら (epoch が進む)、古いシーズンの結果を _ob に書かない (Codex 監査)
         const _obSame = (epoch, sid) => _ob.epoch === epoch && _ob.pinsSeason === sid;
@@ -16841,12 +16997,16 @@
             if (c.kind === 'moved') return `${by} が ${piece} を ${blk(c.fromBlockIdx)} · B${c.fromBossNumber} → ${blk(c.blockIdx)} · ${b.txt} に移した`;
             return `${blk(c.blockIdx)} · ${b.txt} の ${piece} の中身が変わった`;
         }
+        // 「ほかの運営の駒を自動で反映する」のスイッチ。知らせ (反映待ち・反映した) の中と、ℹ そのほか の中に出す (2026-12-08: 何も無いときの 1 行を盤の上から外した)
+        function _obSyncAutoHtml() {
+            return `<label class="ob-sync-auto hit40" title="ほかの運営が手で置いた・外した駒を 10 秒ごとに確かめています。ピースを選んでいる間は、知らせるだけで反映しません"><input type="checkbox" onchange="_obSetSyncAuto(this.checked)"${_obSyncAuto() ? ' checked' : ''}>ほかの運営の駒を自動で反映する</label>`;
+        }
         function _obSyncHtml() {
             const snap = opsStore.get();
             if (!snap?.season) return '';
             const blocks = _ob.blocks || [];
             const list = (changes) => { const top = changes.slice(0, 6); return `<ul>${top.map(c => `<li>${escapeHtml(_obSyncLine(c, snap, blocks))}</li>`).join('')}${changes.length > top.length ? `<li>ほか ${changes.length - top.length} 件</li>` : ''}</ul>`; };
-            const auto = `<label class="ob-sync-auto hit40" title="ほかの運営が手で置いた・外した駒を 10 秒ごとに確かめています。ピースを選んでいる間は、知らせるだけで反映しません"><input type="checkbox" onchange="_obSetSyncAuto(this.checked)"${_obSyncAuto() ? ' checked' : ''}>ほかの運営の駒を自動で反映する</label>`;
+            const auto = _obSyncAutoHtml();
             if (_ob.syncPending && _ob.syncPending.base !== _ob.pins) _ob.syncPending = null;   // この端末が駒を読み直した・書き換えた = 知らせた差分はもう古い (次の見回りが比べ直す)
             const pend = _ob.syncPending;
             if (pend) {
@@ -16860,7 +17020,7 @@
                 return `<div class="ob-sync done"><div class="ob-sync-b"><b>✓ ほかの運営の変更 ${note.changes.length} 件を反映しました</b> (${escapeHtml(_obTimeOf(new Date(note.at).toISOString()))})${list(note.changes)}</div>`
                     + `<button type="button" class="ob-sync-x" onclick="_obSyncDismiss()" aria-label="この知らせを閉じる">✕</button>${auto}</div>`;
             }
-            return `<div class="ob-sync idle">${auto}</div>`;
+            return '';   // 知らせが無ければ何も出さない (スイッチは ℹ そのほか の中: 2026-12-08)
         }
         function _obSyncPaint() { const el = document.getElementById('obSync'); if (el) el.innerHTML = _obSyncHtml(); }
         // ✅ 決定 (シンプル化 S4): 最新の決定の行を読む。決定は published_plans の 1 行 (plan.decided)。basisId = この端末が前提にしている決定 (決定の直前に照合する)
@@ -17092,12 +17252,27 @@
         }
         // きょうの凸の数 (2026-12-05 ふるり「全体の凸数が残りいくつか・誰が何回凸したかを見る場所」): 全体はここ・人ごとは 👥 状況の札 (3凸 ✓ / 残り N)。
         //   使った = 盤面の凸の行 (数字の報告 + ✓)・定員 = 在籍で「今回は難しい」でない人 × 3
-        function _obTodayCountHtml(snap) {
+        function _obTodayCount(snap) {
             const ps = (snap?.players || []).filter(p => p && !p.archived && !p.unavailableThisSeason);
-            if (!ps.length) return '';
+            if (!ps.length) return null;
             const used = ps.reduce((t, p) => t + Math.min(3, Number(p.attackCount) || 0), 0), cap = ps.length * 3;
-            const done3 = ps.filter(p => (Number(p.attackCount) || 0) >= 3).length;
-            return `<p class="ob-count">きょうの凸: 使った <b>${used}</b> / ${cap} (残り <b>${cap - used}</b> · ${ps.length} 人 × 3) · 3 凸済み ${done3} 人 — 人ごとの回数は 👥 状況の札</p>`;
+            return { n: ps.length, used, cap, done3: ps.filter(p => (Number(p.attackCount) || 0) >= 3).length };
+        }
+        function _obTodayCountHtml(snap) {
+            const c = _obTodayCount(snap);
+            if (!c) return '';
+            return `<p class="ob-count">きょうの凸: 使った <b>${c.used}</b> / ${c.cap} (残り <b>${c.cap - c.used}</b> · ${c.n} 人 × 3) · 3 凸済み ${c.done3} 人 — 人ごとの回数は 👥 状況の札</p>`;
+        }
+        // PC (2 列): ピースの一覧の高さを、開いた直後の 1 画面に 🧭 の帯まで入るように合わせる (2026-12-08 ふるり「盤を画面の上へ・広い画面をうまく使う」)。
+        //   CSS の max-height: calc(100dvh − --ob-above) の --ob-above = 一覧の上端 (ページの頭から) + 帯の高さ + 一覧から帯までの余白 (置き場の下の余白 9 + 間 8 + 1)。
+        //   上の知らせ (下書き・要組み直し…) が増えたぶんは一覧が縮む (ページは伸びない・下限 280px は CSS)。見えていない間 (裏描き)・シートで画面を固定している間は測らない (次の描画で合わせる)。
+        //   呼ぶのは 描いたあと と、🧱 組む の箱の大きさが変わったとき (_obDelegate の ResizeObserver = 見えるようになった・窓の幅を変えた)。窓の高さだけの変化は CSS の 100dvh が追う
+        function _obFit() {
+            const host = document.getElementById('opsBuild'), list = document.getElementById('obTrayList'), bar = document.getElementById('obBar');
+            if (!host || !list || !list.getClientRects().length || document.body.classList.contains('modal-lock')) return;
+            if (!window.matchMedia('(min-width: 901px)').matches) { host.style.removeProperty('--ob-above'); return; }
+            const above = Math.round(list.getBoundingClientRect().top + (window.scrollY || 0)) + (bar && bar.getClientRects().length ? Math.round(bar.getBoundingClientRect().height) : 60) + 18;
+            if (host.style.getPropertyValue('--ob-above') !== `${above}px`) host.style.setProperty('--ob-above', `${above}px`);
         }
         function renderOpsBuild() {
             const host = document.getElementById('opsBuild');
@@ -17110,6 +17285,7 @@
                 _ob.dec = null; _ob.decErr = null; _ob.seededFrom = null; _ob.notifySame = false;
                 _ob.syncPending = null; _ob.syncNote = null; _ob.flash = null; _ob.view = null;   // 🔄 前のシーズンの知らせ・🧭 見ているだけのピースを持ち越さない (選んだピース _ob.sel は上で外している)
                 _ob.peers = null; _ob.peersSig = null; _ob.draftSig = null; _ob.draftAgain = null; _ob.openKey = null; clearTimeout(_ob.draftTimer);   // ② 前のシーズンの下書き・札・「もう一度」を持ち越さない
+                _obTray.view = 'ok'; _ob.more = false; _ob.etcOpen = false; _ob.trayPrev = null; _ob.trayNote = null;   // 🧩 置き場の切り替え・🧭 の くわしく・ℹ そのほか・知らせ も前のシーズンのまま持ち越さない (2026-12-08)
                 _obLoadPins(snap.season.id);
                 _obLoadDecided(snap.season.id);
             } else {
@@ -17146,7 +17322,7 @@
             }).join('');
             const pastHtml = pastNames.length ? `<p class="obb-past">過ぎた: ${pastNames.map(n => escapeHtml(n)).join(' · ')}</p>` : '';
             const lockHtml = _obLockHtml(lock, blocks, idx, pt);
-            const extraHtml = _obTodayCountHtml(snap) + _obPastPinsHtml(ctx, snap);   // きょうの凸の数 + 過ぎたブロックに残った仮置き (2026-12-05)
+            const pastPinsHtml = _obPastPinsHtml(ctx, snap);   // ⚠ 過ぎたブロックに残った仮置き (2026-12-05) は知らせ = いちばん上のまま。きょうの凸の数は ℹ そのほか へ (2026-12-08)
             // ② 選んだブロックの盤
             const o = ov[idx], blk = blocks[idx];
             const sel = tray.find(p => p.key === _ob.sel) || null;
@@ -17179,8 +17355,14 @@
                 const hp = r.infinite ? `置いた ${r.gotB.toFixed(1)}B` : (r.done ? `撃破 ✓${r.gotB - r.startB > 0.05 ? ` 余り ${(r.gotB - r.startB).toFixed(1)}B` : ''}` : `あと ${r.remB.toFixed(1)}B / ${r.startB.toFixed(1)}B`);
                 // 🧭 選んでいるピースを置ける行には「置くとどうなるか」を先に出す (2026-11-12 ふるり「組む際のガイド」)
                 const ifB = (can === true && !r.infinite) ? r.remB - sel.dmgB : null;
-                const ifTxt = ifB == null ? '' : `<span class="obr-if">${escapeHtml(sel.name)} を置くと → ${ifB <= 0.05 ? `撃破 ✓${-ifB > 0.05 ? ` 余り ${(-ifB).toFixed(1)}B` : ''}` : `あと ${ifB.toFixed(1)}B`}</span>`;
-                return `<div class="obr${can === true ? ' can' : (can === false ? ' no' : '')}${r.done ? ' done' : ''}" data-ob-boss="${r.bossNumber}"><div class="obr-h"><span class="obr-pt" style="background:${(_bbFill(r.weakness) || [])[0] || 'var(--s2)'};color:${(_bbFill(r.weakness) || [])[1] || 'var(--t-ink)'};">${escapeHtml(pt(r.weakness))}PT</span><b>B${r.bossNumber} ${escapeHtml(r.name)}</b><span class="hp">${hp}</span>${ifTxt}</div><div class="obr-bar">${pieces}</div></div>`;
+                //   ★ HP の所に出す (行を増やさない — 2026-12-08: 盤が上に貼り付くスマホで、ピースを選ぶたびに盤の高さが変わって下の一覧が動かないように)
+                const hpHtml = ifB == null ? `<span class="hp">${hp}</span>`
+                    : `<span class="hp obr-if">${escapeHtml(sel.name)} を置くと → ${ifB <= 0.05 ? `撃破 ✓${-ifB > 0.05 ? ` 余り ${(-ifB).toFixed(1)}B` : ''}` : `あと ${ifB.toFixed(1)}B`}</span>`;
+                // 行の頭は属性アイコン (置き場の属性の絞り込みと同じ絵: 2026-12-08)。絵が無い属性は今までどおり色の札
+                const rowIcon = PT_ATTRS.find(x => x.key === r.weakness)?.icon;
+                const rowAttr = rowIcon ? `<img class="obr-ic" src="${escapeHtml(rowIcon)}" alt=""><b>B${r.bossNumber} ${escapeHtml(r.name)}</b><span class="obr-at">${escapeHtml(pt(r.weakness))}PT</span>`
+                    : `<span class="obr-pt" style="background:${(_bbFill(r.weakness) || [])[0] || 'var(--s2)'};color:${(_bbFill(r.weakness) || [])[1] || 'var(--t-ink)'};">${escapeHtml(pt(r.weakness))}PT</span><b>B${r.bossNumber} ${escapeHtml(r.name)}</b>`;
+                return `<div class="obr${can === true ? ' can' : (can === false ? ' no' : '')}${r.done ? ' done' : ''}" data-ob-boss="${r.bossNumber}"><div class="obr-h">${rowAttr}${hpHtml}</div><div class="obr-bar">${pieces}</div></div>`;
             }).join('');
             const skipped = (o.skipped || []).map(a => {
                 const nm = escapeHtml(a.memberName || '');
@@ -17199,18 +17381,19 @@
             const stateNote = o.level >= 4 ? 'Lv3 まで踏破の見込み。ボス 5 (HP 無限) だけに置く'
                 : (o.allDone ? `Lv${o.level} の 5 体を撃破 ✓ — このブロックの残りの人は使わず、Lv${o.level + 1} は次のブロックから` : '');
             const howBody = [stateNote ? '' : `幅 = ダメージ。置くほど残りが減ります。5 体とも撃破すると次のブロックが Lv${o.level + 1}`, pinHint, _ob.peers != null ? '🧮 で組んだ結果は、ほかの運営にも下書きとして見えます (相手が取り込むまで何も変わりません)' : ''].filter(Boolean).join('<br>');
-            const boardHelp = (stateNote ? `<p class="ob-note">${stateNote}</p>` : '')
-                + (howBody ? _qh('ob-board', stateNote ? '駒の外し方' : (pinHint ? '幅 = ダメージ · 押すと詳細 · ✕ で外す' : '幅 = ダメージ'), howBody) : '');
-            // ③ ピース (このブロックに出られる人の模擬だけ)
+            //   2026-12-08: 状態の文は盤の上に残し (stateHtml)、「？」は ℹ そのほか の中へ
+            const boardHelp = howBody ? _qh('ob-board', stateNote ? '駒の外し方' : (pinHint ? '幅 = ダメージ · 押すと詳細 · ✕ で外す' : '幅 = ダメージ'), howBody) : '';
+            // ③ ピース (このブロックに出られる人の模擬だけ)。出すのは「置ける」札 — 置いた・置けない札は切り替えた先 (2026-12-08)
             const people = new Set(tray.map(p => String(p.memberId))).size;
-            const free = tray.filter(p => p.placedIdx == null && !p.blocked && p.remaining > 0).length;
             const tt = _obTrayTiles(ctx);
-            // ⑥ 並べ替え・絞り込み (いつも出す)。属性はボスの順
-            const attrKeys = (snap.bosses || []).slice().sort((x, y) => Number(x.boss_number) - Number(y.boss_number)).map(b => b.weakness).filter((w, i, a) => w && a.indexOf(w) === i);
-            const toolsHtml = tray.length ? `<div class="ob-tools" id="obTrayTools" role="group" aria-label="ピースの並べ替えと絞り込み">`
-                + `<div class="ob-tool"><span class="ob-tl">並べ替え</span><span class="ob-seg">${[['default', 'いつもの順'], ['dmg', 'ダメージ順'], ['attr', '属性順']].map(([k, l]) => `<button type="button" data-ob-sort="${k}" aria-pressed="${_obTray.sort === k}">${l}</button>`).join('')}</span></div>`
-                + `<div class="ob-tool"><span class="ob-tl">属性</span><span class="ob-chips">${attrKeys.map(a => `<button type="button" class="ob-fa" data-ob-fattr="${escapeHtml(a)}" aria-pressed="${_obTray.attrs.has(a)}">${escapeHtml(pt(a))}</button>`).join('')}</span></div>`
-                + `<div class="ob-tool"><span class="ob-tl">ダメージ</span><span class="ob-rng"><input type="text" inputmode="decimal" id="obTrayMin" class="ob-in" placeholder="下" autocomplete="off" value="${escapeHtml(_obTray.minTxt)}" aria-label="ダメージの下 (B)"><span>〜</span><input type="text" inputmode="decimal" id="obTrayMax" class="ob-in" placeholder="上" autocomplete="off" value="${escapeHtml(_obTray.maxTxt)}" aria-label="ダメージの上 (B)"><span>B</span></span><span id="obTrayClearWrap">${tt.filtered ? '<button type="button" class="ob-fclear" data-ob-fclear>✕ 外す</button>' : ''}</span></div>`
+            _obTrayNoteUpdate(ctx, tt.states);
+            // ⑥ 切り替え (置ける / 置いた / 置けない) と 並べ替え・絞り込み (いつも出す)。属性は属性アイコン + 枚数・ボスの順 (_obTrayChipsHtml)
+            const toolsHtml = tray.length ? `<div class="ob-tools" id="obTrayTools" role="group" aria-label="ピースの切り替え・並べ替え・絞り込み (この時間帯に出られる ${people} 人の模擬)">`
+                + `<div class="ob-tool"><span class="ob-seg ob-view" id="obTrayView" role="group" aria-label="出すピース">${_obTrayViewHtml(tt)}</span>`
+                + `<span class="ob-rng"><span class="ob-tl">ダメージ</span><input type="text" inputmode="decimal" id="obTrayMin" class="ob-in" placeholder="下" autocomplete="off" value="${escapeHtml(_obTray.minTxt)}" aria-label="ダメージの下 (B)"><span>〜</span><input type="text" inputmode="decimal" id="obTrayMax" class="ob-in" placeholder="上" autocomplete="off" value="${escapeHtml(_obTray.maxTxt)}" aria-label="ダメージの上 (B)"><span>B</span></span></div>`
+                + `<div class="ob-tool"><span class="ob-chips${_obTray.attrs.size ? ' some' : ''}" id="obTrayChips" role="group" aria-label="属性で絞る">${_obTrayChipsHtml(tt)}</span>`
+                + `<span class="ob-seg" role="group" aria-label="並べ替え">${[['default', 'いつもの順'], ['dmg', 'ダメージ順'], ['attr', '属性順']].map(([k, l]) => `<button type="button" data-ob-sort="${k}" aria-pressed="${_obTray.sort === k}">${l}</button>`).join('')}</span>`
+                + `<span class="ob-shown" id="obTrayShown">${tt.filtered ? `表示 ${tt.shown} / ${tt.total}` : ''}</span><span id="obTrayClearWrap">${tt.filtered ? '<button type="button" class="ob-fclear" data-ob-fclear>✕ 外す</button>' : ''}</span></div>`
                 + `</div>` : '';
             const err = _ob.pinsErr ? `<p class="ob-note" style="color:var(--bad);">${escapeHtml(_ob.pinsErr)}</p>` : (_ob.pins == null ? '<p class="ob-note">手で置いた駒を読み込んでいます…</p>' : '');
             // ④ 決定: いまのブロックから、組めたブロックが続くところまで
@@ -17234,22 +17417,47 @@
                 : '駒を手で置くか「残りを自動で組む」で組むと決定できます');
             const sameOpt = same ? `<label class="ob-same hit40"><input type="checkbox" onchange="_obSetNotifySame(this.checked)"${_ob.notifySame ? ' checked' : ''}${_ob.busy ? ' disabled' : ''}>変更なしでも、割当のある人に「変わりません」と通知する</label>` : '';
             const decNote = _ob.decNote ? `<p class="ob-note ob-warn">⚠ ${escapeHtml(_ob.decNote)}</p>` : '';
-            const decideHtml = `<div class="ob-decide"><div class="ob-decide-h">${decideBtn}<span class="ob-decide-st">${decState}</span></div>${sameOpt}${decNote}${fresh.length ? _qh('ob-decide', '決定すると、メンバーに届きます', decideHint) : (same ? _qh('ob-same', '変更なしで決定し直すと', decideHint) : `<p class="ob-note">${decideHint}</p>`)}</div>`;
+            // ✅ 決定の箱は ボタン・(変更なしのとき) 通知のスイッチ・決定の状態 だけ (2026-12-08: PC はブロックの行の右端・スマホは盤と置き場のあと)。説明の「？」は ℹ そのほか へ
+            const decideHelp = fresh.length ? _qh('ob-decide', '決定すると、メンバーに届きます', decideHint) : (same ? _qh('ob-same', '変更なしで決定し直すと', decideHint) : `<p class="ob-note">${decideHint}</p>`);
+            //   ★ PC のブロックの行は高さを状態で変えない: ボタンの下は 1 行 = 変更なしのときは通知のスイッチ (.same が決定の状態を隠す・状態は ℹ そのほか にも出す) / それ以外は決定の状態
+            const decideHtml = `<div class="ob-decide${same ? ' same' : ''}"><div class="ob-decide-h">${sameOpt}${decideBtn}</div><span class="ob-decide-st">${decState}</span>${decNote}</div>`;
+            // ℹ そのほか (2026-12-08 ふるり「盤を画面の上へ」): 盤より上に置いていた、組む手を止めない情報をここに畳む = きょうの凸の数・模擬とのずれ・「このブロックのみ」の人・
+            //   ほかの運営の駒の自動反映・説明の「？」。PC は見出しの行の札から下に開く / スマホはいちばん下の 1 行。「このブロックのみ」の人に置けない見込みがあれば札に ⚠
+            const cnt = _obTodayCount(snap);
+            const lkNg = (Array.isArray(lock) ? lock : []).reduce((t, x) => t + ((x && !x.past) ? (Number(x.ng) || 0) : 0), 0);
+            const trayHelp = _qh('ob-tray', 'ピースの印と置き方', '「このブロックのみ」「このブロックで最後」の人を先に置きます。一覧に出るのは、いま置けるピースだけです。置いたピース・置けないピース (相手のボスがいない・キャラ被り・置ける凸が無い) は切り替えた先にあり、駒を置く・外すたびに入れ替わります。赤い枠のピースは別の編成とキャラが被る印で、置けます。ピースを押すと下の帯に詳細が出ます (置いたピースも・外れません)。置くのは 帯の「B◯ に置く」か ボスの行を押す (PC はドラッグ)。外すのは盤の駒の ✕。並べ替え・絞り込みは見せ方だけです (選んだピースは見えなくなっても選んだまま)');
+            const etcHtml = `<details class="ob-etc" data-ob-etc${_ob.etcOpen ? ' open' : ''}><summary><span class="ob-etc-i" aria-hidden="true">ℹ</span>${cnt ? `きょうの凸 ${cnt.used} / ${cnt.cap}` : 'そのほか'}${lkNg ? `<span class="ob-etc-w">⚠ 置けない見込み ${lkNg} 人</span>` : ''}</summary>`
+                + `<div class="ob-etc-b">${_obTodayCountHtml(snap)}${_obGapNoteHtml(snap)}<p class="ob-note ob-etc-dec">${decState}</p>${lockHtml}<div class="ob-etc-row">${_obSyncAutoHtml()}</div>${decideHelp}${boardHelp}${trayHelp}</div></details>`;
+            const stateHtml = stateNote ? `<p class="ob-note ob-state">${stateNote}</p>` : '';
             const rbHtml = rbNow && blocks[rbNow.idx] && blocks[rbNow.next]
                 ? `<p class="ob-rebuild">⏱ <b>再編成時間 ${escapeHtml(rbNow.label)}</b> — ${escapeHtml(blocks[rbNow.idx].short)} の凸の時間は終わりました。${escapeHtml(blocks[rbNow.next].short)} (${escapeHtml(rbNow.to)} から) を組んで ✅ 決定します: ⚔️ HP → ✓ 凸の記録 → 🧱 組む → ✅ 決定。${escapeHtml(blocks[rbNow.idx].short)} で済んでいない凸は、${escapeHtml(blocks[rbNow.next].short)} に出られる人なら ${escapeHtml(blocks[rbNow.next].short)} のピースに出ます</p>`
                 : '';
             const focIn = (() => { const a = document.activeElement; return a && (a.id === 'obTrayMin' || a.id === 'obTrayMax') ? { id: a.id, s: a.selectionStart, e: a.selectionEnd } : null; })();
-            host.innerHTML = `${rbHtml}<div id="obSync">${_obSyncHtml()}</div>${pastHtml}${extraHtml}<div class="obb-grid" role="group" aria-label="組むブロック">${btns}</div>${lockHtml}${decideHtml}
+            // 🧭 の帯に出すピースが無くなったら (置いた・閉じた・ピースが消えた)、「くわしく」は閉じる — 次に押したピースで、いきなり盤に重ねて開かない (2026-12-08)
+            if (!_obGuideKey(ctx) || !tray.some(p => p.key === _obGuideKey(ctx))) _ob.more = false;
+            // 描き直しても、ピースの一覧の送り (同じブロックのあいだ) とブロックの帯の横の送り (スマホ) は保つ — 押すたびに一覧が頭へ戻らないように (2026-12-08)
+            const listTag = `${snap.season.id}|${idx}`;
+            const keepList = (() => { const l = document.getElementById('obTrayList'); return (l && l.dataset.tag === listTag) ? l.scrollTop : 0; })();
+            const keepBlk = host.querySelector('.ob-blk')?.scrollLeft || 0;
+            // ★ 並び (2026-12-08 ふるり「ピースを組むのがメイン。盤を画面の上へ・詳細は下に固定・PC の広い画面をうまく使い、スマホの縦にも落とし込む」・見本 https://claude.ai/artifact/Vy9Ng4W7MCe1rT1QAADgbh):
+            //   知らせ (⏱ 再編成時間・🔄 ほかの運営の変更・⚠ 過ぎたブロックの仮置き = 出るときだけ) → ブロック + ✅ 決定 → 見出し (ℹ そのほか・🧮・やり直す) → 盤 | ピース → 🧭 の帯 (画面の下に貼り付く)。
+            //   スマホ (〜900px) は CSS が 1 列に並べ替える: ブロック (横に送る) → 🧮 → 盤 (上に貼り付く) → ピース → ✅ 決定 → ℹ そのほか
+            host.innerHTML = `${rbHtml}<div id="obSync">${_obSyncHtml()}</div>${pastPinsHtml}
+                <div class="ob-top"><div class="ob-blk" data-no-swipe>${pastHtml}<div class="obb-grid" role="group" aria-label="組むブロック">${btns}</div></div>${decideHtml}</div>
                 <div class="ob-panel">
-                    <div class="ob-head"><b>${escapeHtml(blk.short)} ${escapeHtml(_obHours(blk))} を組む — Lv${o.level}</b>
+                    <div class="ob-head"><b>${escapeHtml(blk.short)} ${escapeHtml(_obHours(blk))} を組む — Lv${o.level}</b>${etcHtml}
                         <span class="ob-acts"><button type="button" class="ob-auto" onclick="_obAuto()"${_ob.busy ? ' disabled' : ''}>🧮 残りを自動で組む</button>${(_ob.plans.has(idx) || o.rows.some(r => r.pieces.some(a => a.pinned && a.reservationId != null))) ? `<button type="button" class="ob-reset" onclick="_obReset()"${_ob.busy ? ' disabled' : ''}>このブロックをやり直す</button>` : ''}</span></div>
-                    ${_obDraftBannerHtml(ctx, idx)}${_obGapNoteHtml(snap)}${boardHelp}${_ob.stale.has(idx) ? '<p class="ob-note"><b class="ob-stale">前のブロックが変わりました。もう一度「残りを自動で組む」を押してください</b></p>' : ''}${err}${skippedHtml}
+                    ${_obDraftBannerHtml(ctx, idx)}${stateHtml}${_ob.stale.has(idx) ? '<p class="ob-note"><b class="ob-stale">前のブロックが変わりました。もう一度「残りを自動で組む」を押してください</b></p>' : ''}${err}${skippedHtml}
                     <div class="ob-wrap"><div class="ob-main"><div class="ob-board">${rows}</div><div class="ob-guide" id="obGuide">${_obGuideHtml(ctx, _obGuideKey(ctx))}</div></div>
-                        <div class="ob-tray"><div class="ob-tray-h">この時間帯に出られる人の模擬 <span>${people} 人・置ける ${free}<span id="obTrayShown">${tt.filtered ? ` · 表示 ${tt.shown} / ${tt.total}` : ''}</span></span></div>
-                            ${_qh('ob-tray', 'ピースの印と置き方', '「このブロックのみ」「このブロックで最後」の人を先に置きます。赤く塗ったピース (⚠ 置けない) は、いまは置けません (相手のボスがいない・撃破済み)。赤い枠だけのピースは別の編成とキャラが被る印で、置けます。ピースを押してからボスの行を押す (PC はドラッグ)。ピースを押すと 🧭 に詳細が出ます (置いたピースも・外れません)。外すのは盤の駒の ✕。上の並べ替え・絞り込みは見せ方だけです (選んだピースは見えなくなっても選んだまま)')}
-                            ${_obDoneHtml(ctx)}${toolsHtml}<div class="ob-tray-list" id="obTrayList">${tt.html}</div></div></div>
-                </div>`;
+                        <div class="ob-tray">${toolsHtml}${_obTrayNoteHtml()}<div class="ob-tray-list" id="obTrayList" data-view="${tt.view}" data-tag="${escapeHtml(listTag)}">${tt.html}</div></div></div>
+                </div>${_obBarHtml(ctx, _obGuideKey(ctx))}`;
             if (focIn) { const el = document.getElementById(focIn.id); if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(focIn.s, focIn.e); } catch (_) { /* 選べない欄 */ } } }
+            { const l = document.getElementById('obTrayList'); if (l && keepList) l.scrollTop = keepList; }
+            {   // ブロックの帯 (スマホは横に送る): 送りを戻し、選んでいるブロックが見えていなければ寄せる (ページは動かさない)
+                const s = host.querySelector('.ob-blk'), on = s ? s.querySelector('.obb.on') : null;
+                if (s && s.scrollWidth > s.clientWidth + 1) { s.scrollLeft = keepBlk; if (on) { const a = on.getBoundingClientRect(), b = s.getBoundingClientRect(); if (a.left < b.left || a.right > b.right) s.scrollLeft += a.left - b.left - 8; } }
+            }
+            _obFit();
             _obDelegate(host);
             // ② 自分の 🧮 の結果が変わったら下書きを置き直す (1.5 秒にまとめて)。シーズンの最初の描画で何も無ければ置かない
             { const ds = _obDraftSig(); if (ds !== _ob.draftSig) { const first = _ob.draftSig == null; _ob.draftSig = ds; if (!first || ds !== '') _obDraftSchedule(); } }
@@ -17470,7 +17678,65 @@
         //   並べ替えは端末に覚える (shirisuko_ob_tray_sort_v1)・絞り込みは開いている間だけ (絞ったまま忘れて「ピースが足りない」と見間違えないように: ふるり 11/27 おすすめ)
         const _OB_TRAY_SORT_KEY = 'shirisuko_ob_tray_sort_v1';
         const _obTray = { sort: (() => { try { const v = localStorage.getItem(_OB_TRAY_SORT_KEY); return v === 'dmg' || v === 'attr' ? v : 'default'; } catch (_) { return 'default'; } })(),
-            attrs: new Set(), min: null, max: null, minTxt: '', maxTxt: '' };
+            attrs: new Set(), min: null, max: null, minTxt: '', maxTxt: '', view: 'ok' };
+        // 🧩 置けるピースだけを並べる (2026-12-08 ふるり「置いたピースが灰色になるだけで畳まれていない。『置けるピース』の判別が分かりにくい」・見本 https://claude.ai/artifact/Vy9Ng4W7MCe1rT1QAADgbh):
+        //   置き場は 置ける / 置いた / 置けない の切り替え (_obTray.view・開いている間だけ・ブロックを替えたら 置ける に戻す)。区分は blockBuildDomain.trayState が唯一
+        //   (canDrop / bossState と同じ決まり・残りは このブロックに置いた凸 を引く)。置く・外すたびに描き直すので、札は自分で行き来する
+        const _OB_TRAY_VIEWS = [['ok', '置ける'], ['placed', '置いた'], ['ng', '置けない']];
+        //   置けない札の見出し (理由ごと)。戻し方が分かる理由には戻し方を添える
+        const _OB_NG_GROUPS = [['boss', '相手のボスがいない・撃破 ✓', 'このブロックの駒で撃破したボスは、盤の駒を ✕ で外すと置けます'], ['dup', 'キャラ被り', '置いた相方の駒を外すと置けます (同じキャラは 1 日 1 回)'],
+            ['none', 'このブロックで置ける凸がない', 'その人の駒を外すと置けます (3 凸 / 凸数の希望 / 後ろのブロックに置いた分)'], ['used', 'きょう使ったキャラ', '置けません']];
+        function _obTrayStates(ctx) {
+            const bb = window.blockBuildDomain, o = (ctx.ov || [])[ctx.idx] || null, used = new Map();
+            const usedOf = (mid) => { const k = String(mid); if (!used.has(k)) used.set(k, bb.usedHereOf(o, k)); return used.get(k); };
+            return new Map((ctx.tray || []).map(p => [p.key, bb.trayState({ piece: p, ov: ctx.ov, idx: ctx.idx, first: ctx.first, usedHere: usedOf(p.memberId) })]));
+        }
+        // 置けない札が「置ける」から移ったときの短い理由 (知らせの 1 行に数える)
+        function _obNgShort(s) {
+            if (!s || s.group !== 'ng') return '';
+            if (s.why === 'dup') return 'キャラ被り';
+            if (s.why === 'none') return '置ける凸なし';
+            if (s.why === 'used') return 'キャラ使用済み';
+            const st = s.st;
+            if (st && st.why === 'lv4') return 'Lv4 はボス 5 だけ';
+            return st && st.row ? `B${Number(st.row.bossNumber)} 撃破 ✓` : '相手のボスがいない';
+        }
+        // 置く・外すたびに、何枚が 置ける ⇄ 置けない へ移ったかを 1 行で知らせる (同じブロックの前の描画と比べる)。ブロック・シーズンが替わったら捨てる。ピースを押したら消す (_obPress)
+        function _obTrayNoteUpdate(ctx, states) {
+            const tag = `${opsStore.get()?.season?.id ?? ''}|${ctx.idx}`, prev = _ob.trayPrev;
+            if (!prev || prev.tag !== tag) _ob.trayNote = null;
+            // ★ 知らせるのは、この画面を押した直後の変化だけ (_ob.acted = 🧱 組む の中を最後に押した時刻)。開いたときの読み込み (決定の読み戻し)・見回り・ほかの運営の変更では出さない
+            else if (Date.now() - (_ob.acted || 0) < 15000) {
+                const toNg = new Map(); let nNg = 0, nOk = 0;
+                for (const p of ctx.tray) {
+                    const a = prev.map.get(p.key), b = states.get(p.key);
+                    if (!a || !b) continue;
+                    if (a === 'ok' && b.group === 'ng') { const why = _obNgShort(b); toNg.set(why, (toNg.get(why) || 0) + 1); nNg++; }
+                    else if (a === 'ng' && b.group === 'ok') nOk++;
+                }
+                if (nNg || nOk) _ob.trayNote = { tag, nNg, nOk, toNg: [...toNg].sort((x, y) => (x[0] < y[0] ? -1 : (x[0] > y[0] ? 1 : 0))) };
+            }
+            _ob.trayPrev = { tag, map: new Map(ctx.tray.map(p => [p.key, states.get(p.key)?.group || ''])) };
+        }
+        function _obTrayNoteHtml() {
+            const n = _ob.trayNote;
+            if (!n) return '';
+            const parts = [];
+            if (n.nNg) parts.push(`<span class="ng">${n.nNg} 枚が「置けない」へ (${n.toNg.map(([k, c]) => `${escapeHtml(k)} ${c}`).join(' · ')})</span>`);
+            if (n.nOk) parts.push(`<span class="ok">${n.nOk} 枚が「置ける」に戻りました</span>`);
+            return `<p class="ob-tray-note" role="status">→ ${parts.join(' / ')}</p>`;
+        }
+        // 切り替えのボタン (枚数つき) と、属性の絞り込み (属性アイコン + いま出している一覧の中の枚数: 2026-12-08 ふるり「属性のソートボタンに属性アイコンを」)
+        function _obTrayViewHtml(t) {
+            return _OB_TRAY_VIEWS.map(([k, l]) => `<button type="button" data-ob-view="${k}" aria-pressed="${t.view === k}">${l}<b class="n">${t.counts[k]}</b></button>`).join('');
+        }
+        function _obTrayChipsHtml(t) {
+            const attrKeys = (opsStore.get()?.bosses || []).slice().sort((x, y) => Number(x.boss_number) - Number(y.boss_number)).map(b => b.weakness).filter((w, i, a) => w && a.indexOf(w) === i);
+            return attrKeys.map(a => {
+                const d = PT_ATTRS.find(x => x.key === a), nm = d?.name || a, n = t.perAttr[a] || 0;
+                return `<button type="button" class="ob-fa" data-ob-fattr="${escapeHtml(a)}" aria-pressed="${_obTray.attrs.has(a)}" title="${escapeHtml(nm)}PT だけ表示" aria-label="${escapeHtml(nm)}PT だけ表示 (${n} 枚)">${d?.icon ? `<img src="${escapeHtml(d.icon)}" alt="">` : escapeHtml(nm)}<span class="n">${n}</span></button>`;
+            }).join('');
+        }
         // B の数字 (全角・カンマ・空白も読む)。空・読めない・負は null (= その側は絞らない)
         const _obParseB = (t) => {
             const s = String(t ?? '').replace(/[０-９．]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[,，\s]/g, '');
@@ -17479,23 +17745,31 @@
             return Number.isFinite(n) && n >= 0 ? n : null;
         };
         function _obTrayTiles(ctx) {
-            const { tray, idx, ov, blocks } = ctx;
+            const { tray, idx, blocks } = ctx;
             const pt = (a) => PT_ATTRS.find(x => x.key === a)?.name || a;
             const bossNo = new Map((opsStore.get()?.bosses || []).map(b => [b.weakness, Number(b.boss_number)]));
             const viewKey = (_ob.view && _ob.view.idx === idx) ? _ob.view.key : null;   // 🧭 見ているだけのピース (選べないピースを押した) に印
+            // 🧩 区分 (置ける / 置いた / 置けない) と枚数。出すのは、いまの切り替えの区分の札だけ
+            const states = _obTrayStates(ctx), counts = { ok: 0, placed: 0, ng: 0 };
+            for (const p of tray) { const g = states.get(p.key)?.group; if (g && counts[g] != null) counts[g]++; }
+            const view = _OB_TRAY_VIEWS.some(v => v[0] === _obTray.view) ? _obTray.view : 'ok';
+            const inView = tray.filter(p => states.get(p.key)?.group === view);
+            const perAttr = {}; for (const p of inView) perAttr[p.attr] = (perAttr[p.attr] || 0) + 1;
+            const mateOf = tray.find(p => p.key === (viewKey || _ob.sel))?.memberId;   // 🧭 に出している人のほかの札に印 (点線)
             const f = _obTray, filtered = f.attrs.size > 0 || f.min != null || f.max != null;
             const dmg1 = (p) => Number((Number(p.dmgB) || 0).toFixed(1));   // 画面の表示 (toFixed(1)) と同じ値で比べる (1.15 を「1.1B」と出して下限 1.2 で残さない: Codex 監査)
-            let list = tray.filter(p => (!f.attrs.size || f.attrs.has(p.attr)) && (f.min == null || dmg1(p) >= f.min) && (f.max == null || dmg1(p) <= f.max));
+            let list = inView.filter(p => (!f.attrs.size || f.attrs.has(p.attr)) && (f.min == null || dmg1(p) >= f.min) && (f.max == null || dmg1(p) <= f.max));
             const byIdx = (arr, cmp) => arr.map((p, i) => [p, i]).sort((x, y) => cmp(x[0], y[0]) || (x[1] - y[1])).map(x => x[0]);   // 同じなら いつもの順 (安定)
             if (f.sort === 'dmg') list = byIdx(list, (x, y) => dmg1(y) - dmg1(x));
             else if (f.sort === 'attr') list = byIdx(list, (x, y) => ((bossNo.get(x.attr) ?? 99) - (bossNo.get(y.attr) ?? 99)) || (dmg1(y) - dmg1(x)));
-            const html = list.map(p => {
+            const tile = (p) => {
                 const [fill, ink] = _bbFill(p.attr) || ['var(--s2)', 'var(--t-ink)'];
                 const bn = bossNo.get(p.attr);
-                const used = p.placedIdx != null, off = used || !!p.blocked || p.remaining <= 0;
+                const st = states.get(p.key) || { group: 'ok' };
+                const used = p.placedIdx != null, off = used || !!p.blocked || st.why === 'none';
                 const dropped = !used && !!_ob.skip.get(idx)?.has(p.key);   // ✕ で外した駒: 手で置き直せる。🧮 では使わない
                 // ① 置いたピースは押すと詳細 (外れない・2026-11-27)。外すのは盤の駒の ✕
-                const where = used ? (p.placedIdx === idx ? '置いた' : `${escapeHtml(blocks[p.placedIdx]?.short || '')}に置いた`) : (p.blocked === 'used' ? 'キャラ使用済み' : (p.blocked ? '被りの相方を置いた' : (p.remaining <= 0 ? '凸なし' : '')));
+                const where = used ? (p.placedIdx === idx ? '置いた' : `${escapeHtml(blocks[p.placedIdx]?.short || '')}に置いた`) : (p.blocked === 'used' ? 'キャラ使用済み' : (p.blocked ? '被りの相方を置いた' : (st.why === 'none' ? '凸なし' : '')));
                 // 🔒 の印をやめて文字で (第46回の反省 ②・Q3): このブロックのみ / このブロックで最後 (ほかは済 = 実質このブロックだけ) / ほか: 出られる別のブロック
                 const others = escapeHtml(p.others.join('・'));
                 const lockLbl = p.kind === 'only' ? '<span class="rigid">このブロックのみ</span>'
@@ -17503,16 +17777,24 @@
                     : (p.kind === 'last' ? '<span class="rigid last">このブロックで最後</span>' : ''));
                 const flex = (p.kind === 'only' || p.kind === 'lastOnly' || !others) ? '' : `<span class="flex">ほか: ${others}</span>`;
                 // 置けないピースは赤 (押す前に分かる・押したときの理由は canDrop のまま): このブロックの盤 (置いた駒を入れた) で相手のボスがいない・撃破
-                const bs = (!off && !dropped) ? window.blockBuildDomain.bossState({ ov, idx, first: ctx.first, attr: p.attr }) : null;
-                const ngTxt = bs && !bs.ok ? _obDeadText(bs, blocks, pt, p.attr) : '';
-                const tail = where ? `<span class="where">${where}</span>` : (dropped ? '<span class="where">外した · 🧮 では使わない</span>' : (ngTxt ? `<span class="where ng">⚠ 置けない: ${escapeHtml(ngTxt)}</span>` : flex));
+                const ngTxt = (st.group === 'ng' && st.why === 'boss') ? (_obDeadText(st.st, blocks, pt, p.attr) || `${pt(p.attr)}PT の相手 ボスがいません`) : '';
+                const tail = where ? `<span class="where">${where}</span>` : (ngTxt ? `<span class="where ng">⚠ 置けない: ${escapeHtml(ngTxt)}</span>` : (dropped ? '<span class="where">外した · 🧮 では使わない</span>' : flex));
                 const l2 = (lockLbl || tail) ? `<span class="obt-l2">${lockLbl}${lockLbl && tail ? ' ' : ''}${tail}</span>` : '';
-                return `<button type="button" class="obt${p.key === _ob.sel ? ' sel' : ''}${p.key === viewKey ? ' view' : ''}${off ? ' off' : ''}${dropped ? ' dropped' : ''}${p.dup ? ' dup' : ''}${ngTxt ? ' ng' : ''}" data-ob-piece="${escapeHtml(p.key)}" draggable="${off || ngTxt ? 'false' : 'true'}" title="${escapeHtml(p.name)} ${escapeHtml(pt(p.attr))}PT 編成${SLOT_JP[p.slot] || p.slot} ${p.dmgB.toFixed(1)}B${p.team.length ? ' — ' + escapeHtml(p.team.join('・')) : ''}${p.dup ? ' (別の編成とキャラが被る)' : ''}${ngTxt ? ' — 置けない: ' + escapeHtml(ngTxt) : ''}">`
+                const mate = mateOf != null && String(p.memberId) === String(mateOf) && p.key !== (viewKey || _ob.sel);
+                return `<button type="button" class="obt${p.key === _ob.sel ? ' sel' : ''}${p.key === viewKey ? ' view' : ''}${off ? ' off' : ''}${dropped ? ' dropped' : ''}${p.dup ? ' dup' : ''}${ngTxt ? ' ng' : ''}${mate ? ' mate' : ''}" data-ob-piece="${escapeHtml(p.key)}" draggable="${st.group === 'ok' ? 'true' : 'false'}" title="${escapeHtml(p.name)} ${escapeHtml(pt(p.attr))}PT 編成${SLOT_JP[p.slot] || p.slot} ${p.dmgB.toFixed(1)}B${p.team.length ? ' — ' + escapeHtml(p.team.join('・')) : ''}${p.dup ? ' (別の編成とキャラが被る)' : ''}${ngTxt ? ' — 置けない: ' + escapeHtml(ngTxt) : ''}">`
                     + `<span class="obt-l1"><span class="obt-pt" style="background:${fill};color:${ink};">${bn ? 'B' + bn : escapeHtml(pt(p.attr))}</span><b>${escapeHtml(p.name)}</b>${p.slot > 1 ? `<small>編成${SLOT_JP[p.slot] || p.slot}</small>` : ''}<span class="obt-dmg">${p.dmgB.toFixed(1)}B</span></span>${l2}</button>`;
-            }).join('');
+            };
+            // 置けない札は理由ごとに見出しを付ける (戻し方が分かるように)。並びは並べ替えのまま (理由の中で)
+            const html = view !== 'ng' ? list.map(tile).join('')
+                : _OB_NG_GROUPS.map(([why, label, how]) => { const xs = list.filter(p => states.get(p.key)?.why === why); return xs.length ? `<p class="ob-tray-grp">${label} <b>${xs.length}</b><small>${how}</small></p>${xs.map(tile).join('')}` : ''; }).join('');
+            // ✓ 3 凸済みの人 (札を出していない人) の 1 行は「置けない」の最後に (2026-12-08: 置ける札の上の 1 行をやめた)
+            const doneHtml = view === 'ng' ? _obDoneHtml(ctx) : '';
+            const o = (ctx.ov || [])[idx] || null;
             const empty = !tray.length ? ((ctx.trayDone || []).length ? '<p class="ob-note">このブロックに出られる人は、みんな 3 凸を済ませています</p>' : '<p class="ob-note">このブロックに出られる人の模擬がありません (⏰ 参加可能時間と 📸 模擬を先に)</p>')
-                : '<p class="ob-note">絞り込みに合うピースがありません (「✕ 外す」で全部に戻ります)</p>';
-            return { html: list.length ? html : empty, shown: list.length, total: tray.length, filtered };
+                : (inView.length ? '<p class="ob-note">絞り込みに合うピースがありません (「✕ 外す」で全部に戻ります)</p>'
+                : (view === 'ok' ? `<p class="ob-note">${o && o.allDone ? 'このブロックのボスは全部 撃破 ✓ です (入れ替えるなら盤の駒を ✕ で外す)' : 'いま置けるピースはありません。盤の駒を ✕ で外すと、置けるピースが戻ります (「置けない」に理由)'}</p>`
+                : (view === 'placed' ? '<p class="ob-note">まだ置いていません</p>' : (doneHtml ? '' : '<p class="ob-note">置けないピースはありません</p>'))));
+            return { html: (list.length ? html : empty) + doneHtml, shown: list.length, total: inView.length, filtered, counts, perAttr, view, states };
         }
         // ✓ 3 凸を済ませた人は置き場に出さない (2026-12-08 ふるり)。誰を外したかは 1 行 (押すと名前)。開け閉めは端末に覚えない (描き直しでは保つ = _ob.doneOpen)。
         //   planned = 手前のブロックの予定で 3 凸になる人 (まだ凸していない — 後ろのブロックを開いたとき)
@@ -17529,10 +17811,22 @@
             if (!ctx || !list || !tools || ctx.idx !== _ob.idx) { renderOpsBuild(); return; }
             const t = _obTrayTiles(ctx);
             list.innerHTML = t.html;
-            const shown = document.getElementById('obTrayShown'); if (shown) shown.textContent = t.filtered ? ` · 表示 ${t.shown} / ${t.total}` : '';
+            list.dataset.view = t.view;
+            const shown = document.getElementById('obTrayShown'); if (shown) shown.textContent = t.filtered ? `表示 ${t.shown} / ${t.total}` : '';
+            // 切り替えの枚数と属性の枚数も合わせる (焦点のあるボタンは作り直すと焦点が外れるので、押したボタンへ戻す)
+            const foc = document.activeElement, fv = foc && foc.dataset ? foc.dataset.obView : null, fa = foc && foc.dataset ? foc.dataset.obFattr : null;
+            const vw = document.getElementById('obTrayView'); if (vw) vw.innerHTML = _obTrayViewHtml(t);
+            const ch = document.getElementById('obTrayChips'); if (ch) { ch.innerHTML = _obTrayChipsHtml(t); ch.classList.toggle('some', _obTray.attrs.size > 0); }
+            if (fv && vw) vw.querySelector(`[data-ob-view="${fv}"]`)?.focus({ preventScroll: true });
+            if (fa && ch) [...ch.querySelectorAll('[data-ob-fattr]')].find(b => b.dataset.obFattr === fa)?.focus({ preventScroll: true });
             tools.querySelectorAll('[data-ob-sort]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.obSort === _obTray.sort)));
-            tools.querySelectorAll('[data-ob-fattr]').forEach(b => b.setAttribute('aria-pressed', String(_obTray.attrs.has(b.dataset.obFattr))));
             const cw = document.getElementById('obTrayClearWrap'); if (cw) cw.innerHTML = t.filtered ? '<button type="button" class="ob-fclear" data-ob-fclear>✕ 外す</button>' : '';
+        }
+        // 置ける / 置いた / 置けない の切り替え (見せ方だけ・選んだピースは変えない)。一覧は頭から
+        function _obTraySetView(v) {
+            _obTray.view = _OB_TRAY_VIEWS.some(x => x[0] === v) ? v : 'ok';
+            _obTrayRepaint();
+            const list = document.getElementById('obTrayList'); if (list) list.scrollTop = 0;
         }
         function _obTraySetSort(v) {
             _obTray.sort = (v === 'dmg' || v === 'attr') ? v : 'default';
@@ -17559,6 +17853,46 @@
         function _obGuideKey(ctx) {
             const v = _ob.view;
             return (v && v.idx === ctx.idx && ctx.tray.some(p => p.key === v.key)) ? v.key : _ob.sel;
+        }
+        // 置き先の 1 行: ここに置くとどうなるか / 置けない理由 (文は盤・ピースと同じ _obDeadText)。🧭 の詳細 (_obGuideHtml) と下の帯 (_obBarHtml) が同じ文を出す
+        //   g = blockBuildDomain.pieceGuide の結果 (残りは canDrop と同じ数え方 = g.left)
+        function _obDropTxt(ctx, p, g) {
+            const blocks = ctx.blocks, pt = (a) => PT_ATTRS.find(x => x.key === a)?.name || a;
+            if (p.placedIdx != null) return `<span class="obg-drop">${escapeHtml(blocks[p.placedIdx]?.short || '別のブロック')} に置いてあります</span>`;
+            if (p.blocked === 'used') return '<span class="obg-drop ng">⚠ 使えない: この編成のキャラは、きょうもう使っています</span>';
+            if (p.blocked === 'dup') return '<span class="obg-drop ng">⚠ 使えない: 置いた別の編成とキャラが被ります (同じキャラは 1 日 1 回)</span>';
+            if (!(g.left > 0)) return '<span class="obg-drop ng">⚠ このブロックで置ける凸がありません (3 凸 / 凸数の希望 / 後ろのブロックに置いた分)</span>';
+            if (g.drop && g.drop.ok) {
+                const d = g.drop, b = `B${d.bossNumber} ${escapeHtml(d.name || '')}`;
+                return d.infinite ? `<span class="obg-drop ok">${b} (HP 無限) に置けます</span>`
+                    : `<span class="obg-drop${d.kill ? ' ok' : ''}">${b}: あと ${d.remB.toFixed(1)}B → 置くと ${d.kill ? `撃破 ✓${d.overB > 0.05 ? ` 余り ${d.overB.toFixed(1)}B` : ''}` : `あと ${d.afterB.toFixed(1)}B`}</span>`;
+            }
+            return `<span class="obg-drop ng">⚠ 置けない: ${escapeHtml(g.drop ? _obDeadText(g.drop.st, blocks, pt, p.attr) : '相手のボスがいません')}</span>`;
+        }
+        // 🧭 押したピースの帯 (2026-12-08 ふるり「ピースを押したときの詳細は、スクロールと一緒に動くとわかりにくいので下で固定に」・見本 https://claude.ai/artifact/Vy9Ng4W7MCe1rT1QAADgbh):
+        //   画面の下に貼り付く短い帯 = 名前・編成・ダメージ・残り凸・置くとどうなるか (文は 🧭 と同じ _obDropTxt)。押した札は動かない (帯は一覧の外・高さを中身で変えない)。
+        //   「B◯ に置く」= 置けるピースを選んでいるときだけ (行き先は属性で 1 つ・行を押す / ドラッグと同じ _obPlace)。置いたピースを外すのは盤の駒の ✕ の 1 つ (帯には置かない)。
+        //   「くわしく」= 🧭 の中身 (_obGuideHtml) を帯の上に開く (_ob.more・開いている間だけ覚える)。縦に広い PC は盤の下 (#obGuide) にいつも出すので、このボタンは CSS で隠す
+        function _obBarHtml(ctx, key) {
+            const bb = window.blockBuildDomain;
+            const p = key ? ctx.tray.find(x => x.key === key) : null;
+            const g = (p && bb.pieceGuide) ? bb.pieceGuide({ piece: p, tray: ctx.tray, ov: ctx.ov, idx: ctx.idx, first: ctx.first }) : null;
+            if (!g) return '<div class="ob-bar empty" id="obBar"><p class="ob-bar-empty">🧭 ピースを押すと、ここに詳細が出ます (置いたピースも)。この帯は画面の下に残ります</p></div>';
+            const pt = (a) => PT_ATTRS.find(x => x.key === a)?.name || a;
+            const [fill, ink] = _bbFill(p.attr) || ['var(--s2)', 'var(--t-ink)'];
+            const o = ctx.ov[ctx.idx] || null;
+            const bn = ((o && o.rows) || []).find(r => r.weakness === p.attr)?.bossNumber;
+            const faces = p.team.length ? `<span class="obg-faces">${p.team.map(c => `<span class="obg-face">${_charIconHtml(c, 26)}</span>`).join('')}</span>` : '';
+            const me = (ctx.board?.players || []).find(x => x && String(x.id) === String(p.memberId)) || null;
+            const td = (bb.todayLine && me) ? bb.todayLine({ player: me, bosses: ctx.board?.bosses || [], blocks: ctx.blocks, tray: ctx.tray }) : null;
+            const left = td ? `残り ${td.remaining} 凸${g.left !== td.remaining ? `<em>このブロックで置ける ${g.left}</em>` : ''}` : `このブロックであと置ける凸 ${g.left}`;
+            const st = bb.trayState({ piece: p, ov: ctx.ov, idx: ctx.idx, first: ctx.first, usedHere: bb.usedHereOf(o, p.memberId) });
+            const put = (st && st.group === 'ok' && _ob.sel === key) ? `<button type="button" class="ob-put" data-ob-put="${Number(st.row.bossNumber)}"${_ob.busy ? ' disabled' : ''}>B${Number(st.row.bossNumber)} に置く</button>` : '';
+            return `<div class="ob-bar" id="obBar"><div class="ob-guide ob-pop" id="obGuidePop"${_ob.more ? '' : ' hidden'}>${_obGuideHtml(ctx, key)}</div>`
+                + `<div class="ob-bar-id"><b class="nm">${escapeHtml(p.name)}</b><span class="obt-pt" style="background:${fill};color:${ink};">${bn ? `B${Number(bn)} ` : ''}${escapeHtml(pt(p.attr))}PT${p.slot > 1 ? ` 編成${SLOT_JP[p.slot] || p.slot}` : ''}</span>${faces}<span class="obg-dmg">${p.dmgB.toFixed(1)}B</span></div>`
+                + `<div class="ob-bar-left">${left}</div><div class="ob-bar-drop">${_obDropTxt(ctx, p, g)}</div>`
+                + `<div class="ob-bar-acts">${put}<button type="button" class="ob-more" data-ob-more aria-expanded="${_ob.more ? 'true' : 'false'}" aria-controls="obGuidePop">くわしく<span aria-hidden="true">${_ob.more ? ' ▾' : ' ▴'}</span></button>`
+                + '<button type="button" class="ob-bar-x" data-ob-close aria-label="詳細を閉じる" title="閉じる">✕</button></div></div>';
         }
         // ✓ の凸の使用キャラを、いまの模擬の編成に合わせる (2026-12-05): ✓ はダメージ 0・編成は決定したときの模擬の写し。あとで模擬を直した (実際に使った編成に合わせた) ときは
         //   ✓ の写しも直さないと「きょう使ったキャラ」が古いまま残り、そのキャラを入れた別の編成が使えなくなる。📥 の読み取りで登録した凸 (実際の編成) には使わない
@@ -17611,17 +17945,8 @@
                     + (td.used.length ? td.used.map(u => `<div class="u">${usedTxt(u)}</div>`).join('') : '<div class="u">凸済み: なし</div>')
                     + `<div class="u">置いた: ${placedTxt}</div></div>`
                 : `<div class="obg-today"><div class="k">このブロックであと置ける凸 ${g.left}</div></div>`;
-            // 置き先: ここに置くとどうなるか / 置けない理由 (文は盤・ピースと同じ _obDeadText)
-            let dropTxt;
-            if (p.placedIdx != null) dropTxt = `<span class="obg-drop">${escapeHtml(blocks[p.placedIdx]?.short || '別のブロック')} に置いてあります</span>`;
-            else if (p.blocked === 'used') dropTxt = '<span class="obg-drop ng">⚠ 使えない: この編成のキャラは、きょうもう使っています</span>';
-            else if (p.blocked === 'dup') dropTxt = '<span class="obg-drop ng">⚠ 使えない: 置いた別の編成とキャラが被ります (同じキャラは 1 日 1 回)</span>';
-            else if (!(g.left > 0)) dropTxt = '<span class="obg-drop ng">⚠ このブロックで置ける凸がありません (3 凸 / 凸数の希望 / 後ろのブロックに置いた分)</span>';
-            else if (g.drop && g.drop.ok) {
-                const d = g.drop, b = `B${d.bossNumber} ${escapeHtml(d.name || '')}`;
-                dropTxt = d.infinite ? `<span class="obg-drop ok">${b} (HP 無限) に置けます</span>`
-                    : `<span class="obg-drop${d.kill ? ' ok' : ''}">${b}: あと ${d.remB.toFixed(1)}B → 置くと ${d.kill ? `撃破 ✓${d.overB > 0.05 ? ` 余り ${d.overB.toFixed(1)}B` : ''}` : `あと ${d.afterB.toFixed(1)}B`}</span>`;
-            } else dropTxt = `<span class="obg-drop ng">⚠ 置けない: ${escapeHtml(g.drop ? _obDeadText(g.drop.st, blocks, pt, p.attr) : '相手のボスがいません')}</span>`;
+            // 置き先: ここに置くとどうなるか / 置けない理由 (文は盤・ピースと同じ _obDeadText)。下の帯 (_obBarHtml) も同じ文 = _obDropTxt
+            const dropTxt = _obDropTxt(ctx, p, g);
             // ⚠ きょう使ったキャラで使えないとき: どの凸のどのキャラと被るか・直し方 (2026-12-05 ふるり「めいでんさんの灼熱PT がキャラ被りで使えない」)。
             //   ✓ の凸の使用キャラは決定したときの模擬の写し → あとで模擬を直したら「✓ の使用キャラをいまの模擬に合わせる」(_obSyncTapChars)。実際に使った編成が違うなら、この模擬のキャラを直す
             let usedHtml = '';
@@ -17915,10 +18240,21 @@
         function _obDelegate(host) {
             if (_ob.delegated) return;
             _ob.delegated = true;
+            // 一覧の高さ合わせ (_obFit) は、🧱 組む が見えるようになったとき・幅が変わったときにも (裏で描いたあとにサブタブを開いた・窓の大きさを変えた)
+            if (typeof ResizeObserver === 'function') new ResizeObserver(() => _obFit()).observe(host);
             host.addEventListener('click', (e) => {
+                _ob.acted = Date.now();   // 🧩「N 枚が 置けない へ」の知らせは、押した直後の変化だけ (_obTrayNoteUpdate)
                 if (_ob.busy) return;   // 処理の途中はブロックの切り替えもピースの選択も受けない (終わったあとの選択が古くなる: Codex 指摘)
+                // ℹ そのほか (PC は見出しの行から下に開く) は、外を押したら閉じる (開け閉めは toggle が _ob.etcOpen に覚える)
+                if (_ob.etcOpen && !e.target.closest('[data-ob-etc]')) { _ob.etcOpen = false; host.querySelector('[data-ob-etc]')?.removeAttribute('open'); }
                 const blkBtn = e.target.closest('[data-ob-blk]');
-                if (blkBtn) { _ob.idx = Number(blkBtn.dataset.obBlk); _ob.sel = null; renderOpsBuild(); return; }
+                // ブロックを替えたら、置き場は「置ける」に戻し・くわしく と ℹ そのほか は閉じる (前のブロックの見え方を持ち越さない)
+                if (blkBtn) { _ob.idx = Number(blkBtn.dataset.obBlk); _ob.sel = null; _obTray.view = 'ok'; _ob.more = false; _ob.etcOpen = false; renderOpsBuild(); return; }
+                // 🧩 置ける / 置いた / 置けない の切り替え・🧭 の帯 (くわしく・閉じる・「B◯ に置く」= 行を押すのと同じ _obPlace)
+                const vw = e.target.closest('[data-ob-view]'); if (vw) { _obTraySetView(vw.dataset.obView); return; }
+                if (e.target.closest('[data-ob-more]')) { _ob.more = !_ob.more; renderOpsBuild(); return; }
+                if (e.target.closest('[data-ob-close]')) { _ob.sel = null; _ob.view = null; _ob.more = false; renderOpsBuild(); return; }
+                const put = e.target.closest('[data-ob-put]'); if (put) { if (_ob.sel) _obPlace(Number(put.dataset.obPut)); return; }
                 // ⑥ 並べ替え・絞り込み (押すとすぐ置き場が変わる)
                 const so = e.target.closest('[data-ob-sort]'); if (so) { _obTraySetSort(so.dataset.obSort); return; }
                 const fa = e.target.closest('[data-ob-fattr]'); if (fa) { _obTrayToggleAttr(fa.dataset.obFattr); return; }
@@ -17942,7 +18278,7 @@
                 if (row) { if (!_ob.sel) { showNotification('先に右 (下) のピースを押してください'); return; } _obPlace(Number(row.dataset.obBoss)); }
             });
             // 「このブロックのみ / 最後」の段の開け閉めを覚える (30 秒ごとの描き直しで戻さない)。toggle は泡立たないので捕捉で受ける
-            host.addEventListener('toggle', (e) => { const d = e.target; if (d && d.matches && d.matches('[data-ob-lock]')) _ob.lockOpen = !!d.open; if (d && d.matches && d.matches('[data-ob-done]')) _ob.doneOpen = !!d.open; }, true);
+            host.addEventListener('toggle', (e) => { const d = e.target; if (d && d.matches && d.matches('[data-ob-lock]')) _ob.lockOpen = !!d.open; if (d && d.matches && d.matches('[data-ob-done]')) _ob.doneOpen = !!d.open; if (d && d.matches && d.matches('[data-ob-etc]')) _ob.etcOpen = !!d.open; }, true);
             host.addEventListener('dragstart', (e) => { if (_ob.busy) { e.preventDefault(); return; } const pc = e.target.closest('[data-ob-piece]'); if (!pc) return; _ob.selSeq = (_ob.selSeq || 0) + 1; _ob.sel = pc.dataset.obPiece; try { e.dataTransfer.setData('text/plain', 'ob:' + pc.dataset.obPiece); } catch (_) { /* 古いブラウザ */ } });
             // 🧭 ドラッグしている間は、下端に貼り付いたガイドを透かしてポインタを通す (CSS の .ob-dragging)。ガイドが盤の下の行に重なっていても、その行へ落とせる (Codex 監査 b7cba66)。
             //   外すのは 3 通り: dragend (掴んだピースがまだ在るとき)・drop (落として描き直すと、消えたピースの dragend はここまで届かない)・次に動かしたポインタ (ドラッグの間は mouseover が出ない = 取りこぼしの保険)
@@ -17963,6 +18299,7 @@
         function _obPress(key) {
             const sel0 = _ob.sel, view0 = _ob.view;
             _ob.view = null;
+            _ob.trayNote = null;   // 「N 枚が 置けない へ」の知らせは、次のピースを押したら消す (2026-12-08)
             _obSelect(key);
             if (_ob.sel !== sel0 || _ob.busy) return;   // 選んだ・選ぶのをやめた (ガイドは選んだピース) / 駒を外している最中 (終わったら描き直る)
             const snap = opsStore.get(); const ctx = snap ? _obCtx(snap) : null;
@@ -18019,10 +18356,12 @@
                 return;
             }
             if (p.blocked === 'dup') { showNotification('別の編成とキャラが被るので使えません (同じキャラは 1 日 1 回)'); return; }
-            if (p.blocked === 'used') { showNotification('この編成のキャラは、きょうもう使っています (同じキャラは 1 日 1 回) — 🧭 下のガイドに、どの凸と被るかと直し方'); return; }
+            if (p.blocked === 'used') { showNotification('この編成のキャラは、きょうもう使っています (同じキャラは 1 日 1 回) — 下の帯の「くわしく」(縦に広い PC は盤の下) に、どの凸と被るかと直し方'); return; }
             if (p.remaining <= 0) { showNotification(`${p.name} はこのブロックで置ける凸がありません (3 凸 / 凸数の希望 / 後ろのブロックに置いた分)`); return; }
             // 選んでいるピースをもう一度押す = 選ぶのをやめる (選んだあとで赤になったピースも外せるように: 再レビュー)
             if (_ob.sel === key) { _ob.sel = null; renderOpsBuild(); return; }
+            // このブロックに置いた駒で凸を使い切った人のピース (2026-12-08): 札は「置けない」に出る。選ばずに理由を言う (canDrop と同じ数え方 = 残り − このブロックに置いた凸)
+            if (p.remaining - window.blockBuildDomain.usedHereOf(ctx.ov[ctx.idx], p.memberId) <= 0) { showNotification(`${p.name} はこのブロックで置ける凸がありません (3 凸 / 凸数の希望 / 後ろのブロックに置いた分)`); return; }
             // 赤いピース (いまは置けない) は選ばずに理由を言う — 選んでも置ける行が 1 つも無い (レビュー 2026-11-02)
             const bs = window.blockBuildDomain.bossState ? window.blockBuildDomain.bossState({ ov: ctx.ov, idx: ctx.idx, first: ctx.first, attr: p.attr }) : null;
             if (bs && !bs.ok) { showNotification(`置けません: ${_obDeadText(bs, ctx.blocks, (a) => PT_ATTRS.find(x => x.key === a)?.name || a, p.attr)}`); return; }
@@ -24233,6 +24572,8 @@
             heroEl.innerHTML = _opsStageHeroHtml(h, st.stage);
             // 🧱 段階 2.5: カードは段階ではなくタブで出し入れする (いつも同じタブ)。開いたときのタブだけ段階で決める
             const tab = _opsTabNow(st.stage);
+            // いまのサブタブを CSS から読めるように (2026-12-08: 🧱 組む のあいだは「📌 いちばん先に」を 1 行に細く・カードの見出しを出さない = 盤を画面の上へ)
+            document.getElementById('tab-ops')?.setAttribute('data-otab', tab);
             if (_opsStageApplied !== `${st.stage}|${tab}`) {
                 _opsStageApplied = `${st.stage}|${tab}`;
                 _applyOpsTabCards(tab);

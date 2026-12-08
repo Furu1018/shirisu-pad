@@ -2551,8 +2551,9 @@ test('★ 段階 2 の物差し (🧱 組む・2026-11-17): 練習の場面に�
         assert.ok(hits.length >= 1, '.' + cls + ' の規則が見つからない');
         for (const r of hits) for (const m of r.body.matchAll(/min-height\s*:\s*([^;]+)/g)) assert.equal(m[1].trim(), '40px', '.' + cls + ' の高さを別の規則で戻している: ' + r.sel);
     }
-    // 「自動で反映する」(hit40) の押せる範囲は上下に約 12px 広がる。ふだん (idle) はカードの見出し (押すと畳む) の真下に来るので、見出しの下 6px + 8px あける (見出しの下 5px を取っていた)
-    assert.match(rule('.ob-sync.idle'), /padding-top: 8px;/, '「自動で反映する」がカードの見出しに近い (見出しの下を押すと畳まれずにチェックが切り替わる)');
+    // 「自動で反映する」(hit40) の押せる範囲は上下に約 12px 広がる。2026-12-08 からふだんは ℹ そのほか の中 (盤の上の 1 行をやめた) — 上下の押せる部品 (「このブロックのみ」の見出し・説明の「？」) と 12px あける
+    assert.match(rule('.ob-etc-row'), /padding: 12px 0;/, '「自動で反映する」が上下の押せる部品に近い (ℹ そのほか の中)');
+    assert.ok(!/\.ob-sync\.idle/.test(html) && /return '';   \/\/ 知らせが無ければ何も出さない \(スイッチは ℹ そのほか の中: 2026-12-08\)/.test(html), '知らせが無いときの 1 行 (自動で反映のスイッチだけ) を盤の上に出している');
     // 幅 360px 未満: 3 列のブロックのボタンの 11px の時刻・凸数が 2 行に折れないよう、左右の余白を詰める (📅 レイド予定表はメンバーも見る)
     assert.match(html, /@media \(max-width: 359px\) \{ \.obb \{ padding-left: 6px; padding-right: 6px; \} \}/, '狭い幅でブロックのボタンの時刻・凸数が 2 行に折れる');
     assert.match(html, /style="display:none;padding:6px 11px;min-height:40px;border-radius:999px;/, '⏳ 組み直し中にする が 40px 未満 / display を style に足した (JS の出し入れとぶつかる)');
@@ -14378,7 +14379,10 @@ console.log('\n▶︎ 凸プランを組む 画面の配線 (シンプル化 S2)
         assert.ok(/const same = !fresh\.length && range\.length > 0 && !!decRow;/.test(r), '「変更なし」の判定が無い');
         assert.ok(/: \(same \? `<button type="button" class="ob-decide-btn" onclick="_obDecide\(\)"\$\{_ob\.busy \? ' disabled' : ''\}>✅ \$\{range\.map\(i => escapeHtml\(blocks\[i\]\.short\)\)\.join\('・'\)\} をこのまま決定し直す \(変更なし\)<\/button>`/.test(r), '変更なしで押せるボタンが無い');
         assert.ok(!r.includes('組み直すと決定し直せます'), '「組み直さないと決定できない」の古い文が残っている');
-        assert.ok(/const sameOpt = same \? `<label class="ob-same hit40"><input type="checkbox" onchange="_obSetNotifySame\(this\.checked\)"/.test(r) && /\$\{sameOpt\}\$\{decNote\}/.test(r), '変更なしでも通知するスイッチが無い');
+        assert.ok(/const sameOpt = same \? `<label class="ob-same hit40"><input type="checkbox" onchange="_obSetNotifySame\(this\.checked\)"/.test(r) && /<div class="ob-decide-h">\$\{sameOpt\}\$\{decideBtn\}<\/div>/.test(r), '変更なしでも通知するスイッチが無い (2026-12-08: ✅ 決定のボタンと同じ箱・CSS がボタンの下に出す)');
+        // 2026-12-08: ✅ 決定の箱は ボタン・スイッチ・決定の状態 だけ (PC はブロックの行の右端)。変更なしのとき、PC では決定の状態を隠してスイッチの 1 行にする (行の高さを状態で変えない) → 状態は ℹ そのほか にも出す
+        assert.ok(/const decideHtml = `<div class="ob-decide\$\{same \? ' same' : ''\}"><div class="ob-decide-h">\$\{sameOpt\}\$\{decideBtn\}<\/div><span class="ob-decide-st">\$\{decState\}<\/span>\$\{decNote\}<\/div>`;/.test(r)
+            && /#opsBuild \.ob-decide\.same \.ob-decide-st \{ display: none; \}/.test(html) && /<p class="ob-note ob-etc-dec">\$\{decState\}<\/p>/.test(r), '決定の箱の中身 / 変更なしのときの決定の状態の出し場所');
         assert.ok(/notifySame: false,/.test(html) && /_ob\.seededFrom = null; _ob\.notifySame = false;/.test(html), 'スイッチの既定 OFF・シーズンが変わったら戻す');
         const d = fn('async function _obDecide()', 'async function _obNotifyDecide(');
         assert.ok(!/if \(!fresh\.length\) \{ showNotification\(/.test(d), '組み直していないと止まる');
@@ -14465,7 +14469,8 @@ console.log('\n▶︎ 凸プランを組む 画面の配線 (シンプル化 S2)
         assert.ok(/const trayDone = \(ov\[idx\] && !ov\[idx\]\.past && ov\[idx\]\.startBoard && bb\.trayDone\) \? bb\.trayDone\(\{ board: ov\[idx\]\.startBoard, blocks, idx \}\) : \[\];/.test(cx)
             && /return \{ blocks, first, ov, idx, tray, trayDone, lock,[^\n]*board: snap \};/.test(cx), 'trayDone を置き場と同じ盤面で作っていない / ctx に渡していない');
         const r = fn('function renderOpsBuild()', 'function _obDecideRange(');
-        assert.ok(/\$\{_obDoneHtml\(ctx\)\}\$\{toolsHtml\}<div class="ob-tray-list" id="obTrayList">/.test(r), '1 行が置き場の道具の上にない');
+        // 2026-12-08 (並びの練り直し): 1 行は「置けない」の一覧の最後に出す (置ける札の上の 1 行をやめた・_obTrayTiles が付ける)。置ける / 置いた の一覧には出さない
+        assert.ok(/const doneHtml = view === 'ng' \? _obDoneHtml\(ctx\) : '';/.test(r) && /return \{ html: \(list\.length \? html : empty\) \+ doneHtml,/.test(r) && !/\$\{_obDoneHtml\(ctx\)\}\$\{toolsHtml\}/.test(r), '1 行が「置けない」の一覧の最後にない / 置ける札の上に残っている');
         assert.ok(/doneOpen: false,/.test(html) && /if \(d && d\.matches && d\.matches\('\[data-ob-done\]'\)\) _ob\.doneOpen = !!d\.open;/.test(html), '開け閉めを描き直しで保たない');
         assert.ok(!/localStorage[^\n]*doneOpen|doneOpen[^\n]*localStorage/.test(html), '開け閉めを端末に覚えている (覚えない決まり)');
         assert.ok(/\(ctx\.trayDone \|\| \[\]\)\.length \? '<p class="ob-note">このブロックに出られる人は、みんな 3 凸を済ませています<\/p>'/.test(html), '全員 3 凸済みのときに「模擬がありません」と言う');
@@ -14480,22 +14485,26 @@ console.log('\n▶︎ 凸プランを組む 画面の配線 (シンプル化 S2)
     test('★ ② の配線: ボタンに「このブロックのみ N 人」(⚠ は赤) / 段はボタンの下・決定の上 / ピースは文字 (🔒 は使わない)・置けないピースは赤 (いまの盤 = bossState・first) / 段の開け閉めを覚える / 全ブロックのピースは同じ判定 (trayOf)', () => {
         const r = fn('function renderOpsBuild()', 'function _obDecideRange(');
         assert.ok(/const lkHtml = lkTxt \? `<span class="lk\$\{lk\.ng \? ' ng' : ''\}">\$\{lk\.ng \? '⚠ ' : ''\}\$\{lkTxt\}<\/span>` : '';/.test(r) && /lk\.only \? `このブロックのみ \$\{lk\.only\} 人` : ''/.test(r) && /\$\{lkHtml\}\$\{peerOpen\.has\(i\) \?[^\n]*<span class="minis">/.test(r), 'ボタンに人数が無い');
-        assert.ok(/<div class="obb-grid" role="group" aria-label="組むブロック">\$\{btns\}<\/div>\$\{lockHtml\}\$\{decideHtml\}/.test(r), '段の置き場所');
+        // 2026-12-08 (並びの練り直し・ふるり「盤を画面の上へ」): 段は ℹ そのほか の中 (ボタンの「このブロックのみ N 人」と札の ⚠ で気づける)。ブロックの行は 過ぎた + ボタン + ✅ 決定
+        assert.ok(/<div class="ob-top"><div class="ob-blk" data-no-swipe>\$\{pastHtml\}<div class="obb-grid" role="group" aria-label="組むブロック">\$\{btns\}<\/div><\/div>\$\{decideHtml\}<\/div>/.test(r)
+            && /<div class="ob-etc-b">\$\{_obTodayCountHtml\(snap\)\}\$\{_obGapNoteHtml\(snap\)\}<p class="ob-note ob-etc-dec">\$\{decState\}<\/p>\$\{lockHtml\}<div class="ob-etc-row">\$\{_obSyncAutoHtml\(\)\}<\/div>\$\{decideHelp\}\$\{boardHelp\}\$\{trayHelp\}<\/div>/.test(r)
+            && /\$\{lkNg \? `<span class="ob-etc-w">⚠ 置けない見込み \$\{lkNg\} 人<\/span>` : ''\}/.test(r), '段の置き場所 (ℹ そのほか の中・置けない見込みがあれば札に ⚠)');
         assert.ok(!r.includes('🔒 この時間だけ') && !html.includes('🔒 = この時間帯しか出られない人'), '🔒 の印が残っている (Q3: 文字で)');
         assert.ok(/p\.kind === 'only' \? '<span class="rigid">このブロックのみ<\/span>'/.test(r) && /p\.kind === 'lastOnly' \? `<span class="rigid">このブロックで最後/.test(r) && /p\.kind === 'last' \? '<span class="rigid last">このブロックで最後<\/span>'/.test(r), 'ピースの文字');
-        assert.ok(/const bs = \(!off && !dropped\) \? window\.blockBuildDomain\.bossState\(\{ ov, idx, first: ctx\.first, attr: p\.attr \}\) : null;/.test(r) && /\$\{ngTxt \? ' ng' : ''\}"/.test(r), '置けないピースを赤にしていない (いまの盤で見る)');
+        // 2026-12-08: 札の区分は blockBuildDomain.trayState (bossState・first と canDrop の残りの数え方) が唯一。置けないピース (相手のボスがいない) は赤
+        assert.ok(/bb\.trayState\(\{ piece: p, ov: ctx\.ov, idx: ctx\.idx, first: ctx\.first, usedHere: usedOf\(p\.memberId\) \}\)/.test(r) && /const ngTxt = \(st\.group === 'ng' && st\.why === 'boss'\) \? \(_obDeadText\(st\.st, blocks, pt, p\.attr\)/.test(r) && /\$\{ngTxt \? ' ng' : ''\}/.test(r), '置けないピースを赤にしていない (いまの盤で見る)');
         assert.ok(/host\.addEventListener\('toggle', \(e\) => \{ const d = e\.target; if \(d && d\.matches && d\.matches\('\[data-ob-lock\]'\)\) _ob\.lockOpen = !!d\.open;/.test(html) && /lockOpen: null,/.test(html), '段の開け閉めを覚えない');
         const cx = fn('function _obCtx(snap)', 'function _obDeadText(');
         assert.ok(/const lock = bb\.lockOutlook \? bb\.lockOutlook\(\{ ov, blocks, first, trayOf: \(i\) => \(i === idx \? tray : trayOf\(i\)\) \}\) : \[\];/.test(cx), '見込みをピース置き場と同じ判定で作っていない');
         // (レビュー) 赤いピースは選ばずに理由を言う・ドラッグできない / 赤は「置けない」だけ (先に置く人の文字は紫)
         const sel = fn('function _obSelect(key)', 'function _obAfterChange(');
         assert.ok(/if \(bs && !bs\.ok\) \{ showNotification\(`置けません: \$\{_obDeadText\(bs, ctx\.blocks,/.test(sel) && sel.indexOf('if (bs && !bs.ok)') < sel.indexOf('_ob.sel = _ob.sel === key ? null : key;'), '赤いピースを選べる (置ける行が無いのに「明るい行を押して」)');
-        assert.ok(/draggable="\$\{off \|\| ngTxt \? 'false' : 'true'\}"/.test(r), '赤いピースをドラッグできる');
+        assert.ok(/draggable="\$\{st\.group === 'ok' \? 'true' : 'false'\}"/.test(r), '赤いピースをドラッグできる (2026-12-08: 掴めるのは「置ける」札だけ)');
         // (再レビュー) 選んでいるピースをもう一度押すと、赤でも選ぶのをやめる (選んだあとで赤になったピースが外せなかった)
         const iTog = sel.indexOf('if (_ob.sel === key) { _ob.sel = null; renderOpsBuild(); return; }');
         assert.ok(iTog > 0 && iTog < sel.indexOf('if (bs && !bs.ok)'), '選んでいる赤いピースを押しても選ぶのをやめられない');
         assert.ok(/ctx\.ov\[p\.placedIdx\]\?\.past \? `過ぎた \$\{ctx\.blocks\[p\.placedIdx\]\?\.short \|\| 'ブロック'\} に置いたままです/.test(sel), '過ぎたブロックの駒に「開いて ✕」と案内した');
-        assert.ok(r.includes('赤く塗ったピース (⚠ 置けない) は、いまは置けません') && r.includes('赤い枠だけのピースは別の編成とキャラが被る印で、置けます'), '赤く塗った (置けない) と 赤い枠 (被り・置ける) を言い分けていない');
+        assert.ok(r.includes('一覧に出るのは、いま置けるピースだけです。置いたピース・置けないピース (相手のボスがいない・キャラ被り・置ける凸が無い) は切り替えた先にあり') && r.includes('赤い枠のピースは別の編成とキャラが被る印で、置けます'), '置けるピースだけを出すこと・赤い枠 (被り・置ける) の説明が無い (2026-12-08: 置けない札は切り替えた先)');
         assert.ok(/\.obt \.rigid \{ font-size: 11px; font-weight: 900; color: var\(--ops-on\); \}/.test(html) && /\.obt\.ng \{ border-color: var\(--bad\); background: var\(--bad-bg\); \}/.test(html), '赤が「置けない」以外にも使われている');
     });
     await testAsync('★ _obCarrySkips を実際に動かす (2026-11-02 レビュー): 写したブロックの「凸していない」の印だけを新しい決定の id で付ける・もうある印は付けない・手元の印と版を進める・読めない / 付けられないは知らせて止めない', async () => {
@@ -15076,7 +15085,7 @@ console.log('\n📅 シンプル化 S5 (レイド予定表 / ✓ は運営 / 予
         const ob = fnS5('        function renderOpsBuild(', '        // 🧭 ピースのガイド (2026-11-12');
         assert.ok(/if \(o\.past && rbNow && rbNow\.idx === i\) return/.test(ob) && /if \(o\.past\) \{ pastNames\.push\(b\.short\); return ''; \}/.test(ob), '再編成中のブロックまで 1 行にしている / 過ぎたブロックがボタンのまま');
         assert.ok(/_qh\('ob-decide', '決定すると、メンバーに届きます', decideHint\)/.test(ob) && /_qh\('ob-same', '変更なしで決定し直すと', decideHint\)/.test(ob) && /_qh\('ob-tray', 'ピースの印と置き方'/.test(ob), '決定・ピースの説明が「？」になっていない');
-        assert.ok(/const stateNote = o\.level >= 4 \?/.test(ob) && /\(stateNote \? `<p class="ob-note">\$\{stateNote\}<\/p>` : ''\)/.test(ob), 'Lv4 / 撃破済み の状態の文まで「？」に隠している (状態は出したまま)');
+        assert.ok(/const stateNote = o\.level >= 4 \?/.test(ob) && /const stateHtml = stateNote \? `<p class="ob-note ob-state">\$\{stateNote\}<\/p>` : '';/.test(ob) && /\$\{_obDraftBannerHtml\(ctx, idx\)\}\$\{stateHtml\}/.test(ob), 'Lv4 / 撃破済み の状態の文まで「？」に隠している (状態は出したまま = 盤の上・2026-12-08 から「？」は ℹ そのほか の中)');
         assert.ok(/<b class="ob-stale">前のブロックが変わりました/.test(ob), '要組み直しの知らせが消えた');
         // ✓ 凸の記録: 運営の ✓ のときだけ畳む (📅 レイド予定表 = メンバーの盤は畳まない)
         const tap = fnS5('function renderOpsAttackTap(', '        // ⚔️ ✓ 凸の記録の確かめ (2026-12-07');
@@ -15394,7 +15403,7 @@ console.log('\n🧱 組む: 駒を 1 個ずつ外す (2026-10-31 ふるり「嵌
         assert.ok(/_ob\.view = \(v && v\.key === key && v\.idx === ctx\.idx\) \? null : \{ key, idx: ctx\.idx \};/.test(pe) && !/_obUnpin|_obDropAuto|supabase/.test(pe), '詳細を押すと外れる / もう一度押しても閉じない');
         assert.ok(/if \(nt && !_ob\.sel\) \{ showNotification\(nt\.dataset\.obNote\); return; \}/.test(d), 'ピースを選んでいるのに 🔒 の駒の上の行に置けない');
         const d2 = fnU('function _obDelegate(host)', "host.addEventListener('dragover'");
-        assert.ok(/host\.addEventListener\('click', \(e\) => \{\s*\n\s*if \(_ob\.busy\) return;/.test(d2) && /host\.addEventListener\('dragstart', \(e\) => \{ if \(_ob\.busy\) \{ e\.preventDefault\(\); return; \}/.test(d2), '処理の途中に選択・ドラッグ・ブロックの切り替えができる');
+        assert.ok(/host\.addEventListener\('click', \(e\) => \{\s*\n\s*_ob\.acted = Date\.now\(\);[^\n]*\n\s*if \(_ob\.busy\) return;/.test(d2) && /host\.addEventListener\('dragstart', \(e\) => \{ if \(_ob\.busy\) \{ e\.preventDefault\(\); return; \}/.test(d2), '処理の途中に選択・ドラッグ・ブロックの切り替えができる');
     });
     test('★ 外したあとも ほかの駒は残る (指紋を付け直す・決定のままでなくなる・後ろは要組み直し) / 🧮 で戻さない / 置き直す・やり直す で戻る / 置いたピースを押すと詳細 (外れない・2026-11-27)', () => {
         const rm = fnU('function _obRemoveFromPlan(idx, blocks, piece, rows)', 'const _obSkipAdd');
@@ -15445,10 +15454,12 @@ console.log('\n🧱 組む: 駒を 1 個ずつ外す (2026-10-31 ふるり「嵌
             `${code}\nreturn { _obTrayTiles, _obTray, _obParseB };`)(ls, [{ key: 'fire', name: '灼熱' }, { key: 'water', name: '水冷' }, { key: 'wind', name: '風圧' }],
             { get: () => ({ bosses: [{ boss_number: 1, weakness: 'water' }, { boss_number: 2, weakness: 'fire' }, { boss_number: 3, weakness: 'wind' }] }) },
             { view: null, sel: null, skip: new Map() }, () => null, (x) => String(x), { 1: '①', 2: '②', 3: '③' },
-            { blockBuildDomain: { bossState: () => ({ ok: true }) } }, () => '');
+            { blockBuildDomain: globalThis.blockBuildDomain }, (st) => (st && st.why === 'killedHere' ? '撃破 ✓' : (st ? String(st.why) : '')));   // 札の区分は本物の blockBuildDomain.trayState (2026-12-08)
         const P = (key, attr, dmgB, extra = {}) => ({ key, name: key, attr, dmgB, slot: 1, team: [], others: [], kind: null, placedIdx: null, blocked: null, remaining: 1, memberId: key, ...extra });
         const tray = [P('a', 'fire', 20), P('b', 'water', 31.04), P('c', 'fire', 28.4), P('d', 'wind', 25), P('e', 'water', 19.96)];
-        const ctx = { tray, idx: 1, ov: [], blocks: [], first: 0 };
+        const rowOf = (n, w, extra = {}) => ({ bossNumber: n, weakness: w, name: 'B' + n, startB: 100, remB: 100, gotB: 0, done: false, infinite: false, pieces: [], ...extra });
+        const ovOf = (rows) => [{ past: true }, { level: 1, rows }];
+        const ctx = { tray, idx: 1, ov: ovOf([rowOf(1, 'water'), rowOf(2, 'fire'), rowOf(3, 'wind')]), blocks: [{ short: 'A 朝' }, { short: 'B 午前' }], first: 1 };
         const keys = (t) => [...t.html.matchAll(/data-ob-piece="([^"]+)"/g)].map(x => x[1]);
         let m = mk();
         assert.deepEqual(keys(m._obTrayTiles(ctx)), ['a', 'b', 'c', 'd', 'e'], 'いつもの順を変えた');
@@ -15486,16 +15497,166 @@ console.log('\n🧱 組む: 駒を 1 個ずつ外す (2026-10-31 ふるり「嵌
         assert.deepEqual([m._obTray.attrs.size, m._obTray.min, m._obTray.max], [0, null, null], '絞り込みを覚えている');
         store.shirisuko_ob_tray_sort_v1 = 'x'; assert.equal(mk()._obTray.sort, 'default', '知らない値を使った');
         // 札は 2 行: 1 行目 = ボス・名前・ダメージ / 2 行目 = このブロックのみ・置いた など。置いたピースは「置いた」(押すと詳細・外れない)
-        t = mk()._obTrayTiles({ ...ctx, tray: [P('p', 'fire', 20, { placedIdx: 1, kind: 'only' })] });
+        m = mk(); m._obTray.view = 'placed';   // 置いたピースは「置いた」の切り替えの先 (2026-12-08)
+        t = m._obTrayTiles({ ...ctx, tray: [P('p', 'fire', 20, { placedIdx: 1, kind: 'only' })] });
         assert.ok(/<span class="obt-l1"><span class="obt-pt"[^>]*>B2<\/span><b>p<\/b><span class="obt-dmg">20\.0B<\/span><\/span><span class="obt-l2"><span class="rigid">このブロックのみ<\/span> <span class="where">置いた<\/span><\/span>/.test(t.html), '札が 2 行でない / 置いたピースの印が違う');
         // 配線: いつも出す (開かない)・押す / 打つとすぐ (置き場だけ描き直す)・描き直しでも欄の焦点を戻す
         const r = fnU('function renderOpsBuild()', '// 範囲のうち、今回決めるブロック');
-        assert.ok(/data-ob-sort="\$\{k\}"/.test(r) && /data-ob-fattr="\$\{escapeHtml\(a\)\}"/.test(r) && /id="obTrayMin"/.test(r) && /id="obTrayMax"/.test(r) && /\$\{toolsHtml\}<div class="ob-tray-list" id="obTrayList">\$\{tt\.html\}<\/div>/.test(r), '並べ替え・絞り込みが置き場の上に無い');
+        assert.ok(/data-ob-sort="\$\{k\}"/.test(r) && /data-ob-fattr="\$\{escapeHtml\(a\)\}"/.test(html) && /id="obTrayChips" role="group" aria-label="属性で絞る">\$\{_obTrayChipsHtml\(tt\)\}/.test(r) && /id="obTrayMin"/.test(r) && /id="obTrayMax"/.test(r) && /\$\{toolsHtml\}\$\{_obTrayNoteHtml\(\)\}<div class="ob-tray-list" id="obTrayList" /.test(r), '並べ替え・絞り込みが置き場の上に無い');
         assert.ok(/const focIn = /.test(r) && /if \(focIn\) \{ const el = document\.getElementById\(focIn\.id\); if \(el\) \{ el\.focus\(\{ preventScroll: true \}\);/.test(r), '打っている途中の描き直しで欄の焦点が外れる');
         const dl = fnU('function _obDelegate(host)', '// 🧭 ピースを押した');
         assert.ok(/host\.addEventListener\('input', \(e\) => \{ const t = e\.target; if \(t && \(t\.id === 'obTrayMin' \|\| t\.id === 'obTrayMax'\)\) _obTraySetRange\(/.test(dl) && /_obTraySetSort\(so\.dataset\.obSort\)/.test(dl) && /_obTrayToggleAttr\(fa\.dataset\.obFattr\)/.test(dl) && /_obTrayClear\(\)/.test(dl), '押す / 打つで置き場が変わらない');
         const rp = fnU('function _obTrayRepaint()', 'function _obTraySetSort(v)');
         assert.ok(/list\.innerHTML = t\.html;/.test(rp) && !/obTrayMin['"]\)\.value\s*=/.test(rp), '置き場だけを描き直していない (打っている欄を書き換える)');
+    });
+    test('★ 実行: 🧩 置けるピースだけを並べる — 区分は canDrop / bossState と同じ (trayState)・置ける / 置いた / 置けない の切り替え・枚数・理由ごとの見出し・属性の枚数・押した直後の知らせ (2026-12-08 ふるり「置いたピースが畳まれていない。『置けるピース』が分かりにくい」)', () => {
+        const bb = globalThis.blockBuildDomain;
+        const row = (n, w, extra = {}) => ({ bossNumber: n, weakness: w, name: 'B' + n, startB: 100, remB: 100, gotB: 0, done: false, infinite: false, pieces: [], ...extra });
+        const P = (key, extra = {}) => { const [m, a] = key.split(':'); return { key, name: key, attr: a, dmgB: 20, slot: 1, team: [], others: [], kind: null, placedIdx: null, blocked: null, remaining: 1, memberId: m, ...extra }; };
+        // B2 (灼熱) はこのブロックの駒 (m1・m2) で撃破 ✓ / B3 (風圧) に m3 の駒が 1 つ / 鉄甲の相手はいない
+        const ov = [{ past: true }, { level: 1, rows: [row(1, 'water'), row(2, 'fire', { done: true, remB: 0, gotB: 110, pieces: [{ memberId: 'm1' }, { memberId: 'm2' }] }), row(3, 'wind', { pieces: [{ memberId: 'm3' }] })] }];
+        const st = (p) => bb.trayState({ piece: p, ov, idx: 1, first: 1, usedHere: bb.usedHereOf(ov[1], p.memberId) });
+        assert.deepEqual([bb.usedHereOf(ov[1], 'm1'), bb.usedHereOf(ov[1], 'm3'), bb.usedHereOf(ov[1], 'zz'), bb.usedHereOf(null, 'm1')], [1, 1, 0, 0], 'このブロックに置いた凸の数え方');
+        const cases = [
+            [P('a:water'), 'ok', undefined],
+            [P('a:fire'), 'ng', 'boss'],                                 // このブロックの駒で撃破 ✓
+            [P('a:iron'), 'ng', 'boss'],                                 // 相手のボスがいない
+            [P('m3:water'), 'ng', 'none'],                               // 残り 1・このブロックにもう 1 つ置いた = 置ける凸が無い (以前の札は remaining だけを見て白いままだった)
+            [P('m3:water', { remaining: 2 }), 'ok', undefined],
+            [P('b:water', { remaining: 0 }), 'ng', 'none'],
+            [P('c:water', { blocked: 'used' }), 'ng', 'used'],
+            [P('d:water', { blocked: 'dup' }), 'ng', 'dup'],
+            [P('e:water', { placedIdx: 1 }), 'placed', 'here'],
+            [P('f:water', { placedIdx: 0 }), 'placed', 'else'],
+        ];
+        for (const [p, group, why] of cases) {
+            const s = st(p);
+            assert.deepEqual([s.group, s.why], [group, why], `${p.key} の区分 (${JSON.stringify({ r: p.remaining, b: p.blocked, pl: p.placedIdx })})`);
+            // ★ 置ける ⇔ その属性の行に canDrop が通る (決まりを増やしていない)
+            const r = ov[1].rows.find(x => x.weakness === p.attr) || null;
+            const can = !!r && bb.canDrop({ piece: p, row: r, level: 1, usedHere: bb.usedHereOf(ov[1], p.memberId) }).ok;
+            assert.equal(s.group === 'ok', can, `${p.key}: 置ける と canDrop がずれた`);
+        }
+        assert.equal(bb.trayState({}), null, 'ピースが無い');
+        assert.equal(st(P('a:fire')).st.why, 'killedHere', '置けない理由 (bossState の結果) を持っていない');
+        assert.equal(st(P('a:water')).row.bossNumber, 1, '置ける札が行き先の行を持っていない (帯の「B◯ に置く」が使う)');
+        // 画面: 出すのは、いまの切り替えの区分の札だけ
+        const code = fnU('        const _OB_TRAY_SORT_KEY', '        function _obTrayRepaint()');
+        const ob = { view: null, sel: null, skip: new Map(), doneOpen: false, acted: 0, trayPrev: null, trayNote: null };
+        const escA = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        const m = new Function('localStorage', 'PT_ATTRS', 'opsStore', '_ob', '_bbFill', 'escapeHtml', 'SLOT_JP', 'window', '_obDeadText',
+            `${code}\nreturn { _obTrayTiles, _obTray, _obTrayViewHtml, _obTrayChipsHtml, _obTrayNoteUpdate, _obTrayNoteHtml, _obNgShort };`)({ getItem: () => null, setItem() {}, removeItem() {} },
+            [{ key: 'fire', name: '灼熱', icon: './属性アイコン/灼熱.png' }, { key: 'water', name: '水冷', icon: './属性アイコン/水冷.png' }, { key: 'wind', name: '風圧' }],
+            { get: () => ({ season: { id: 7 }, bosses: [{ boss_number: 1, weakness: 'water' }, { boss_number: 2, weakness: 'fire' }, { boss_number: 3, weakness: 'wind' }] }) },
+            ob, () => null, escA, { 1: '①', 2: '②', 3: '③' }, { blockBuildDomain: bb }, (s) => (s && s.why === 'killedHere' ? 'B2 は撃破 ✓' : ''));
+        const tray = [P('a:water'), P('a:fire'), P('m3:water'), P('c:water', { blocked: 'used' }), P('d:water', { blocked: 'dup' }), P('e:water', { placedIdx: 1 }), P('f:water', { placedIdx: 0 }), P('g:wind', { dmgB: 30 })];
+        const ctx = { tray, idx: 1, ov, blocks: [{ short: 'A 朝' }, { short: 'B 午前' }], first: 1, trayDone: [{ name: 'Z', planned: false }] };
+        const keys = (t) => [...t.html.matchAll(/data-ob-piece="([^"]+)"/g)].map(x => x[1]);
+        let t = m._obTrayTiles(ctx);
+        assert.deepEqual([t.view, keys(t), t.counts, t.total, t.perAttr], ['ok', ['a:water', 'g:wind'], { ok: 2, placed: 2, ng: 4 }, 2, { water: 1, wind: 1 }], '既定は「置ける」の札だけ・枚数は区分ごと');
+        assert.ok(!t.html.includes('data-ob-done') && [...t.html.matchAll(/draggable="(true|false)"/g)].every(x => x[1] === 'true') && !/class="obt[^"]* (off|ng)/.test(t.html), '置ける一覧に、置いた・置けない札 / 3 凸済みの 1 行が混ざっている');
+        m._obTray.view = 'placed'; t = m._obTrayTiles(ctx);
+        assert.deepEqual(keys(t), ['e:water', 'f:water'], '「置いた」の一覧');
+        assert.ok(/<span class="where">置いた<\/span>/.test(t.html) && /<span class="where">A 朝に置いた<\/span>/.test(t.html) && !/draggable="true"/.test(t.html), '置いた札の文字 / 掴めてしまう');
+        m._obTray.view = 'ng'; t = m._obTrayTiles(ctx);
+        // 理由ごとの見出し (相手のボス → キャラ被り → 置ける凸がない → きょう使ったキャラ) + 戻し方。✓ 3 凸済みの 1 行は最後
+        assert.deepEqual(keys(t), ['a:fire', 'd:water', 'm3:water', 'c:water'], '「置けない」の一覧 (理由ごと)');
+        assert.deepEqual([...t.html.matchAll(/<p class="ob-tray-grp">([^<]+) <b>(\d+)<\/b><small>([^<]+)<\/small>/g)].map(x => [x[1], Number(x[2])]),
+            [['相手のボスがいない・撃破 ✓', 1], ['キャラ被り', 1], ['このブロックで置ける凸がない', 1], ['きょう使ったキャラ', 1]], '理由ごとの見出しと枚数');
+        assert.ok(/外すと置けます/.test(t.html) && t.html.indexOf('data-ob-done') > t.html.lastIndexOf('data-ob-piece') && /✓ 3 凸済みの 1 人は出していません/.test(t.html), '戻し方が無い / 3 凸済みの 1 行が最後に無い');
+        assert.ok(/class="obt off" data-ob-piece="m3:water"[^>]*>[\s\S]*?<span class="where">凸なし<\/span>/.test(t.html), 'このブロックの凸を置き切った人の札が「凸なし」になっていない');
+        assert.ok(/class="obt ng" data-ob-piece="a:fire" draggable="false"/.test(t.html) && /<span class="where ng">⚠ 置けない: B2 は撃破 ✓<\/span>/.test(t.html), '相手のボスがいない札が赤でない / 理由が無い');
+        m._obTray.attrs.add('fire'); t = m._obTrayTiles(ctx);
+        assert.deepEqual([keys(t), t.shown, t.total, t.perAttr], [['a:fire'], 1, 4, { fire: 1, water: 3 }], '絞り込みは切り替えた先の中で (属性の枚数は絞る前)');
+        m._obTray.attrs.clear();
+        m._obTray.view = 'x'; assert.equal(m._obTrayTiles(ctx).view, 'ok', '知らない切り替えは「置ける」');
+        // 空の言い方: 置ける札が無い (全部撃破 ✓ / そうでない)・まだ置いていない
+        m._obTray.view = 'ok';
+        assert.ok(/このブロックのボスは全部 撃破 ✓ です/.test(m._obTrayTiles({ ...ctx, tray: [P('a:fire')], ov: [ov[0], { ...ov[1], allDone: true }] }).html), '全部撃破 ✓ のときの言い方');
+        assert.ok(/いま置けるピースはありません。盤の駒を ✕ で外すと、置けるピースが戻ります/.test(m._obTrayTiles({ ...ctx, tray: [P('a:fire')] }).html), '置ける札が無いときの言い方');
+        m._obTray.view = 'placed'; assert.ok(/まだ置いていません/.test(m._obTrayTiles({ ...ctx, tray: [P('a:water')] }).html));
+        // 🧭 に出している人のほかの札は点線 (.mate)。出している札そのものには付けない
+        m._obTray.view = 'ok'; ob.sel = 'a:water';
+        t = m._obTrayTiles({ ...ctx, tray: [P('a:water'), P('a:wind'), P('g:wind')] });
+        assert.ok(/class="obt sel" data-ob-piece="a:water"/.test(t.html) && /class="obt mate" data-ob-piece="a:wind"/.test(t.html) && /class="obt" data-ob-piece="g:wind"/.test(t.html), '同じ人のほかの札の印');
+        ob.sel = null;
+        // 切り替えのボタン (枚数つき) と 属性のチップ (属性アイコン・絵が無い属性は名前・ボスの順・いま出している一覧の中の枚数)
+        t = m._obTrayTiles(ctx);
+        const vh = m._obTrayViewHtml(t);
+        assert.ok(/data-ob-view="ok" aria-pressed="true">置ける<b class="n">2<\/b>/.test(vh) && /data-ob-view="placed" aria-pressed="false">置いた<b class="n">2<\/b>/.test(vh) && /data-ob-view="ng" aria-pressed="false">置けない<b class="n">4<\/b>/.test(vh), '切り替えのボタン');
+        const ch = m._obTrayChipsHtml(t);
+        assert.deepEqual([...ch.matchAll(/data-ob-fattr="([^"]+)"/g)].map(x => x[1]), ['water', 'fire', 'wind'], '属性のチップはボスの順');
+        assert.ok(/data-ob-fattr="water" aria-pressed="false" title="水冷PT だけ表示" aria-label="水冷PT だけ表示 \(1 枚\)"><img src="\.\/属性アイコン\/水冷\.png" alt=""><span class="n">1<\/span>/.test(ch)
+            && /data-ob-fattr="fire"[^>]*><img src="\.\/属性アイコン\/灼熱\.png" alt=""><span class="n">0<\/span>/.test(ch) && /data-ob-fattr="wind"[^>]*>風圧<span class="n">1<\/span>/.test(ch), '属性アイコン / 名前 (読み上げ) / 枚数');
+        // 知らせ「N 枚が 置けない へ」: 押した直後の変化だけ (_ob.acted)。開いたときの読み込み・見回りでは出さない
+        m._obTrayNoteUpdate(ctx, t.states);
+        assert.equal(ob.trayNote, null, '最初の描画で知らせた');
+        const ctx2 = { ...ctx, ov: [ov[0], { level: 1, rows: [row(1, 'water', { done: true, remB: 0 }), ov[1].rows[1], ov[1].rows[2]] }] };   // B1 を撃破 ✓ にした
+        const t2 = m._obTrayTiles(ctx2);
+        m._obTrayNoteUpdate(ctx2, t2.states);
+        assert.equal(ob.trayNote, null, '押していないのに知らせた (読み込み・見回り・ほかの運営の変更)');
+        m._obTrayNoteUpdate(ctx, t.states); ob.acted = Date.now(); m._obTrayNoteUpdate(ctx2, t2.states);
+        assert.deepEqual([ob.trayNote.nNg, ob.trayNote.nOk, ob.trayNote.toNg], [1, 0, [['B1 撃破 ✓', 1]]], '置いた直後に「置けない」へ移った枚数と理由');
+        assert.ok(/<p class="ob-tray-note" role="status">→ <span class="ng">1 枚が「置けない」へ \(B1 撃破 ✓ 1\)<\/span><\/p>/.test(m._obTrayNoteHtml()), '知らせの 1 行');
+        m._obTrayNoteUpdate(ctx, t.states);
+        assert.deepEqual([ob.trayNote.nNg, ob.trayNote.nOk], [0, 1]); assert.ok(/<span class="ok">1 枚が「置ける」に戻りました<\/span>/.test(m._obTrayNoteHtml()), '外したら戻った枚数');
+        m._obTrayNoteUpdate(ctx, t.states); assert.ok(ob.trayNote, '変化の無い描き直しで知らせが消えた (置いた直後に 2 回描く)');
+        m._obTrayNoteUpdate({ ...ctx, idx: 0 }, t.states); assert.equal(ob.trayNote, null, 'ブロックを替えても前のブロックの知らせが残る');
+        assert.deepEqual([m._obNgShort({ group: 'ng', why: 'dup' }), m._obNgShort({ group: 'ng', why: 'none' }), m._obNgShort({ group: 'ng', why: 'used' }), m._obNgShort({ group: 'ng', why: 'boss', st: { why: 'lv4' } }), m._obNgShort({ group: 'ng', why: 'boss', st: { why: 'none' } }), m._obNgShort({ group: 'ok' })],
+            ['キャラ被り', '置ける凸なし', 'キャラ使用済み', 'Lv4 はボス 5 だけ', '相手のボスがいない', ''], '知らせの理由の言い方');
+        // 配線: 切り替えは置き場だけ描き直す・一覧は頭から / ブロックを替えたら「置ける」に戻す / 次のピースを押したら知らせを消す / 選ぶ前の確かめも同じ数え方
+        const dl = fnU('function _obDelegate(host)', '// 🧭 ピースを押した');
+        assert.ok(/const vw = e\.target\.closest\('\[data-ob-view\]'\); if \(vw\) \{ _obTraySetView\(vw\.dataset\.obView\); return; \}/.test(dl) && /_ob\.acted = Date\.now\(\);/.test(dl), '切り替えの受け口 / 押した時刻を控えていない');
+        assert.ok(/if \(blkBtn\) \{ _ob\.idx = Number\(blkBtn\.dataset\.obBlk\); _ob\.sel = null; _obTray\.view = 'ok'; _ob\.more = false; _ob\.etcOpen = false; renderOpsBuild\(\); return; \}/.test(dl), 'ブロックを替えても前のブロックの切り替え・くわしく・ℹ が残る');
+        const sv = fnU('function _obTraySetView(v)', 'function _obTraySetSort(v)');
+        assert.ok(/_obTray\.view = _OB_TRAY_VIEWS\.some\(x => x\[0\] === v\) \? v : 'ok';\s*\n\s*_obTrayRepaint\(\);/.test(sv) && /list\.scrollTop = 0;/.test(sv) && !/_ob\.sel\s*=|_ob\.view\s*=/.test(sv), '切り替えが置き場だけを描き直していない / 選んだピースを変える');
+        const rp = fnU('function _obTrayRepaint()', 'function _obTraySetView(v)');
+        assert.ok(/list\.dataset\.view = t\.view;/.test(rp) && /vw\.innerHTML = _obTrayViewHtml\(t\);/.test(rp) && /ch\.innerHTML = _obTrayChipsHtml\(t\);/.test(rp), '置き場だけの描き直しで、切り替えの枚数・属性の枚数が古いまま');
+        assert.ok(/_ob\.trayNote = null;/.test(fnU('function _obPress(key)', 'function _obPeek(key)')), '次のピースを押しても知らせが残る');
+        const s0 = fnU('function _obSelect(key)', '// 置いたら / 外したら');
+        assert.ok(/if \(p\.remaining - window\.blockBuildDomain\.usedHereOf\(ctx\.ov\[ctx\.idx\], p\.memberId\) <= 0\) \{ showNotification\(/.test(s0)
+            && s0.indexOf('if (_ob.sel === key) { _ob.sel = null; renderOpsBuild(); return; }') < s0.indexOf('window.blockBuildDomain.usedHereOf('), '凸を置き切った人の札を選べる (押して初めて断られる) / 選んでいる札を外せなくなる');
+        // 見た目: 置いた・置けない の一覧では札を薄くしない / 一覧の行は中身の高さ (PC で 2 行目が欠けない)
+        assert.ok(/#obTrayList\[data-view="placed"\] \.obt\.off, #obTrayList\[data-view="ng"\] \.obt\.off \{ opacity: 1; background: var\(--s1\); \}/.test(html) && /#opsBuild \.ob-tray-list \{ grid-auto-rows: max-content; \}/.test(html), '切り替えた先の札が薄い / PC で札の 2 行目が欠ける');
+    });
+    test('★ 配線: 🧱 組む の並びの練り直し — 知らせ → ブロック + ✅ 決定 → 見出し (ℹ そのほか・🧮) → 盤 | ピース → 🧭 の帯 (下に貼り付く) / スマホは盤が上に貼り付く / PC は一覧を 1 画面に合わせる (2026-12-08 ふるり「ピースを組むのがメイン。盤を画面の上へ・詳細は下に固定・属性アイコン」)', () => {
+        const r = fnU('function renderOpsBuild()', '// 🧭 ピースのガイド (2026-11-12');
+        // 並び: 見出しの行に ℹ そのほか (題名のすぐあと)・🧮 / やり直す は右。帯は一覧の外 (いちばん最後)・🧭 の中身は盤の下 (置き場の中に置かない)
+        assert.ok(/<div class="ob-head"><b>\$\{escapeHtml\(blk\.short\)\} \$\{escapeHtml\(_obHours\(blk\)\)\} を組む — Lv\$\{o\.level\}<\/b>\$\{etcHtml\}\s*\n\s*<span class="ob-acts">/.test(r), '見出しの行の並び');
+        assert.ok(/<div class="ob-tray">\$\{toolsHtml\}\$\{_obTrayNoteHtml\(\)\}<div class="ob-tray-list" id="obTrayList" data-view="\$\{tt\.view\}" data-tag="\$\{escapeHtml\(listTag\)\}">\$\{tt\.html\}<\/div><\/div><\/div>\s*\n\s*<\/div>\$\{_obBarHtml\(ctx, _obGuideKey\(ctx\)\)\}`;/.test(r), '置き場の中身 / 帯が一覧の外 (最後) に無い');
+        // ℹ そのほか: 開け閉めは描き直しで保つ (端末に覚えない)・外を押す / ブロックを替えると閉じる
+        assert.ok(/<details class="ob-etc" data-ob-etc\$\{_ob\.etcOpen \? ' open' : ''\}><summary>/.test(r) && /if \(d && d\.matches && d\.matches\('\[data-ob-etc\]'\)\) _ob\.etcOpen = !!d\.open;/.test(html)
+            && /if \(_ob\.etcOpen && !e\.target\.closest\('\[data-ob-etc\]'\)\) \{ _ob\.etcOpen = false; host\.querySelector\('\[data-ob-etc\]'\)\?\.removeAttribute\('open'\); \}/.test(html) && !/localStorage[^\n]*etcOpen|etcOpen[^\n]*localStorage/.test(html), 'ℹ そのほか の開け閉め');
+        // 行の頭は属性アイコン (絵が無い属性は色の札)・置ける行は HP の所に「置くとどうなるか」(行を増やさない = 盤が貼り付くスマホで下の一覧が動かない)
+        assert.ok(/const rowIcon = PT_ATTRS\.find\(x => x\.key === r\.weakness\)\?\.icon;/.test(r) && /<img class="obr-ic" src="\$\{escapeHtml\(rowIcon\)\}" alt="">/.test(r) && /: `<span class="hp obr-if">\$\{escapeHtml\(sel\.name\)\} を置くと → /.test(r)
+            && !/flex-basis: 100%; text-align: right; font-size: 11px; font-weight: 900; color: var\(--ops-on\)/.test(html), '行の頭の属性アイコン / 置ける行の「置くと」が行を増やす');
+        // 帯に出すピースが無くなったら くわしく は閉じる (次のピースでいきなり盤に重ねない)・シーズンが変わったら切り替え / くわしく / ℹ / 知らせ を戻す
+        assert.ok(/if \(!_obGuideKey\(ctx\) \|\| !tray\.some\(p => p\.key === _obGuideKey\(ctx\)\)\) _ob\.more = false;/.test(r) && /_obTray\.view = 'ok'; _ob\.more = false; _ob\.etcOpen = false; _ob\.trayPrev = null; _ob\.trayNote = null;/.test(r), 'くわしく が開いたまま次のピースに持ち越す / シーズンが変わっても前の見え方が残る');
+        // 描き直しても一覧の送りとブロックの帯の送りを保つ・PC は一覧の高さを 1 画面に合わせる (_obFit・見えるようになったとき / 幅が変わったときにも)
+        assert.ok(/const keepList = \(\(\) => \{ const l = document\.getElementById\('obTrayList'\); return \(l && l\.dataset\.tag === listTag\) \? l\.scrollTop : 0; \}\)\(\);/.test(r) && /if \(l && keepList\) l\.scrollTop = keepList;/.test(r) && /_obFit\(\);/.test(r), '描き直すたびに一覧が頭へ戻る / 高さを合わせていない');
+        const ft = fnU('        function _obFit() {', '        function renderOpsBuild() {');
+        assert.ok(/if \(!host \|\| !list \|\| !list\.getClientRects\(\)\.length \|\| document\.body\.classList\.contains\('modal-lock'\)\) return;/.test(ft) && /host\.style\.setProperty\('--ob-above', `\$\{above\}px`\);/.test(ft) && !/addEventListener/.test(ft)
+            && /if \(typeof ResizeObserver === 'function'\) new ResizeObserver\(\(\) => _obFit\(\)\)\.observe\(host\);/.test(html), '_obFit: 見えていない間・シートで固定中に測る / 見えるようになったときに測り直さない');
+        assert.ok(/#opsBuild \.ob-tray-list \{ max-height: max\(280px, calc\(100vh - var\(--ob-above, 480px\)\)\); max-height: max\(280px, calc\(100dvh - var\(--ob-above, 480px\)\)\); \}/.test(html), 'PC の一覧の高さ');
+        // 🧭 の帯: 画面の下に貼り付く・下メニューより上・ドラッグの間は透かす / スマホは何も選んでいないとき出さない (下メニューに重ねない)
+        const css = html.slice(html.indexOf('        /* ===== 🧱 組む の並び (2026-12-08'), html.indexOf('        /* ▶︎ 模擬ダメージ表 (S1・2026-10-26)'));
+        assert.ok(css.length > 2000, '並びの CSS が見つからない');
+        assert.ok(/#opsBuild \.ob-bar \{ position: sticky; bottom: 0; z-index: 95; /.test(css) && /\.ob-dragging \.ob-bar \{ pointer-events: none; opacity: 0\.2; \}/.test(css)
+            && /@media \(max-width: 767px\) \{\s*\n[^\n]*\n\s*#opsBuild \.ob-bar\.empty \{ display: none; \}/.test(css), '帯が貼り付かない / ドラッグの邪魔 / スマホで下メニューに重なったまま');
+        assert.ok(/#opsBuild \.ob-pop \{ position: absolute; left: 8px; right: 8px; bottom: calc\(100% \+ 8px\); /.test(css) && /#opsBuild \.ob-pop\[hidden\] \{ display: none; \}/.test(css), 'くわしく が帯の上に重ならない (ページの長さが変わる) / 閉じても出たまま');
+        // スマホ (1 列): 箱をほどいて順に並べる・盤は上に貼り付く (低い画面では貼り付けない)・上の帯が隠れたらそのぶん上へ・練習は案内の下
+        assert.ok(/@media \(max-width: 900px\) \{\s*\n[^\n]*\n\s*#opsBuild \.ob-top, #opsBuild \.ob-panel, #opsBuild \.ob-head, #opsBuild \.ob-wrap, #opsBuild \.ob-main \{ display: contents; \}/.test(css), 'スマホの並べ替え');
+        const ord = (sel) => Number((css.match(new RegExp(sel.replace(/[.#>]/g, '\\$&') + ' \\{ order: (\\d+);')) || [])[1]);
+        assert.deepEqual([ord('#opsBuild .ob-blk'), ord('#opsBuild .ob-acts'), ord('#opsBuild .ob-board'), ord('#opsBuild .ob-tray'), ord('#opsBuild .ob-decide'), ord('#opsBuild .ob-etc'), ord('#opsBuild .ob-bar')], [1, 2, 4, 5, 6, 7, 9], 'スマホの順 (ブロック → 🧮 → 盤 → ピース → ✅ 決定 → ℹ → 帯)');
+        assert.ok(/@media \(max-width: 900px\) and \(min-height: 640px\) \{/.test(css) && /#opsBuild \.ob-board \{ position: sticky; top: calc\(var\(--hdr-offset, 72px\) \+ 4px\); z-index: 5; /.test(css)
+            && /html\[data-practice\] #opsBuild \.ob-board \{ position: static; margin: 0; padding: 0; box-shadow: none; \}/.test(css), 'スマホで盤が貼り付かない / 上の帯の下に来ない / 練習モードでも貼り付く (案内の帯が高く、案内の枠が指す部品が盤の裏に入る)');
+        // 🧱 組む のあいだ: 「📌 いちばん先に」は 1 行・カードの見出しは出さない (畳んであるときは出す = 開けられる)。サブタブは _renderOpsStage が data-otab に書く
+        assert.ok(/document\.getElementById\('tab-ops'\)\?\.setAttribute\('data-otab', tab\);/.test(html) && /body\.ops-mode #tab-ops\[data-otab="build"\] #opsSecPlan:not\(\.ops-closed\) > \.ops-card-head \{ display: none !important; \}/.test(css)
+            && /#tab-ops\[data-otab="build"\] \.ops-stage-hero \{ display: flex; align-items: center; /.test(css), '🧱 組む のあいだの頭の細さ');
+        // ブロックのボタン・行は ⚔️ / 📅 と同じ部品 → 並びの指定は #opsBuild の中だけ (ほかの画面の見た目を変えない)
+        assert.ok(!/\n\s*\.obb \{[^}]*grid-template-columns/.test(css) && !/\n\s*\.obr[ .][^{]*\{[^}]*position: sticky/.test(css) && /#opsBuild \.obb \{ flex: 1 1 150px; /.test(css), 'ブロックのボタン・行の並びを #opsBuild の外にも効かせている');
+        // 横に送る帯 (スマホのブロック) は data-no-swipe (タブの切り替えとぶつけない)
+        assert.ok(/#opsBuild \.ob-blk \{ order: 1; flex: none; overflow-x: auto; /.test(css) && /<div class="ob-blk" data-no-swipe>/.test(r), 'ブロックの帯を横に送るとタブが切り替わる');
     });
     await testAsync('★ 実行: ② 📝 🧮 の下書きの共有 — 自分の 🧮 の結果だけを載せる / 取り込めるのは駒の指紋が同じときだけ / 取り込むと置き換わる (確認つき・後ろの自分の結果は要組み直し) / 👤 開いているブロック (2026-11-27)', async () => {
         const code = fnU('        // ===== ② 📝 🧮 の下書きの共有', '        // ⑥ 🧩 ピース置き場の札と');
@@ -15660,7 +15821,7 @@ console.log('\n🧱 組む: 駒を 1 個ずつ外す (2026-10-31 ふるり「嵌
         assert.ok(/build_drafts: \{ pk: \['season_id', 'player_id', 'kind'\]/.test(srv) && /'member_growth_status', 'build_drafts'\]\.includes\(t\)\)\.map\(t => \[t, 'season_id'\]\)/.test(srv) && /'member_devices', 'build_drafts'\]\.map\(t => \[t, 'player_id'\]\)/.test(srv), '練習の偽サーバに表の写しが無い');
         assert.ok(/if \(_opsMode && document\.getElementById\('tab-ops'\)\?\.classList\.contains\('active'\) && typeof _obPeersTick === 'function'\) _obPeersTick\(\)/.test(html), '見回りで読んでいない');
         const r = fnU('function renderOpsBuild()', '// 範囲のうち、今回決めるブロック');
-        assert.ok(/\$\{_obDraftBannerHtml\(ctx, idx\)\}\$\{_obGapNoteHtml\(snap\)\}\$\{boardHelp\}/.test(r) && /peerOpen\.has\(i\) \? `<span class="obb-who">👤 /.test(r), '下書きの知らせ / 👤 の札を描いていない');
+        assert.ok(/\$\{_obDraftBannerHtml\(ctx, idx\)\}\$\{stateHtml\}/.test(r) && /peerOpen\.has\(i\) \? `<span class="obb-who">👤 /.test(r), '下書きの知らせ / 👤 の札を描いていない');
         assert.ok(/const ds = _obDraftSig\(\); if \(ds !== _ob\.draftSig\) \{ const first = _ob\.draftSig == null; _ob\.draftSig = ds; if \(!first \|\| ds !== ''\) _obDraftSchedule\(\); \}/.test(r), '自分の 🧮 の結果が変わっても下書きを置き直さない');
         assert.ok(/const dft = e\.target\.closest\('\[data-ob-draft\]'\); if \(dft\) \{ _obDraftImport\(dft\.dataset\.obDraft\); return; \}/.test(html), '取り込むボタンが効かない');
         // 🧮 のときに手前のブロックの札を控える (下書きを取り込む側が、同じ前提かを確かめる)・取り込みは知らせと同じ判定で、確認のあとにも照合し直す
@@ -16206,7 +16367,7 @@ console.log('\n⏱ 再編成時間 (第46回の反省 ⑥・2026-11-02 ふるり
         assert.ok(/const ok = await padConfirm\(/.test(sy) && /if \(!ok\) return;/.test(sy) && /await window\.supabaseUpdateAttackCharacters\(Number\(a\.id\), team, \{ actorName:/.test(sy) && /finally \{ _ob\.busy = false; await _opsReloadBoardCards\(\); \}/.test(sy), '確認なしで更新 / 盤面を取り直さない');
         const client = _fs2b.readFileSync(new URL('../js/supabase-client.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
         assert.ok(/window\.supabaseUpdateAttackCharacters = async function \(attackId, characters, \{ actorName = null, playerId = null, note = '' \} = \{\}\) \{/.test(client) && /\.update\(\{ characters: cleaned \}\)\.eq\('id', attackId\)/.test(client) && /supabaseLogActivity\?\.\('attack_tap', /.test(client), '使用キャラの更新 (活動ログつき) が無い');
-        assert.ok(/この編成のキャラは、きょうもう使っています \(同じキャラは 1 日 1 回\) — 🧭 下のガイドに、どの凸と被るかと直し方/.test(html), '使えない知らせがガイドを案内していない');
+        assert.ok(/この編成のキャラは、きょうもう使っています \(同じキャラは 1 日 1 回\) — 下の帯の「くわしく」\(縦に広い PC は盤の下\) に、どの凸と被るかと直し方/.test(html), '使えない知らせが 🧭 の詳細 (2026-12-08 から 下の帯の「くわしく」) を案内していない');
         assert.ok(/\.ob-guide > \.obg-s-used \{ grid-column: 1 \/ -1; grid-row: 5; \}/.test(html), 'PC の 3 列で被る凸の区画の置き場が無い (全幅・最後の段 = 🗓 きょうの段で 1 段下がった)');
     });
     test('★ 実行: 🧱 組む — 過ぎたブロックに残った仮置きの一覧 (2026-12-05 ふるり「上振れで凸る必要が無くなった人のピースを外す方法がない」) / きょうの凸の数', () => {
@@ -16243,7 +16404,7 @@ console.log('\n⏱ 再編成時間 (第46回の反省 ⑥・2026-11-02 ふるり
         const r = fnR('function renderOpsBuild()', 'function _obDecideRange(');
         assert.ok(/const rbNow = _raidRebuildNow\(snap\.season, blocks\);\s*\n\s*_ob\.phaseKey = _obPhaseKey\(snap\.season, blocks\);/.test(r), '再編成中を見ていない / 段の鍵を覚えていない');
         assert.ok(/if \(o\.past && rbNow && rbNow\.idx === i\) return `<div class="obb past rebuild" aria-disabled="true"/.test(r) && /⏱ 再編成中<\/span><\/div>`;/.test(r), '再編成中の札が無い (押せない札のまま)');
-        assert.ok(/host\.innerHTML = `\$\{rbHtml\}<div id="obSync">\$\{_obSyncHtml\(\)\}<\/div>\$\{pastHtml\}\$\{extraHtml\}<div class="obb-grid"/.test(r), '再編成時間の帯が無い / 過ぎたブロックの 1 行がボタンの上に無い');
+        assert.ok(/host\.innerHTML = `\$\{rbHtml\}<div id="obSync">\$\{_obSyncHtml\(\)\}<\/div>\$\{pastPinsHtml\}\s*\n\s*<div class="ob-top"><div class="ob-blk" data-no-swipe>\$\{pastHtml\}<div class="obb-grid"/.test(r), '再編成時間の帯が無い / 過ぎたブロックの 1 行がボタンの前に無い (2026-12-08: 知らせ → ブロックの行)');
         assert.ok(/return `\$\{_raidNowIdx\(season, blocks\)\}\|\$\{rb \? rb\.idx : -1\}`;/.test(fnOf('function _obPhaseKey(season, blocks)')), '段の鍵が無い');
         assert.ok(/if \(_opsMode && typeof _ob !== 'undefined' && _ob\.phaseKey != null && !_ob\.busy\n/.test(html) && /if \(s && _obPhaseKey\(s, window\.raidBlocksDomain\.blocksOfSeason\(s\)\) !== _ob\.phaseKey\) \{\s*\n[^\n]*\n\s*if \(_ob\.sel && Number\.isInteger\(_ob\.idx\) && _ob\.idx < _obFirstIdx\(s, window\.raidBlocksDomain\.blocksOfSeason\(s\)\)\) \{ _ob\.sel = null; showNotification\(/.test(html), '段が変わっても描き直さない / 組んでいる最中に描き直す / 選んだピースを残す (⑥ レビュー now-4) / 再編成が終わっただけで外す (再レビュー ui-3)');
         assert.ok(/if \(!\(await padConfirm\(msg, \{ ok: '決定して配信する' \}\)\)\) return;\s*\n\s*if \(!_obSame\(epoch, sid\)\) return;\s*\n\s*\/\/[^\n]*\n\s*if \(_obFirstIdx\(snap2\.season, blocks\) !== first\) \{ padAlert\(/.test(html), '確認の間に「いま」が進んでも決定している');

@@ -267,9 +267,9 @@
         if (withPin && !pinnedIn(c, idx)) {
             var sel = typeof _ob !== 'undefined' && _ob ? _ob.sel : null;
             var rigid = q('#opsBuild .obt:not(.off):not(.ng) .rigid');   // 「このブロックのみ / このブロックで最後」の人を先に (赤 = いま置けないピースは指さない)
-            if (!sel) return stray(c, []) || { text: '下に「この時間帯に出られる人の模擬」のピースが並んでいます。「このブロックのみ」「このブロックで最後」の人を先に置きます。ピースを 1 つ押します。',
+            if (!sel) return stray(c, []) || { text: '「置ける」の所に、この時間帯に出られる人の模擬のピースが並んでいます (いま置けるピースだけ)。「このブロックのみ」「このブロックで最後」の人を先に置きます。ピースを 1 つ押します。',
                 real: 'Discord で『朝に このボスへ行きたい』と希望が来たら、その人をここで先に置きます (予約の代わり)。', target: rigid ? rigid.closest('.obt') : pick('obPiece') };
-            return stray(c, []) || { text: '置けるボスの行 (枠が付いた行) の見出しを押します。📌 として置かれ、幅 = ダメージぶんボスの残り HP が減ります。', target: pick('obRow') };
+            return stray(c, []) || { text: '置けるボスの行 (枠が付いた行) の見出しを押します (下の帯の「B◯ に置く」でも同じです)。📌 として置かれ、幅 = ダメージぶんボスの残り HP が減ります。', target: pick('obRow') };
         }
         return stray(c, []) || { text: '「🧮 残りを自動で組む」を押します。手で置いた 📌 は動かさず、残りの凸を本物のソルバーが組みます。',
             real: '組んだ結果はこの端末だけにあります (決定するまでメンバーには見えません)。', target: pick('obAuto') };
