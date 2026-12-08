@@ -596,15 +596,15 @@ test('★ 配線: 🧭 の詳細は画面の下の帯 (貼り付く)・中身は
 
 test('やり直す (_obReset): 知らせの「押した時刻」(_ob.acted) は、駒が実際に変わったときだけ控える — 仮置きが外れた / 自動で組んだ結果を捨てた (Codex 監査 b4e83d0)', async () => {
     const src = between('        async function _obReset() {', '        // ピースの塗りと上の文字');
-    const mk = ({ confirm = true, results = [true], plan = true, same = true, busyAfterConfirm = false } = {}) => {
+    const mk = ({ confirm = true, results = [true], plan = true, same = true, busyAfterConfirm = false, afterThrows = false } = {}) => {
         const ob = { busy: false, idx: 2, sel: 'x', epoch: 1, acted: 0, plans: new Map(plan ? [[2, {}]] : []), skip: new Map([[2, new Set(['k'])]]), stale: new Set() };
         const log = [], queue2 = [...results];
         const ctx = { idx: 2, blocks: [{ short: 'A 朝' }, { short: 'B 午前' }, { short: 'C 午後' }], pins: results.map((_, i) => ({ id: i + 1, status: 'pinned' })) };
         const fn = new Function('_ob', 'opsStore', '_obCtx', 'renderOpsBuild', 'showNotification', 'window', 'padConfirm', '_resvTransition', '_obSame', '_obAfterChange', '_opsReloadBoardCards', src + '\nreturn _obReset;')(
             ob, { get: () => ({ season: { id: 7 } }) }, () => ctx, () => log.push('render'), (m) => log.push('note:' + m), { blockBuildDomain: { pinBlockIdx: () => 2 } },
             async () => { log.push('confirm'); if (busyAfterConfirm) ob.busy = true; return confirm; },
-            async (id, to, o) => { log.push('tr:' + id + ':' + to + ':' + o.expectFrom); return queue2.shift(); },
-            () => same, (i) => { log.push('after:' + i); ob.plans.delete(i); }, async () => { log.push('reload:' + (ob.acted ? 'acted' : 'none') + ':' + (ob.busy ? 'busy' : 'free')); });
+            async (id, to, o) => { log.push('tr:' + id + ':' + to + ':' + o.expectFrom); const v = queue2.shift(); if (v instanceof Error) throw v; return v; },
+            () => same, (i) => { log.push('after:' + i); ob.plans.delete(i); if (afterThrows) throw new Error('after'); }, async () => { log.push('reload:' + (ob.acted ? 'acted' : 'none') + ':' + (ob.busy ? 'busy' : 'free')); });
         return { ob, log, fn };
     };
     // 外れた + 自動の結果を捨てた → 控える。描き直し (取り直し) より前に控え、処理中の印は下ろしてある
@@ -626,6 +626,16 @@ test('やり直す (_obReset): 知らせの「押した時刻」(_ob.acted) は�
     t = mk({ results: [true], plan: true, same: false }); await t.fn(); assert.ok(t.ob.acted > 0, '外れたのに控えていない (盤が替わった)');
     // 仮置きも自動の結果も無い → 何も変わらない → 控えない
     t = mk({ results: [], plan: false }); await t.fn(); assert.equal(t.ob.acted, 0, '変える駒が無いのに控えた');
+    // ★ 途中で例外: 1 つ外れたあとに次の通信が落ちた → そこまでに変わったぶんは控える (finally)・処理中の印を下ろして盤面を取り直す (Codex 監査 a4aaa38)
+    t = mk({ results: [true, new Error('net')], plan: false }); await assert.rejects(t.fn(), /net/);
+    assert.ok(t.ob.acted > 0, '1 つ外れたあとに例外 → 変わったのに、押した時刻を控えていない');
+    assert.deepEqual(t.log.slice(-1), ['reload:acted:free'], '例外のあと、控える → 処理中を下ろす → 盤面を取り直す の順でない: ' + t.log.join(' / '));
+    // 1 つも外れないうちに例外 → 何も変わっていない → 控えない (盤面は取り直す)
+    t = mk({ results: [new Error('net')], plan: true }); await assert.rejects(t.fn(), /net/);
+    assert.equal(t.ob.acted, 0, '何も変わらないうちに例外になったのに控えた'); assert.deepEqual(t.log.slice(-1), ['reload:none:free']);
+    // 自動の結果を捨てる途中で例外 → 捨て始めたので控える
+    t = mk({ results: [], plan: true, afterThrows: true }); await assert.rejects(t.fn(), /after/);
+    assert.ok(t.ob.acted > 0, '自動の結果を捨てる途中の例外で、押した時刻を控えていない'); assert.deepEqual(t.log.slice(-1), ['reload:acted:free']);
     // 確かめを断った / 答えを待つ間にほかの操作が始まった → 通信もしない・控えない
     t = mk({ confirm: false }); await t.fn(); assert.equal(t.ob.acted, 0, '確かめを断ったのに控えた'); assert.deepEqual(t.log, ['confirm'], '断ったのに進んだ: ' + t.log.join(' / '));
     t = mk({ busyAfterConfirm: true }); await t.fn(); assert.equal(t.ob.acted, 0, '処理中の門で止まったのに控えた'); assert.deepEqual(t.log, ['confirm'], '処理中なのに進んだ: ' + t.log.join(' / '));
