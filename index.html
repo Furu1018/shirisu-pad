@@ -1119,8 +1119,8 @@
         #opsEtc.as-master #opsEtcBody { display: block !important; }
         /* メンバーの見え方 (運営 OFF): body.member-lite は _applyMemberLite が付ける。[data-member-input-lite] はメンバーにだけ出す案内 */
         body:not(.member-lite) [data-member-input-lite] { display: none !important; }
-        /* 📸 あなたの模擬はメンバーの見え方のときだけ (JS の描画が display='' にしたあと運営モードへ切り替わっても CSS が消す — Codex指摘 2026-10-22) */
-        body:not(.member-lite) #myMocksCard { display: none !important; }
+        /* 📸 あなたの模擬は運営のホームにも出す (2026-12-08 ふるり「運営チームもレイドには参加するのでメンバー同様に模擬の登録画面が欲しい」)。
+           以前の body:not(.member-lite) #myMocksCard { display: none } は外した — 出す・隠すは renderMyMocksReadonly が決める */
         /* ⏰ 参加可能時間の入口は 1 つ (2026-10-28 ふるり): ホームの ⏰ カードは見るだけ。運営の自分の時間も 👥 メンバー状況の ⏰ から — [data-avail-ops-note] は運営にだけ出す案内 */
         [data-avail-ops-note] { display: none; }
         body.ops-mode [data-avail-ops-note] { display: block; }
@@ -3431,6 +3431,8 @@
         .smk-sub:disabled { opacity: 0.5; cursor: not-allowed; }
         .smk-link { display: block; width: 100%; min-height: 40px; margin-top: 4px; padding: 6px 4px; border: none; background: transparent; color: var(--t-muted); font: inherit; font-size: 12px; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
         .smk-link:disabled { opacity: 0.5; cursor: not-allowed; }
+        .smk-fix { flex: none; min-height: 40px; padding: 4px 10px; border-radius: 8px; border: none; background: var(--s2); color: var(--t-ink); font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+        .smk-fix:disabled { opacity: 0.5; cursor: not-allowed; }
         .smk-btns { display: flex; gap: 8px; margin-top: 8px; }
         .smk-btns .smk-sub { flex: 1 1 0; margin-top: 0; }
         .smk-note { margin: 6px 0 0; font-size: 11px; font-weight: 700; color: var(--t-muted); line-height: 1.55; }
@@ -3476,74 +3478,132 @@
         .smk-ch.chg img, .smk-ch.chg .ph { box-shadow: 0 0 0 2px var(--warn-solid); }
         .smk-ch.chg span:last-child { color: var(--warn-deep); }
         .db-tag.ok.chg .db-st { background: var(--warn-solid); color: var(--warn-ink); }
-        /* 📸 あなたの模擬 (ホーム・メンバー・2026-12-07 上に置くカード): 一覧の「直す」は押せる高さ 40px */
-        .mym-btn { flex: none; min-height: 40px; padding: 4px 10px; border-radius: 8px; border: none; background: var(--s2); color: var(--t-ink); font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap; }
-        /* ★ 並び: レイド日より前 = 見出し → プロフィール → 模擬 → ヒーロー / 当日 (3 凸まで) = 見出し → プロフィール → ヒーロー → 模擬。上の組をひとまとめに負の値で
+        /* 📸 あなたの模擬 (ホーム・メンバーと運営・2026-12-07 上に置くカード → 2026-12-08 属性ごとの行・第3編成まで・見本 docs/ホームの模擬カードモック_2026-12-08/):
+           ★ 並び: レイド日より前 = 見出し → プロフィール → 模擬 → ヒーロー / 当日 (3 凸まで) = 見出し → プロフィール → ヒーロー → 模擬。上の組をひとまとめに負の値で
            (上げるカードだけに値を付けると、0 のままの見出しとプロフィールより上に出る)。body.mym-pre / mym-day は renderMyMocksReadonly (_myMocksPlace) だけが付け外す。
-           PC (グリッド) はメンバーのとき dense — 上の組の 6 が独りで残っても、後ろの 6 が隣を埋める (どの段でも行の合計が 12) */
-        body.member-lite:is(.mym-pre, .mym-day) #tab-mypage > .container > :first-child { order: -4; }
-        body.member-lite:is(.mym-pre, .mym-day) #tab-mypage > .container > .dc-profile-card { order: -3; }
-        body.member-lite.mym-pre #tab-mypage #myMocksCard { order: -2; }
-        body.member-lite.mym-pre #tab-mypage #myNextActionCard { order: -1; }
-        body.member-lite.mym-day #tab-mypage #myNextActionCard { order: -2; }
-        body.member-lite.mym-day #tab-mypage #myMocksCard { order: -1; }
-        @media (min-width: 700px) { body.member-lite:is(.mym-pre, .mym-day) #tab-mypage > .container { grid-auto-flow: row dense; } }
+           PC (グリッド) は上げている間だけ dense — 上の組の 6 が独りで残っても、後ろの 6 が隣を埋める (どの段でも行の合計が 12) */
+        body:is(.mym-pre, .mym-day) #tab-mypage > .container > :first-child { order: -4; }
+        body:is(.mym-pre, .mym-day) #tab-mypage > .container > .dc-profile-card { order: -3; }
+        body.mym-pre #tab-mypage #myMocksCard { order: -2; }
+        body.mym-pre #tab-mypage #myNextActionCard { order: -1; }
+        body.mym-day #tab-mypage #myNextActionCard { order: -2; }
+        body.mym-day #tab-mypage #myMocksCard { order: -1; }
+        @media (min-width: 700px) { body:is(.mym-pre, .mym-day) #tab-mypage > .container { grid-auto-flow: row dense; } }
+        /* 前日まで (模擬のカードが横いっぱい・2026-12-08): プロフィール (幅 6) の隣が空くと、dense がヒーロー (幅 6) をそこへ詰め、模擬のカードがヒーローの下になる
+           → 上げている間だけプロフィールも横いっぱいに (見本と同じ = プロフィール → 模擬 → ヒーロー)。当日 (プロフィール | ヒーロー → 模擬) はそのまま */
+        @media (min-width: 700px) { body.mym-pre #tab-mypage > .container > .dc-profile-card { grid-column: 1 / -1; } }
         .mym-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
         .mym-title { min-width: 0; font-size: 14px; font-weight: 900; color: var(--t-ink); line-height: 1.4; }
         .mym-tag { flex: none; font-size: 11px; font-weight: 900; padding: 3px 9px; border-radius: 999px; background: var(--ops-bg); color: var(--ops-on); white-space: nowrap; }
         .mym-tag.soon { background: var(--warn-bg); color: var(--warn-on); }
         .mym-why, .mym-line { margin: 0 0 10px; font-size: 12px; line-height: 1.65; color: var(--t-body); }
         .mym-line b { color: var(--t-ink); }
-        .mym-tiles { display: flex; gap: 4px; margin-bottom: 10px; }
-        .mym-tile { flex: 1 1 0; min-width: 0; min-height: 64px; box-sizing: border-box; border: 1.5px solid transparent; border-radius: 14px; padding: 6px 2px; font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; background: var(--s1); color: var(--t-ink); text-align: center; }
-        button.mym-tile { cursor: pointer; }
-        .mym-tile b { font-size: 11px; font-weight: 900; white-space: nowrap; }
-        .mym-tile .mym-dmg { font-size: 14px; font-weight: 900; color: var(--t-ink); line-height: 1.3; font-variant-numeric: tabular-nums; }
-        .mym-tile .mym-sub { font-size: 11px; font-weight: 700; color: var(--t-body); white-space: nowrap; }
-        .mym-tile.a-fire { background: var(--attr-fire-bg); color: var(--attr-fire-on); }
-        .mym-tile.a-water { background: var(--attr-water-bg); color: var(--attr-water-on); }
-        .mym-tile.a-electric { background: var(--attr-electric-bg); color: var(--attr-electric-on); }
-        .mym-tile.a-iron { background: var(--attr-iron-bg); color: var(--attr-iron-on); }
-        .mym-tile.a-wind { background: var(--attr-wind-bg); color: var(--attr-wind-on); }
-        .mym-tile.empty { background: var(--card); border: 1.5px dashed var(--track); color: var(--t-muted); }
-        .mym-tile.empty .mym-sub { color: var(--t-muted); }
-        .mym-tile .mym-plus { font-size: 16px; font-weight: 900; color: var(--ops); line-height: 1.2; }
-        .mym-tile.b5 { border: 1.5px dashed var(--ops-solid); }
         .mym-steps { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 10px; }
         .mym-step { font-size: 11px; font-weight: 900; padding: 4px 9px; border-radius: 999px; white-space: nowrap; background: var(--s2); color: var(--t-body); }
         .mym-step.done { background: var(--ok-bg); color: var(--ok-on); }
         .mym-step.now { background: var(--ops-bg); color: var(--ops-on); }
         .mym-warn { margin: 0 0 10px; font-size: 12px; font-weight: 700; line-height: 1.6; color: var(--warn-on); background: var(--warn-bg); border-radius: 14px; padding: 8px 10px; }
         .mym-main { display: block; width: 100%; border: none; border-radius: 999px; padding: 14px; font: inherit; font-size: 14px; font-weight: 900; color: var(--on-fill); cursor: pointer; background: linear-gradient(135deg, var(--grad-ops-a), var(--grad-ops-b)); }
+        .mym-more { display: block; width: 100%; min-height: 40px; margin-top: 10px; border: none; border-radius: 999px; background: var(--s2); color: var(--t-strong); font: inherit; font-size: 12px; font-weight: 900; cursor: pointer; }
+        .mym-main + .mym-more { margin-top: 8px; }
         .mym-foot { margin: 8px 0 0; font-size: 11px; font-weight: 700; line-height: 1.55; color: var(--t-muted); }
-        .mym-fold { display: block; width: 100%; min-height: 40px; margin-top: 10px; border: none; border-radius: 999px; background: var(--s2); color: var(--t-strong); font: inherit; font-size: 12px; font-weight: 900; cursor: pointer; }
-        .mym-list { margin-top: 10px; }
-        .mym-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 6px 0; border-top: 1px solid var(--line); min-width: 0; }
-        /* 5 人の顔は 1 つのかたまり (ばらばらの flex の子にすると隙間で広がる)。狭い端末 (320px) ではダメージと「直す」が次の行へ折り返す */
-        .mym-team { display: inline-flex; gap: 2px; flex: none; }
-        .mym-pt { flex: none; min-width: 44px; text-align: center; font-size: 11px; font-weight: 900; border-radius: 999px; padding: 3px 6px; }
-        .mym-pt.a-fire { background: var(--attr-fire-solid); color: var(--attr-fire-ink); }
-        .mym-pt.a-water { background: var(--attr-water-solid); color: var(--attr-water-ink); }
-        .mym-pt.a-electric { background: var(--attr-electric-solid); color: var(--attr-electric-ink); }
-        .mym-pt.a-iron { background: var(--attr-iron-solid); color: var(--attr-iron-ink); }
-        .mym-pt.a-wind { background: var(--attr-wind-solid); color: var(--attr-wind-ink); }
+        /* 属性ごとの行: 属性アイコン (下に B 番号)・第1編成 (ダメージ・5 人の顔)・その下に第2・第3編成。行を押す = その編成を直す。
+           幅はカードの幅で決める (container query): 〜499px 縦 / 500px〜 第2 | 第3 を横に / カード 900px〜 左に編成・右に段とボタン / 980px〜 第1 | 第2 | 第3 の表 (顔 24px)。
+           ★ ホームの本文は 1080px まで (カードの中は 1014px・1280px の窓で 982px) — 見本の 1040px では PC で表が 1 度も出なかった (物差しで測った) */
+        .mym-body { container: mymc / inline-size; }
+        .mym-rows { container: mym / inline-size; margin-bottom: 10px; }
+        .mym-side > :last-child { margin-bottom: 0; }
+        .mym-cols { display: none; }
+        .mym-attr { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 8px; align-items: start; padding: 2px 0; }
+        .mym-attr + .mym-attr { border-top: 1px solid var(--line); }
+        .mym-ic { display: flex; flex-direction: column; align-items: center; gap: 0; padding-top: 3px; font-size: 11px; font-weight: 900; color: var(--t-body); line-height: 1.25; }
+        .mym-ic img { width: 30px; height: 30px; display: block; }
+        .mym-los { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+        .mym-lo { --f: 24px; display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 40px; padding: 2px 4px; border: none; border-radius: 8px; background: transparent; color: var(--t-ink); font: inherit; text-align: left; }
+        button.mym-lo { cursor: pointer; }
+        button.mym-lo:hover { background: var(--s1); }
+        .mym-lo.first { --f: 30px; min-height: 46px; }
+        .mym-no { flex: none; width: 14px; font-size: 12px; font-weight: 900; color: var(--t-muted); text-align: center; }
+        .mym-lo.first .mym-no { color: var(--t-ink); }
+        .mym-d { flex: none; min-width: 48px; font-size: 14px; font-weight: 900; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+        .mym-lo.first .mym-d { font-size: 16px; min-width: 56px; }
+        .mym-d small { font-size: 11px; font-weight: 800; color: var(--t-muted); margin-left: 1px; }
+        .mym-faces { display: inline-flex; gap: 3px; flex: none; }
+        .mym-f { position: relative; flex: none; width: var(--f); height: var(--f); }
+        .mym-f img { width: 100%; height: 100%; display: block; border-radius: 8px; background: var(--t-ink); }
+        .mym-f .ph { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; border-radius: 8px; background: var(--s2); color: var(--t-strong); font-size: 11px; font-weight: 800; }
+        .mym-f.dup img, .mym-f.dup .ph { outline: 2px solid var(--warn-solid); outline-offset: 1px; }
+        .mym-f.dup::after { content: ''; position: absolute; right: -4px; bottom: -4px; width: 11px; height: 11px; border-radius: 999px; background: var(--warn-solid); border: 2px solid var(--card); }
         .mym-none { font-size: 11px; font-weight: 700; color: var(--t-muted); }
-        .mym-rdmg { margin-left: auto; font-size: 14px; font-weight: 900; color: var(--t-ink); font-variant-numeric: tabular-nums; }
-        .mym-rdmg small { font-size: 11px; color: var(--t-muted); }
-        /* 黒 (レイド日より前で 3 凸ぶんに足りない間・ヒーローと同じ塗り): 上の文字は反転するものだけ (var(--card) / rgba(var(--paper-rgb), …))。
-           タイル・段・畳むボタンも反転する面に。一覧の札 (属性の塗り)・「直す」・注意の箱は自分の地を持つのでそのまま */
+        .mym-go { flex: none; margin-left: auto; padding-left: 2px; font-size: 16px; font-weight: 900; color: var(--t-muted); }
+        .mym-cap { margin: 0 0 4px 4px; font-size: 11px; font-weight: 700; line-height: 1.5; color: var(--t-muted); }
+        .mym-slot { display: none; }
+        .mym-rest { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+        .mym-rows + .mym-rest { padding-top: 10px; border-top: 1px solid var(--line); }
+        .mym-rest > span { font-size: 11px; font-weight: 900; color: var(--t-muted); margin-right: 2px; }
+        .mym-add { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; padding: 0 11px 0 7px; border-radius: 999px; border: 1.5px dashed var(--track); background: var(--card); color: var(--t-body); font: inherit; font-size: 12px; font-weight: 900; cursor: pointer; }
+        .mym-add img { width: 24px; height: 24px; display: block; }
+        .mym-add i { font-style: normal; font-size: 14px; color: var(--ops); }
+        .mym-nw { white-space: nowrap; }
+        .mym-dot { display: inline-block; width: 10px; height: 10px; border-radius: 999px; background: var(--warn-solid); vertical-align: -1px; margin-right: 3px; }
+        /* 幅が中くらい (タブレットなど): 第1 は 1 行・第2 と 第3 は横に並べる */
+        @container mym (min-width: 500px) {
+            .mym-los { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 8px; }
+            .mym-lo:not(.first) .mym-go { display: none; }
+            .mym-lo.first { grid-column: 1 / -1; --f: 34px; }
+            .mym-cap { grid-column: 1 / -1; }
+        }
+        /* カードが広い (PC・横いっぱい): 左に編成・右に段とボタン */
+        @container mymc (min-width: 900px) {
+            .mym-grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; column-gap: 24px; align-items: start; }
+            .mym-rows { margin-bottom: 0; }
+            .mym-rows + .mym-rest { margin: 10px 0 0; }
+        }
+        /* さらに広い (1280px〜 の PC・サイドバーの無い 1100px の窓): 第1 | 第2 | 第3 の列 (列の見出しが番号の代わり)。空きの列に「＋ 足す」・「＋ 別の編成を足す」は出さない。
+           1 つの列 (980px で 204px) に ダメージ 52px + 顔 24px × 5 が収まる大きさ */
+        @container mymc (min-width: 980px) {
+            .mym-cols { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 8px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+            .mym-cols > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 8px; font-size: 11px; font-weight: 900; color: var(--t-muted); }
+            .mym-cols span { padding-left: 4px; }
+            .mym-attr { align-items: center; }
+            .mym-ic { padding-top: 0; }
+            .mym-los { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; }
+            .mym-lo, .mym-lo.first { grid-column: var(--col); grid-row: 1; --f: 24px; min-height: 46px; }
+            .mym-lo .mym-d, .mym-lo.first .mym-d { font-size: 16px; min-width: 52px; }
+            .mym-no, .mym-go { display: none; }
+            .mym-cap { grid-column: 2 / -1; grid-row: 2; }
+            .mym-slot { display: flex; grid-column: var(--col); grid-row: 1; align-items: center; min-height: 40px; padding: 0 8px; border: none; border-radius: 8px; background: transparent; color: var(--t-muted); font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
+            .mym-slot:hover { background: var(--s1); color: var(--ops); }
+            .mym-more { display: none; }
+        }
+        /* 幅が狭い (320px の端末): 顔を小さく・矢印を出さない */
+        @container mym (max-width: 300px) {
+            .mym-attr { grid-template-columns: 34px minmax(0, 1fr); column-gap: 4px; }
+            .mym-ic img { width: 26px; height: 26px; }
+            .mym-lo { --f: 22px; gap: 4px; }
+            .mym-lo:not(.first) .mym-f img, .mym-lo:not(.first) .mym-f .ph { border-radius: 4px; }   /* 24px より小さい部品の角丸は 4 (物差し) */
+            .mym-lo.first { --f: 25px; }
+            .mym-lo.first .mym-d { min-width: 50px; }
+            .mym-go { display: none; }
+        }
+        /* 黒 (レイド日より前で 3 凸ぶんに足りない間・ヒーローと同じ塗り): 上の文字は反転するものだけ (var(--card) / rgba(var(--paper-rgb), …))。注意の箱・顔の頭文字の札は自分の地を持つのでそのまま */
         #myMocksCard.dc-hero .mym-title { font-size: 16px; color: var(--card); }
         #myMocksCard.dc-hero .mym-tag { background: rgba(var(--paper-rgb), 0.14); color: var(--card); }
-        #myMocksCard.dc-hero .mym-why, #myMocksCard.dc-hero .mym-line, #myMocksCard.dc-hero .mym-foot, #myMocksCard.dc-hero .mym-none { color: rgba(var(--paper-rgb), 0.72); }
-        #myMocksCard.dc-hero .mym-why b, #myMocksCard.dc-hero .mym-line b, #myMocksCard.dc-hero .mym-rdmg, #myMocksCard.dc-hero .mym-rdmg small { color: var(--card); }
-        #myMocksCard.dc-hero .mym-tile, #myMocksCard.dc-hero .mym-tile .mym-dmg, #myMocksCard.dc-hero .mym-tile .mym-sub, #myMocksCard.dc-hero .mym-tile .mym-plus { color: var(--card); }
-        #myMocksCard.dc-hero .mym-tile { background: rgba(var(--paper-rgb), 0.14); }
-        #myMocksCard.dc-hero .mym-tile.empty { background: rgba(var(--paper-rgb), 0.06); border-color: rgba(var(--paper-rgb), 0.34); }
+        #myMocksCard.dc-hero .mym-why, #myMocksCard.dc-hero .mym-line, #myMocksCard.dc-hero .mym-foot { color: rgba(var(--paper-rgb), 0.72); }
+        #myMocksCard.dc-hero .mym-why b, #myMocksCard.dc-hero .mym-line b { color: var(--card); }
         #myMocksCard.dc-hero .mym-step { background: rgba(var(--paper-rgb), 0.12); color: var(--card); }
         #myMocksCard.dc-hero .mym-step.done { background: var(--ok-solid); color: var(--ok-ink); }
         #myMocksCard.dc-hero .mym-step.now { background: var(--ops-solid); color: var(--ops-ink); }
-        #myMocksCard.dc-hero .mym-fold { background: rgba(var(--paper-rgb), 0.14); color: var(--card); }
-        #myMocksCard.dc-hero .mym-row { border-top-color: rgba(var(--paper-rgb), 0.16); }
+        #myMocksCard.dc-hero .mym-more { background: rgba(var(--paper-rgb), 0.14); color: var(--card); }
+        #myMocksCard.dc-hero .mym-attr + .mym-attr, #myMocksCard.dc-hero .mym-rows + .mym-rest { border-top-color: rgba(var(--paper-rgb), 0.16); }
+        #myMocksCard.dc-hero .mym-lo, #myMocksCard.dc-hero .mym-lo.first .mym-no { color: var(--card); }
+        #myMocksCard.dc-hero button.mym-lo:hover { background: rgba(var(--paper-rgb), 0.1); }
+        #myMocksCard.dc-hero .mym-ic, #myMocksCard.dc-hero .mym-no, #myMocksCard.dc-hero .mym-d small, #myMocksCard.dc-hero .mym-go, #myMocksCard.dc-hero .mym-rest > span, #myMocksCard.dc-hero .mym-cap, #myMocksCard.dc-hero .mym-none { color: rgba(var(--paper-rgb), 0.72); }
+        #myMocksCard.dc-hero .mym-f.dup::after { border-color: var(--t-ink); }
+        #myMocksCard.dc-hero .mym-add { background: rgba(var(--paper-rgb), 0.06); border-color: rgba(var(--paper-rgb), 0.34); color: var(--card); }
+        #myMocksCard.dc-hero .mym-add i { color: var(--card); }
+        #myMocksCard.dc-hero .mym-slot, #myMocksCard.dc-hero .mym-cols > div { color: rgba(var(--paper-rgb), 0.72); }
+        #myMocksCard.dc-hero .mym-cols { border-bottom-color: rgba(var(--paper-rgb), 0.16); }
         /* 📸 模擬の表の名前の横のアイコン (2026-12-02): 円は 👥 状況と同じ部品 (.dc-mb-av) を 24px で。行の高さは変えない (padding 0 = 24px の円が文字の行より低い) */
         .mk-name.btn.av { display: inline-flex; align-items: center; gap: 6px; padding: 0; vertical-align: top; text-decoration: none; }
         .mk-name.av .dc-mb-av { width: 24px; height: 24px; font-size: 11px; }
@@ -3986,10 +4046,11 @@
                 <div id="myTodayBlocksBody"></div>
             </div>
 
-            <!-- 📸 あなたの模擬 (🧱 段階 1・2026-10-22 決定 f → 2026-12-06 本人が直せるカードに → 2026-12-07 上に置くカード・モック docs/ホームの模擬カードモック_2026-12-07.html):
-                 5 属性のタイル (押すとその属性のシート) → 段 (3 凸ぶん → ボス 5 用 2 編成 → 5 属性) → 1 行 → ボタン → 「登録した編成を見る・直す」(畳む)。
-                 位置は CSS の order (body.mym-pre / mym-day)。メンバーの見え方 (member-lite) のときだけ renderMyMocksReadonly が描く -->
-            <div class="dc-card" data-span="6" id="myMocksCard" style="display:none;">
+            <!-- 📸 あなたの模擬 (🧱 段階 1・2026-10-22 決定 f → 2026-12-06 本人が直せるカードに → 2026-12-07 上に置くカード → 2026-12-08 属性ごとの行・第3編成まで・運営のホームにも
+                 見本 docs/ホームの模擬カードモック_2026-12-08/): 属性ごとの行 (属性アイコン・第1編成のダメージと 5 人の顔・その下に第2・第3編成 = 押すとその編成のシート)・まだの属性のアイコン →
+                 段 (3 凸ぶん → ボス 5 用 2 編成 → 5 属性) → 1 行 → ボタン。PC は横いっぱい (幅 12・カードの幅で 第1 | 第2 | 第3 の表)。位置は CSS の order (body.mym-pre / mym-day)。
+                 メンバーにも運営にも renderMyMocksReadonly が描く (ほかの人のぶんは 運営 › 👥 › 📸 模擬) -->
+            <div class="dc-card" data-span="12" id="myMocksCard" style="display:none;">
                 <div class="mym-head">
                     <div id="myMocksTitle" class="mym-title">📸 あなたの模擬</div>
                     <span id="myMocksMeta" class="mym-tag"></span>
@@ -4913,12 +4974,12 @@
                             <li>配信された凸プラン (ホーム): <strong>✅ 確認しました</strong> (自分の凸は 📅 きょうの凸・全員の凸は 📅 レイド予定表)。「運営が組み直し中です」の帯 — 運営が配信を止めているあいだも前の割当は見えます。新しい決定が入ると自動で消えます</li>
                         </ul>
                         <h3>④ 📸 あなたの模擬</h3>
-                        <p>あなたの模擬 (属性ごとのダメージ・何編成) が 5 つのタイルで出ます。<strong>レイドの前日まではホームのいちばん上の近く</strong>、<strong>当日は 次にやること のすぐ下</strong>に置かれます (当日に 3 凸を済ませたら、いつもの場所に戻ります)。</p>
+                        <p>あなたの模擬が<strong>属性ごとの行</strong>で出ます (属性アイコン・ボスの番号・<strong>第1編成</strong>のダメージと 5 人の顔 → その下に第2・第3編成)。<strong>レイドの前日まではホームのいちばん上の近く</strong>、<strong>当日は 次にやること のすぐ下</strong>に置かれます (当日に 3 凸を済ませたら、いつもの場所に戻ります)。運営担当のホームにも同じカードが出ます (自分のぶんはここから・ほかの人のぶんは 運営 › 👥 › 📸 模擬)。</p>
                         <ul>
                             <li>段の順に ✓ が付きます: <strong>3 凸ぶん</strong> (キャラの被らない 3 編成) → <strong>ボス 5 用 2 編成</strong> (18 時以降に出られる人だけ。キャラの被らない 2 つ) → <strong>5 属性</strong>。レイドの前日までに 3 凸ぶんがそろうまでは、カードが黒くなります</li>
-                            <li>どの属性から登録してもかまいません。<strong>「📸 スクショから登録する」</strong>(続きなら「📸 続きを登録する」) か、タイルを押すとその属性から始まります (<a href="#help-mock">§4</a>)</li>
+                            <li>どの属性から登録してもかまいません。<strong>「📸 スクショから登録する」</strong>(続きなら「📸 続きを登録する」) か、まだの属性のアイコンを押すとその属性から始まります (<a href="#help-mock">§4</a>)。5 属性そろったあとは「＋ 別の編成を足す」(属性はスクショのボス名から読み取ります。PC の広い画面では表の空いた列の「＋ 足す」)</li>
                             <li>「キャラ被りなしで組める 3 凸: N 通り」= キャラの被らない 3 編成の組み合わせの数。多いほど運営が組みやすくなります</li>
-                            <li>登録した編成を直す・消すときは「登録した編成を見る・直す」→「直す」(撮り直す・手で直す・🗑 消す)。運営が登録したぶんも同じように直せます</li>
+                            <li>登録した編成を直す・消すときは、その<strong>編成の行を押します</strong> (撮り直す・手で直す・🗑 消す)。運営が登録したぶんも同じように直せます。橙の丸の付いた顔は、3 凸ぶんに足りない (またはボス 5 の編成どうしが被る) 理由になっている同じキャラです</li>
                         </ul>
                         <h3>⑤ 凸先の希望 (Discord へ)</h3>
                         <p>「このブロックにこの PT で凸したい」希望がある人だけ、Discord で運営に伝えます。運営が組むときに、先にあなたを置いてから残りを組みます (<a href="#help-reserve">§5</a>)。</p>
@@ -4933,7 +4994,7 @@
                         <p>模擬戦 = 本戦と同じ条件で出せる「あなたの最高ダメージ」。<strong>1編成 = ダメージ1つ</strong>で、どのレベルにも使われます。2026-12-06 から<strong>自分で登録</strong>できます (1 属性 30 秒)。</p>
                         <div class="help-flow-step">
                             <div class="help-flow-num">1</div>
-                            <div>ホームの <strong>📸 あなたの模擬</strong> の <strong>「📸 スクショから登録する」</strong> (続きなら「📸 続きを登録する」) か、属性のタイルを押します。</div>
+                            <div>ホームの <strong>📸 あなたの模擬</strong> の <strong>「📸 スクショから登録する」</strong> (続きなら「📸 続きを登録する」) か、まだの属性のアイコンを押します。</div>
                         </div>
                         <div class="help-flow-step">
                             <div class="help-flow-num">2</div>
@@ -4962,11 +5023,11 @@
                         <ul>
                             <li>最低ラインは<strong>キャラ被りなしで 3 属性</strong>。5 属性そろうと運営が助かります</li>
                             <li><strong>1 属性に 3 編成</strong>まで登録できます (キャラの被らない別の編成。同じ属性に登録があると「置き換える / 足す」を聞きます)</li>
-                            <li><strong>18 時以降に出られる人は、ボス 5 の弱点の模擬を 2 編成</strong>出してください (📸 あなたの模擬 のボス 5 の弱点のタイル「＋ 2 つ目」か「＋ ボス 5 用の 2 編成目を登録する」)。Lv3 を踏破すると開く「Lv4 = ボス 5 だけ・HP 無限」で 2 凸目に使います (2 編成目は Lv4 でだけ使います)</li>
+                            <li><strong>18 時以降に出られる人は、ボス 5 の弱点の模擬を 2 編成</strong>出してください (📸 あなたの模擬 の「＋ ボス 5 用の 2 編成目を登録する」。PC の広い画面ではボス 5 の弱点の行の「＋ 足す」)。Lv3 を踏破すると開く「Lv4 = ボス 5 だけ・HP 無限」で 2 凸目に使います (2 編成目は Lv4 でだけ使います)</li>
                         </ul>
                         <div class="help-callout">
                             <span class="ico">📝</span>
-                            <p>登録したダメージは「あなたならこれだけ出せる」として、運営の算出・締め凸検索で使われます。<strong>締め凸などで実力より低い値になったら</strong>、模擬で出た本来の値で登録し直してください (「直す」から)。</p>
+                            <p>登録したダメージは「あなたならこれだけ出せる」として、運営の算出・締め凸検索で使われます。<strong>締め凸などで実力より低い値になったら</strong>、模擬で出た本来の値で登録し直してください (ホームのカードでその編成を押す)。</p>
                         </div>
                         <h3>運営: 📸 模擬の取り込み</h3>
                         <ul>
@@ -5240,7 +5301,7 @@
                     <section id="help-faq" class="help-section" data-sum="困ったときの答え">
                         <h2>❓ 18. よくある質問</h2>
                         <h3>Q. 模擬戦で同じ属性に何度も挑戦しました。どれを登録する？</h3>
-                        <p>いちばん高いダメージの 2 枚 (結果画面 + 戦闘履歴) で登録してください。同じ編成なら上書き (更新)、キャラの被らない別編成なら「足す」で 2 つ目の編成になります (<a href="#help-mock">§4</a>)。</p>
+                        <p>いちばん高いダメージの 2 枚 (結果画面 + 戦闘履歴) で登録してください。同じ編成なら上書き (更新)、キャラの被らない別編成なら「足す」で第2編成 (空いている番号) になります (<a href="#help-mock">§4</a>)。</p>
                         <h3>Q. 締め凸でダメージが低く記録されました</h3>
                         <p>本番の記録はそのままで構いません (「締」バッジが付き、平均から外れます)。模擬の値は本来のベスト出力にしておいてください (<a href="#help-finisher">§7</a>)。</p>
                         <h3>Q. 希望を伝えたのにレイド予定表に載っていません</h3>
@@ -6349,7 +6410,7 @@
                 chapterTag: '③ 模擬はスクショから',
                 stepLabel: 'CHAPTER 04',
                 title: '模擬戦のスクショ 2 枚で\n自分で登録する',
-                body: '模擬戦をしたら、ホームの <strong>📸 あなたの模擬</strong> の「📸 スクショから登録する」。1 属性ずつ <strong>結果画面</strong>と<strong>戦闘履歴</strong> (結果画面の右下の 📊) の 2 枚を選び、読み取った属性・ダメージ・5 キャラを確かめて保存します。登録したものは同じカードのタイルに出て、「登録した編成を見る・直す」の「直す」から直せます。撮れないときはシートの「✏️ 手で入力」、それも難しければ Discord に貼れば運営が登録します。',
+                body: '模擬戦をしたら、ホームの <strong>📸 あなたの模擬</strong> の「📸 スクショから登録する」。1 属性ずつ <strong>結果画面</strong>と<strong>戦闘履歴</strong> (結果画面の右下の 📊) の 2 枚を選び、読み取った属性・ダメージ・5 キャラを確かめて保存します。登録したものは同じカードに属性ごとの行で出て (第1〜第3編成)、行を押すと直せます。撮れないときはシートの「✏️ 手で入力」、それも難しければ Discord に貼れば運営が登録します。',
                 // demo: 'mock' — 2026-10-22 に外した (メンバーは Discord に貼るだけだった)。2026-12-06 から本人が登録するが、デモは作っていない (ヘルプ §4 に撮り方の写真)
                 tip: '最低ラインは「キャラ被りなしで3属性」。<strong>18 時以降に出られる人は、ボス 5 の弱点の模擬を 2 編成</strong> — Lv3 を踏破すると開く Lv4 (ボス 5 だけ・HP 無限) で 2 凸目に使います。',
                 accentColor: '#FF3D44', accentDark: '#D02830',
@@ -6388,7 +6449,7 @@
                 chapterTag: '⑦ 運営のしごと',
                 stepLabel: 'CHAPTER 08',
                 title: '運営担当の\n1日の流れ',
-                body: '運営担当 (👑 マスターが任命) には <strong>運営</strong> タブがあり、中が <strong>👥 メンバー / 🧱 組む / ⚔️ 戦況</strong> に分かれます。<br><br><strong>前日</strong>: 👥 で報告の届いていない人を催促 → Discord の報告を PAD に登録 (👥 の <strong>⏰</strong> で時間と凸数・<strong>📸 模擬の取り込み</strong>) → 🧱 <strong>凸プランを組む</strong> で朝から (希望の人は 📌 → 🧮 残りを自動で組む) → <strong>✅ 決定</strong>。<br><strong>当日 (各ブロックの初めの ⏱ 再編成時間に)</strong>: 🎯 HP を BlaBlaLINK と合わせる → <strong>✓ 凸の記録</strong> (Discord の報告を見て ✓) → 🧱 組み直す → ✅ 決定し直す → 🏁 締め凸検索で探して Discord で声かけ。',
+                body: '運営担当 (👑 マスターが任命) には <strong>運営</strong> タブがあり、中が <strong>👥 メンバー / 🧱 組む / ⚔️ 戦況</strong> に分かれます。<br><br><strong>前日</strong>: 👥 で報告の届いていない人を催促 → Discord の報告を PAD に登録 (👥 の <strong>⏰</strong> で時間と凸数・<strong>📸 模擬の取り込み</strong>。自分の模擬はホームの 📸 あなたの模擬 から) → 🧱 <strong>凸プランを組む</strong> で朝から (希望の人は 📌 → 🧮 残りを自動で組む) → <strong>✅ 決定</strong>。<br><strong>当日 (各ブロックの初めの ⏱ 再編成時間に)</strong>: 🎯 HP を BlaBlaLINK と合わせる → <strong>✓ 凸の記録</strong> (Discord の報告を見て ✓) → 🧱 組み直す → ✅ 決定し直す → 🏁 締め凸検索で探して Discord で声かけ。',
                 tip: '「いちばん先に」がいまやることを 1 つ出します。手で置いた 📌 は自動で動きません。決定は自動では出ません — 確かめてから明示の1タップで。練習モードの運営編で通せます (ヘルプ §10・§11・§15)。',
                 accentColor: 'var(--grad-ops-a)', accentDark: 'var(--grad-ops-b)',
             },
@@ -7425,18 +7486,11 @@
         // 模擬の要求はゲームの実要件ベース: 3凸 = キャラ被りなしの3部隊 (属性数5は任意の上乗せ)。
         // 凸割当の詳細は配信プランカード (renderMyPublishedPlan) の役割 — ここでは重複させない。
         let _nextActionSeq = 0;
-        // 📸 ホームの模擬のカード (メンバー) とヒーローの受け渡し (2026-12-07 ふるり「黒いカードは 1 枚」): 模擬のカードが黒 (レイド日より前で 3 凸ぶんに足りない) の間は、
+        // 📸 ホームの模擬のカードとヒーローの受け渡し (2026-12-07 ふるり「黒いカードは 1 枚」・2026-12-08 から運営のホームも同じ): 模擬のカードが黒 (レイド日より前で 3 凸ぶんに足りない) の間は、
         //   ヒーローの 🔔 / ⏰ (S1 / S2) を白にする。模擬のカードが描き終えたら _myMocksHero に {pid, seasonId, black} を置き、変わったらヒーローを描き直す (_heroLiteSetup のときだけ)
         let _myMocksHero = null;
-        let _heroLiteSetup = false;   // いまヒーローがメンバーの S1 / S2 を出している (= 模擬のカードの黒で白に替わる)
+        let _heroLiteSetup = false;   // いまヒーローが S1 / S2 を出している (= 模擬のカードの黒で白に替わる)。名前は昔のまま (メンバーだけだった頃)
 
-        // 被りなしで選べる部隊数の最大 (0〜3で十分)。編成キャラ未登録の部隊は被りなし扱い
-        // (緩い側に倒す — ユーザー決定 2026-07-24)。squads: [{attr, chars[]}] (正規化済みキャラ名)。数え方は selfMockDomain.maxDisjoint が唯一 (ホームの模擬のカードと同じ)
-        function _maxDisjointSquads(squads) {
-            // ★ 古い selfMock.js がキャッシュに残っている間 (公開の直後・max-age 600) は maxDisjoint が無い → 落とさず、促さない側 (3) に倒す
-            const sm = window.selfMockDomain;
-            return (sm && typeof sm.maxDisjoint === 'function') ? sm.maxDisjoint(squads) : 3;
-        }
         // ホームの「レイドまでのどこにいるか」(模擬のカードの位置・札・メンバーのヒーローの「明日が本番」)。判定は selfMockDomain.homePhase が唯一
         //   ★ 運営の画面の段階 (_opsCurrentStage) は手で上書きできるので使わない
         function _homeRaidPhase(season) {
@@ -7477,35 +7531,14 @@
             if (!card) return;
             const seq = ++_nextActionSeq;
             if (!identity?.id) { card.style.display = 'none'; _heroLiteSetup = false; return; }
-            // ★ メンバー (lite) は別の道: 模擬の状態 (C0 / C1 / B1 / C2 / C3) を出さない — 模擬はホームの「📸 あなたの模擬」のカードが受け持つ (2026-12-07 ふるり「ヒーローから出しましょう」)。
-            //   lite は A (当日) → S1 / S2 (通知・時間) → B2 (前日) → D (お休み) だけ。模擬を読まない (読み込みだけ外して分かれ道を残すと全員が B1 に落ちる: Codex)
+            // ★ 模擬の状態 (以前の C0 / C1 / B1 / C2 / C3) はヒーローに出さない — 模擬はホームの「📸 あなたの模擬」のカードが受け持つ (2026-12-07 ふるり「ヒーローから出しましょう」・
+            //   2026-12-08 運営のホームも同じ)。ヒーローは A (当日) → S1 / S2 (通知・時間) → B2 (前日) → D (お休み) だけ。模擬を読まない。
+            //   lite (メンバーの見え方) が分けるのは「だれが入力するか」の言い方だけ (S2 の参加可能時間は Discord → 運営が登録 / 運営は 👥 の ⏰ と同じシート)
             const lite = typeof _memberLite === 'function' && _memberLite();
-            let season = null, squads = [], attrs = 0, hasExtraSquad = false;
+            let season = null;
             try {
                 const ctx = await seasonStore.ensure();
                 season = ctx?.season || null;
-                if (season && !lite && typeof window.supabaseLoadPlayerDamages === 'function') {
-                    const rows = await window.supabaseLoadPlayerDamages(identity.id);
-                    squads = (rows || []).filter(r => mockDamageOf(r) > 0).map(r => ({
-                        attr: r.attribute,
-                        slot: Number(r.slot) || 1,
-                        chars: (Array.isArray(r.characters) ? r.characters : []).filter(Boolean)
-                            .map(c => (typeof fuzzyResolveCharacter === 'function' && fuzzyResolveCharacter(c)) || c),
-                    }));
-                    // 同一 (属性, 編成) の重複行は1部隊として数える (防御 — 31 の自動マージ後は
-                    // 原則発生しないが、旧データやマージ対象外の行が「あと◯部隊」を狂わせないように)
-                    const seenSquads = new Set();
-                    squads = squads.filter(sq => {
-                        if (sq.chars.length === 0) return true;   // 編成未登録は照合不能 → そのまま
-                        const key = sq.attr + '|' + [...sq.chars]
-                            .map(c => String(c).normalize('NFKC').trim().toLowerCase()).sort().join('|');
-                        if (seenSquads.has(key)) return false;
-                        seenSquads.add(key);
-                        return true;
-                    });
-                    attrs = new Set(squads.map(s => s.attr)).size;
-                    hasExtraSquad = squads.some(sq => sq.slot >= 2);   // 同属性の2つ目以降の編成
-                }
             } catch (e) { console.warn('[次にやること] 読込失敗:', e?.message || e); }
             if (seq !== _nextActionSeq) return;
             const fmtDate = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
@@ -7513,7 +7546,6 @@
             const todayStr = fmtDate(d);
             // レイド当日 = レイド日 (ハード日の 5 時〜翌 4 時)。暦日だと翌 0〜4 時 (夜の後半・深夜) が当日から外れる (S4 レビュー [30])
             const raidToday = (s) => !!(s && (window.opsStageDomain?.raidDayKey ? window.opsStageDomain.raidDayKey(Date.now()) === String(s.hard_date || '').slice(0, 10) : s.hard_date === todayStr));
-            const tomorrowStr = fmtDate(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1));
             // ページヘッダーのサブタイトルも季節状態で更新 (ヘッダーは他タブとの統一感のための静的枠)
             const subEl = document.getElementById('homePageSubtitle');
             if (subEl) {
@@ -7521,29 +7553,16 @@
                     ? `${season.month_key || ''} シーズン${raidToday(season) ? ' — レイド当日!' : '開催中'}${season.is_test ? ' 🧪' : ''}`
                     : 'シーズンはお休み中';
             }
-            // 5属性まで出し切った人への次の一手 = 同属性の別編成 (1属性2枠まで — supabase/32)。
-            // 効果は「その人のダメージ次第」で確定値は言えないので、
-            // 「選択肢が増える = プランの精度が上がる」という言い方に留める
-            const nudge2 = hasExtraSquad
-                ? '同じ属性の別編成も出せているので、運営のプランが組める選択肢はかなり広い状態です。'
-                : '同じ属性で<b>別の編成</b>も出しておくと (1属性2つまで)、キャラが被らない組み合わせが増えて、'
-                  + '当日ユニオン全体の最適な3凸を割り出す精度が上がります。';
             // ---- 状態マシン (承認済みプラン 2026-07-24 の状態表 A/B/C/D + S) ----
             // 黒 (hero) = 行動要求は常に1件だけ。CTA部品:
             const heroBtn = (onclick, label) => `<button onclick="${onclick}" style="width:100%;border:none;border-radius:999px;padding:14px;font:inherit;font-size:14px;font-weight:900;color:var(--on-fill);cursor:pointer;background:linear-gradient(135deg,var(--grad-ops-a),var(--grad-ops-b));box-shadow:0 5px 16px rgba(108,66,240,0.4);">${label}</button>`;
 
-            // 運営の模擬のボタン: 👥 メンバー › 📸 模擬の取り込み を「自分」を選んだ状態で開く。メンバー (lite) の模擬はヒーローに出さない (ホームの「📸 あなたの模擬」のカード)
-            //   ★ ボタンを出すのは足りないときだけ (そろっている人には出さない — 2026-10-29 ボタンの監査)
-            const mockCta = () => heroBtn('_gotoOpsMockIntake(true)', '📸 自分の模擬を登録する (👥 メンバー › 模擬の取り込み)');
-            // メンバーの S1 / S2 は、模擬のカードが黒の間は白 (黒いカードは 1 枚)。模擬のカードがまだ描けていなければ黒のまま (描けたら模擬のカードが描き直す)
+            // S1 / S2 は、模擬のカードが黒の間は白 (黒いカードは 1 枚)。模擬のカードがまだ描けていなければ黒のまま (描けたら模擬のカードが描き直す)
             //   ★ 読むのは S1 / S2 を決める直前 (最後の await のあと)。先に読むと、通知・時間の確認を待つ間に模擬のカードが黒になっても見えず、黒が 2 枚になる
             //     (その間は _heroLiteSetup が false なので、模擬のカードからの描き直しも来ない)
-            const mocksBlack = () => !!(lite && _myMocksHero && String(_myMocksHero.pid) === String(identity.id) && String(_myMocksHero.seasonId ?? '') === String(season?.id ?? '') && _myMocksHero.black);
-            const ph = lite ? _homeRaidPhase(season) : null;
+            const mocksBlack = () => !!(_myMocksHero && String(_myMocksHero.pid) === String(identity.id) && String(_myMocksHero.seasonId ?? '') === String(season?.id ?? '') && _myMocksHero.black);
+            const ph = _homeRaidPhase(season);
             _heroLiteSetup = false;
-            const maxPick = _maxDisjointSquads(squads);
-            const canForm3 = maxPick >= 3;
-            const lack = 3 - maxPick;   // 3凸に足りない部隊数
             let lead, why, cta, hero = false;
 
             if (season && raidToday(season)) {
@@ -7575,67 +7594,35 @@
                         : '配信されたあなたの凸は「📅 きょうの凸」に出ています。凸したら結果のスクショを Discord に貼ってください (運営が取り込むと ✓ が付きます)。';
                     cta = heroBtn('_heroGotoToday()', '📅 きょうの凸を見る');
                 }
-            } else if (!lite && season && !canForm3 && season.hard_date === tomorrowStr) {
-                // B1: 前日・部隊不足 (前日でも模擬は可能 — ユーザー決定)。運営だけ
-                hero = true;
-                lead = `⏰ 明日が本番! 部隊があと${lack}つ足りません`;
-                why = `本番は3回凸でき、同じキャラは1日1回まで。いまの提出ではキャラ被りなしで${maxPick}部隊しか組めません。模擬をあと${lack}部隊ぶん提出しておきましょう。`;
-                cta = mockCta();
-            } else if (!lite && season && squads.length === 0) {
-                // C0: 提出ゼロ (運営だけ)
-                hero = true;
-                lead = '📸 模擬を提出しよう';
-                why = '模擬戦のスクショから30秒で提出できます。提出するとあなたの火力が凸プランの計算に反映され、当日の割当が正確になります。';
-                cta = mockCta();
-            } else if (!lite && season && !canForm3) {
-                // C1: 部隊不足 (運営だけ)
-                hero = true;
-                lead = `📸 3凸ぶんの部隊があと${lack}つ`;
-                why = `本番は3回凸でき、同じキャラは1日1回まで。いまの提出ではキャラ被りなしで${maxPick}部隊 — 別のキャラで組んだ部隊をあと${lack}つ提出しましょう (同じ属性の別編成でもOK・1属性2つまで)。`;
-                cta = mockCta();
             } else {
-                // 模擬・当日の黒要求なし → セットアップ促進 (S1/S2) を挟む (新メンバー案内)
+                // 当日の黒要求なし → セットアップ促進 (S1/S2) を挟む (新メンバー案内)
                 let setup = null;
                 try { setup = await _getMySetupNeeds(identity.id); } catch { setup = null; }
                 if (seq !== _nextActionSeq) return;
                 if (setup?.needPush) {
                     // S1: 通知未設定
                     hero = !mocksBlack();
-                    _heroLiteSetup = lite;
+                    _heroLiteSetup = true;
                     lead = '🔔 通知を設定しよう';
                     why = 'あなたの凸の決定・変更やレベル開放などの連絡が届くようになります。iPhone は先に「ホーム画面に追加」でアプリ化してから設定してください。';
                     cta = heroBtn('openMyPushModal()', '🔔 通知を設定する');
                 } else if (setup?.needTime) {
                     // S2: 戦闘可能時間 未登録
                     hero = !mocksBlack();
-                    _heroLiteSetup = lite;
+                    _heroLiteSetup = true;
                     lead = lite ? '⏰ 出られるブロックを Discord で運営に伝えてください' : '⏰ 参加可能時間を教えてください';
                     why = lite ? 'Discord に「朝 1・夜 2」のように、出られるブロック (と凸数・凸先の希望) を書いてください。運営が PAD に登録すると、ホームの「⏰ ユニオンレイド参加可能時間」に出ます。' : 'レイド当日にあなたが動ける時間帯です。凸プランの割当と締め凸の候補に使われます。';
                     // 🗣 9c: lite では PAD に入力しない (Discord → 運営が登録)。シンプルな画面の運営は、入口を 1 つに (👥 メンバー状況の ⏰ と同じシート・2026-10-28)
                     cta = lite ? '' : heroBtn('_heroOpenMyOpsAvail()', '⏰ 自分の参加可能時間を登録する');
-                } else if (lite && ph.phase === 'pre' && ph.days != null && ph.days <= 1) {
-                    // B2 (メンバー): 前日 (と、ハード日の 0〜4 時)。模擬の文は出さない (模擬は「📸 あなたの模擬」のカード)
+                } else if (ph.phase === 'pre' && ph.days != null && ph.days <= 1) {
+                    // B2: 前日 (と、ハード日の 0〜4 時)。模擬の文は出さない (模擬は「📸 あなたの模擬」のカード)
                     lead = ph.days === 0 ? '⏰ きょう 5 時から本番です' : '⏰ 明日が本番です';
                     // 模擬のカードの「決まっています」と同じ判定 (同じシーズン・決定にあなたの凸がある)
                     const dec = !!(_myPubState?.decidedCurrent && String(_myPubState.viewerId) === String(identity.id) && String(_myPubState.seasonId) === String(season?.id)
                         && _myPubState.plan?.decided && window.decidePlanDomain && window.decidePlanDomain.flat(_myPubState.plan).some(a => String(a.memberId) === String(identity.id)));
                     why = dec ? 'あなたの凸は「📅 きょうの凸」、ブロックごとの全員の凸は「📅 レイド予定表」に出ています。'
-                        : '凸は運営がブロックごとに決めます。決まると通知が届き、「📅 きょうの凸」と「📅 レイド予定表」に出ます。';
-                    cta = '';
-                } else if (!lite && season && season.hard_date === tomorrowStr) {
-                    // B2: 前日・準備OK
-                    lead = '⏰ 明日が本番です';
-                    why = `凸に使う部隊は揃っています (被りなし3部隊OK・${attrs}属性提出済み)。${attrs < 5 ? '属性を足すと当日プランの選択肢がさらに増えます。' : nudge2}`;
-                    cta = '';   // そろっている人に模擬のボタンは出さない
-                } else if (!lite && season && attrs >= 5) {
-                    // C3: 5属性コンプ — 5属性が埋まった人への次の一手は「同属性の別編成」
-                    lead = '✅ 模擬 5属性 提出済み!';
-                    why = `5 属性そろっています。${nudge2}`;
-                    cta = '';
-                } else if (!lite && season) {
-                    // C2: 3部隊OK・5属性未満 — 要求は解除し、上乗せは軽い案内に留める
-                    lead = '✅ 凸に必要な部隊は揃いました!';
-                    why = `キャラ被りなしで3部隊組めるので本番の3凸はOKです (いま${attrs}属性)。属性を足すと凸プランの選択肢が増えます。`;
+                        : lite ? '凸は運営がブロックごとに決めます。決まると通知が届き、「📅 きょうの凸」と「📅 レイド予定表」に出ます。'
+                        : '凸は 運営 › 🧱 組む で決めます。決めると「📅 きょうの凸」と「📅 レイド予定表」に出ます。';
                     cta = '';
                 } else if (!season) {
                     // D: シーズンなし
@@ -7643,7 +7630,7 @@
                     why = '前回の結果は分析タブで見られます。実績・ふるり値・編成分析でユニオンの振り返りをどうぞ。';
                     cta = '';   // 「📈 分析タブへ」はナビの「分析」と同じ (2026-10-29 ボタンの監査)
                 } else {
-                    // メンバーで出すものが無い (前日より前で通知も時間も済んでいる・レイド日のあと) → カードを隠す。模擬は「📸 あなたの模擬」のカード
+                    // 出すものが無い (前日より前で通知も時間も済んでいる・レイド日のあと) → カードを隠す。模擬は「📸 あなたの模擬」のカード
                     card.style.display = 'none';
                     card.innerHTML = '';
                     return;
@@ -8542,10 +8529,9 @@
         //   (ふるり「レイド当日までは模擬の提出をヒーローカードと同等の優先度で上に」「模擬の精度・組み合わせの多さ・対応属性の多さが大事」・モック docs/ホームの模擬カードモック_2026-12-07.html)。
         //   ① ヒーローから模擬を出して、このカード 1 枚を上に (レイド日より前 = プロフィールの直後 / 当日に 3 凸まで = ヒーロー (きょうの凸) の直後 / それ以外 = いままでの位置)
         //   ③ 「キャラ被りなしで組める 3 凸: N 通り」 ④ 撮り直しの催促はしない (そろった人に 1 行だけ) ⑤ 段は 3 凸ぶん → ボス 5 用 2 編成 → 5 属性・ボタンに属性の指定を付けない。
-        //   中身 (段・数) は selfMockDomain.homeSummary / 位置と札は homePhase が唯一。運営モードでは出さない (運営は 👥 › 📸 模擬ダメージ表で見る)。
+        //   中身 (段・数) は selfMockDomain.homeSummary / 位置と札は homePhase が唯一。2026-12-08 から運営のホームにも出す (自分の模擬・ほかの人のぶんは 👥 › 📸 模擬ダメージ表)。
         //   取れなかったときは隠す — 「未登録」に偽装しない (supabaseLoadPlayerDamages は読めなくても [] を返すので Checked を使う)。待っている間に名乗り直されたら書かない (世代 + いまの名乗り)
         let _myMocksSeq = 0;
-        const _myMocksOpen = { pid: null, open: false };   // 「登録した編成を見る・直す」の開け閉め (端末に覚えない・描き直しでは保つ・人が替わったら閉じる)
         // ホームの並び (CSS の order・DOM は動かさない): 'pre' = プロフィールの直後 / 'day' = ヒーローの直後 / null = いままでの位置。付け外しはここだけ
         function _myMocksPlace(where) {
             document.body.classList.toggle('mym-pre', where === 'pre');
@@ -8579,12 +8565,6 @@
                 _myMocksPlace(null);
             } catch { /* 起動の途中: まだ何も描いていない */ }
         }
-        function _myMocksToggle() {
-            _myMocksOpen.open = !_myMocksOpen.open;
-            const l = document.getElementById('myMocksList'), b = document.getElementById('myMocksFold');
-            if (l) l.hidden = !_myMocksOpen.open;
-            if (b) { b.setAttribute('aria-expanded', String(_myMocksOpen.open)); b.textContent = _myMocksOpen.open ? 'たたむ ▴' : '登録した編成を見る・直す ▾'; }
-        }
         async function renderMyMocksReadonly(identity) {
             const card = document.getElementById('myMocksCard');
             const body = document.getElementById('myMocksBody');
@@ -8595,7 +8575,7 @@
             if (identity?.id && String(getCurrentIdentity()?.id ?? '') !== String(identity.id)) return;
             const seq = ++_myMocksSeq;   // 名乗りなし / 隠す経路でも世代を進める (遅れて着いた前の人の描画を出さない)
             const dom = window.mockIntakeDomain, sm = window.selfMockDomain;
-            if (!identity?.id || !dom || !sm || typeof sm.homeSummary !== 'function' || typeof _memberLite !== 'function' || !_memberLite()) { _myMocksHide(card, identity); return; }
+            if (!identity?.id || !dom || !sm || typeof sm.homeSummary !== 'function') { _myMocksHide(card, identity); return; }   // 運営にも出す (2026-12-08)
             let res = null, ctx = null, slots = [];
             try {
                 [res, ctx, slots] = await Promise.all([
@@ -8606,7 +8586,6 @@
             } catch (e) { console.warn('[あなたの模擬] 取得skip:', e?.message || e); res = null; }
             const stale = () => seq !== _myMocksSeq || String(getCurrentIdentity()?.id ?? '') !== String(identity.id);
             if (stale()) return;
-            if (!_memberLite()) { _myMocksHide(card, identity); return; }   // 待っている間に運営の画面へ切り替わった
             if (!res || !res.ok || !Array.isArray(res.rows)) { _myMocksHide(card, identity); return; }
             const season = ctx?.season?.id ? ctx.season : null;
             const bosses = Array.isArray(ctx?.bosses) ? ctx.bosses : [];
@@ -8627,12 +8606,10 @@
                     atk = Array.isArray(rows) ? rows.length : null;
                 } catch { atk = null; }
                 if (stale()) return;
-                if (!_memberLite()) { _myMocksHide(card, identity); return; }
             }
             const where = ph.phase === 'pre' ? 'pre' : (ph.phase === 'day' && !(atk != null && atk >= 3)) ? 'day' : null;
             const black = ph.phase === 'pre' && sum.squads < 3;
             const mine = !!(st?.decidedCurrent && st?.plan?.decided && window.decidePlanDomain && window.decidePlanDomain.flat(st.plan).some(a => String(a.memberId) === String(identity.id)));
-            if (String(_myMocksOpen.pid) !== String(identity.id)) { _myMocksOpen.pid = identity.id; _myMocksOpen.open = false; }
             const esc = escapeHtml;
             const jp = (a) => PT_ATTRS.find(x => x.key === a)?.name || a;
             const bossOf = (a) => bosses.find(b => String(b.weakness || '').toLowerCase() === a) || null;
@@ -8643,25 +8620,46 @@
             const tag = (ph.phase === 'pre' && ph.days != null)
                 ? (ph.days >= 2 ? `レイドまで あと ${ph.days} 日` : ph.days === 1 ? '明日が本番' : 'きょう 5 時から本番')
                 : `${sum.attrs} / 5 属性`;
-            // 5 属性のタイル (ボスの順)。押すとその属性のシート (直す・別の編成を足す)。ボス 5 用の 2 つ目が要る人のボス 5 のタイルは「＋ 2 つ目」
-            const b5Ask = !!(sum.b5 && (teams[b5Weak] || []).length > sum.b5.have);   // ボス 5 の弱点の行の数 > 使える 2 編成の数
-            const tiles = order.map(a => {
-                const list = teams[a] || [];
-                const b = bossOf(a);
-                const head = `${b ? `B${Number(b.boss_number)} ` : ''}${jp(a)}`;
-                const n = sum.counts[a] || 0;   // 同じ顔ぶれは 1 つ (b5.have と同じ数え方)
-                const needB5 = !!(sum.b5 && a === b5Weak && sum.b5.have < 2 && n > 0);
-                // ボス 5 の弱点に使えない行がある (同じ顔ぶれ・キャラが被る) のに「足す」と 3 つ目の枠に入り、使えない行は残る → 「置き換える / 足す」を聞く開き方にする (Codex 2026-12-07)
-                const how = needB5 ? (b5Ask ? '' : ", 'add'") : '';
-                const best = list.reduce((m, t) => Math.max(m, Number(t.dmgB) || 0), 0);
-                const inner = list.length
-                    ? `<b>${esc(head)}</b><span class="mym-dmg">${best.toFixed(1)}B</span><span class="mym-sub">${needB5 ? '＋ 2 つ目' : `${n} 編成`}</span>`
-                    : `<b>${esc(head)}</b><span class="mym-plus" aria-hidden="true">＋</span><span class="mym-sub">まだ</span>`;
-                const cls = `mym-tile a-${a}${list.length ? '' : ' empty'}${needB5 ? ' b5' : ''}`;
-                return canEdit
-                    ? `<button type="button" class="${cls}" data-attr="${a}" onclick="openMySelfMock('${a}'${how})">${inner}</button>`
-                    : `<div class="${cls}" data-attr="${a}">${inner}</div>`;
+            // 属性ごとの行 (2026-12-08 ふるり「どんな編成を第1編成においているかわかりやすく」「第2編成、第3編成まで」・見本 docs/ホームの模擬カードモック_2026-12-08/):
+            //   属性アイコン (下に B 番号)・第1編成のダメージと 5 人の顔 → その下に第2・第3編成。番号は実際の枠 (①②③ = t.slot・PC の表の列も)。
+            //   行を押す = その編成を直すシート (openMySelfMock(attr, slot))。まだの属性はアイコンのボタン (openMySelfMock(attr))。シーズンが無ければ押せない・足す入口も出さない
+            const b5Ask = !!(sum.b5 && (teams[b5Weak] || []).length > sum.b5.have);   // ボス 5 の弱点の行の数 > 使える 2 編成の数 → 主ボタンは「置き換える / 足す」を聞く開き方
+            const resolveName = (c) => (typeof fuzzyResolveCharacter === 'function' && fuzzyResolveCharacter(c)) || c;
+            // 同じキャラの印は足りない理由のときだけ (3 凸ぶんに足りない / ボス 5 の編成どうしが被る — 2026-12-08 ふるり)。古い selfMock.js がキャッシュに残っている間は付けない
+            const marks = typeof sm.dupMarks === 'function' ? sm.dupMarks({ order, teams, b5Weak, resolve: resolveName, sum }) : { has: () => false, size: 0 };
+            const icon = (a) => PT_ATTRS.find(x => x.key === a)?.icon || '';
+            const bNo = (a) => { const b = bossOf(a); return b ? `B${Number(b.boss_number)}` : ''; };
+            const face = (a, slot, c) => {
+                const r = typeof resolveNikkeChar === 'function' ? resolveNikkeChar(c) : null;
+                const name = String(r?.canonical || c);
+                const inner = r?.iconPath ? `<img loading="lazy" decoding="async" src="${esc(r.iconPath)}" alt="${esc(name)}">` : `<span class="ph" role="img" aria-label="${esc(name)}">${esc(name.charAt(0))}</span>`;
+                return `<span class="mym-f${marks.has(a, slot, c) ? ' dup' : ''}" title="${esc(name)}">${inner}</span>`;
+            };
+            const rowsHtml = order.filter(a => (teams[a] || []).length).map(a => {
+                const list = teams[a];
+                const los = list.map((t, i) => {
+                    const slot = Number(t.slot) || 1;
+                    const dmg = (Number(t.dmgB) || 0).toFixed(1);
+                    const faces = t.team.length ? `<span class="mym-faces">${t.team.map(c => face(a, slot, c)).join('')}</span>` : '<span class="mym-none">編成なし</span>';
+                    const inner = `<span class="mym-no" aria-hidden="true">${'①②③'[slot - 1] || ''}</span><span class="mym-d">${dmg}<small>B</small></span>${faces}${canEdit ? '<span class="mym-go" aria-hidden="true">›</span>' : ''}`;
+                    const cls = `mym-lo${i === 0 ? ' first' : ''}`;
+                    return canEdit
+                        ? `<button type="button" class="${cls}" style="--col:${slot}" data-attr="${a}" data-slot="${slot}" onclick="openMySelfMock('${a}', ${slot})" aria-label="${esc(jp(a))}PT 第${slot}編成 ${dmg}B を直す">${inner}</button>`
+                        : `<div class="${cls}" style="--col:${slot}" data-attr="${a}" data-slot="${slot}">${inner}</div>`;
+                }).join('');
+                // PC の表 (カード 1040px〜) だけ: 空いている枠の列に「＋ 足す」(狭い幅は下の「＋ 別の編成を足す」)
+                const free = [1, 2, 3].find(n => !list.some(t => Number(t.slot) === n));
+                //   ボス 5 の弱点に同じ顔ぶれが重なっている (b5Ask) ときは「足す」に直行しない — 主ボタンと同じく「置き換える / 足す」を聞く開き方 (重なりを残さない)
+                const addArg = (a === b5Weak && b5Ask) ? '' : ", 'add'";
+                const slotBtn = (canEdit && free) ? `<button type="button" class="mym-slot" style="--col:${free}" data-attr="${a}" onclick="openMySelfMock('${a}'${addArg})">＋ 足す</button>` : '';
+                // ボス 5 の弱点に 2 行以上 → 枠 ② 以降は Lv4 だけで使う (selfMockDomain.homeSummary の lv4 = ソルバーの secondB5Lv4Only と同じ判定・枠の番号で見る)
+                const cap = sum.lv4 === a
+                    ? `<p class="mym-cap">${list.some(t => Number(t.slot) === 1) ? '第2編成からは Lv4 (ボス 5 が無限 HP になってから) で使います。' : '第1編成が無いので、この属性の編成はどれも Lv4 (ボス 5 が無限 HP になってから) で使います。'}</p>` : '';
+                return `<div class="mym-attr a-${a}" data-attr="${a}"><div class="mym-ic" title="${esc(jp(a))}PT"><img src="${esc(icon(a))}" alt="${esc(jp(a))}"><span>${bNo(a)}</span></div><div class="mym-los">${los}${slotBtn}${cap}</div></div>`;
             }).join('');
+            const colsHead = '<div class="mym-cols" aria-hidden="true"><span></span><div><span>第1編成</span><span>第2編成</span><span>第3編成</span></div></div>';
+            const rest = (canEdit && missing) ? `<div class="mym-rest"><span>${sum.attrs ? 'まだの属性' : '属性'}</span>${sum.missing.map(a => `<button type="button" class="mym-add" data-attr="${a}" onclick="openMySelfMock('${a}')" aria-label="${esc(jp(a))}PT を登録する"><img src="${esc(icon(a))}" alt="">${bNo(a)}<i aria-hidden="true">＋</i></button>`).join('')}</div>` : '';
+            const total = Object.values(teams).reduce((n, l) => n + (Array.isArray(l) ? l.length : 0), 0);
             const STEP_JP = { three: '3 凸ぶん', b5: 'ボス 5 用 2 編成', five: '5 属性' };
             const steps = sum.attrs ? `<div class="mym-steps" role="list" aria-label="模擬の段">${sum.steps.map((x, i) => {
                 const k = x.done ? 'done' : x.key === sum.current ? 'now' : 'todo';
@@ -8675,11 +8673,14 @@
                     ? '模擬戦の<b>結果画面</b>と<b>戦闘履歴</b>のスクショ 2 枚を選ぶだけ。あなたの火力が凸プランに入ります (1 属性 30 秒)。好きな属性からどうぞ。'
                     : `本番は 3 回凸でき、同じキャラは 1 日 1 回まで。いまの登録ではキャラ被りなしで ${sum.squads} 部隊です。`;
             }
+            // 印の付いた顔の説明 (3 凸ぶんに足りない理由のときだけ・ボス 5 の被りは下の 1 行が言う)
+            const dupWhy = (marks.size && sum.attrs && sum.squads < 3) ? ' <span class="mym-nw"><i class="mym-dot"></i>の付いたキャラ</span>が 2 つの編成に入っています。' : '';
+            if (black && why && sum.attrs) why += dupWhy;
             if (!canEdit) line = 'いまはシーズンが始まっていません。運営がシーズンを作ると、ここから登録・直しができます。';
             else if (sum.current === 'three') {
                 if (!black) line = sum.attrs === 0 ? '模擬戦の<b>結果画面</b>と<b>戦闘履歴</b>のスクショ 2 枚で 1 属性。好きな属性から登録してください。'
-                    : `本番は 3 回凸でき、同じキャラは 1 日 1 回まで。いまの登録ではキャラ被りなしで ${sum.squads} 部隊です。`;
-                if (sum.attrs && !missing) line += `${line ? ' ' : ''}キャラが被らない別の編成は、属性を押して「別の編成」から足せます。`;
+                    : `本番は 3 回凸でき、同じキャラは 1 日 1 回まで。いまの登録ではキャラ被りなしで ${sum.squads} 部隊です。${dupWhy}`;
+                if (sum.attrs && !missing) line += `${line ? ' ' : ''}キャラが被らない別の編成は「＋」から足せます。`;
             } else if (sum.current === 'b5') {
                 line = sum.b5.overlap
                     ? `${tri}ボス 5 (${esc(jp(b5Weak))}PT) の編成どうしに同じキャラがいます。同じキャラは 1 日 1 回なので、キャラの被らない編成がもう 1 つあると、Lv4 で凸が余りにくくなります。`
@@ -8687,7 +8688,7 @@
             } else if (sum.current === 'five') {
                 line = `${tri}好きな属性・編成を足すほど、運営が組める形が増えます。`;
             } else if (sum.complete) {
-                line = `${tri}全部そろっています。育成が進んだら、タイルを押して撮り直すと数字が合います。`;
+                line = `${tri}全部そろっています。育成が進んだら、編成を押して撮り直すと数字が合います。`;
             }
             const warn = (mine && where) ? `<p class="mym-warn">あなたの凸はもう決まっています。模擬を直した・足したときは、Discord で運営に一言ください (${ph.phase === 'day' ? 'あとのブロックを組むときに使います' : '決定は自動では変わりません'})。</p>` : '';
             // ボタン: 未登録の属性があれば属性を付けずに開く (飛ばした属性も候補に戻す) / 5 属性そろってボス 5 用だけ残る人は 2 編成目 / それ以外は出さない
@@ -8695,28 +8696,26 @@
             if (canEdit && missing) main = `<button type="button" class="mym-main" onclick="_homeOpenSelfMock()">${sum.attrs ? '📸 続きを登録する' : '📸 スクショから登録する'}</button>`;
             else if (canEdit && sum.current === 'b5' && sum.b5?.have >= 1) main = `<button type="button" class="mym-main" onclick="openMySelfMock('${b5Weak}'${b5Ask ? '' : ", 'add'"})">＋ ボス 5 用の 2 編成目を登録する</button>`;
             const foot = (canEdit && sum.attrs === 0) ? '<p class="mym-foot">スクショが無いときはシートの中の「✏️ 手で入力」で。それも難しければ Discord へ (運営が登録します)。</p>' : '';
-            // 登録した編成の一覧 (畳む): 編成のアイコン・ダメージ・「直す」(その編成のシート)・別の属性の同じキャラのメモ・説明
-            let fold = '';
+            // 「＋ 別の編成を足す」(PC の表では空きの列の「＋ 足す」): 主ボタンが無いとき・15 編成まで。属性は付けずに開く (スクショのボス名から読む — 特定の属性を指定しない: 12/7 の決めごと ⑤)
+            const more = (canEdit && !main && sum.attrs && total < 15) ? '<button type="button" class="mym-more" onclick="_homeOpenSelfMock()">＋ 別の編成を足す</button>' : '';
+            // メモと説明 (登録があるとき)
+            let notes = '';
             if (sum.attrs) {
-                const rows = order.filter(a => (teams[a] || []).length).map(a => {
-                    const list = teams[a];
-                    return list.map((t, i) => `<div class="mym-row"><span class="mym-pt a-${a}">${esc(jp(a))}${list.length > 1 ? ` ${i + 1}` : ''}</span>${t.team.length ? `<span class="mym-team">${renderTeamSnippet(t.team, { size: 22 })}</span>` : '<span class="mym-none">編成なし</span>'}<span class="mym-rdmg">${(Number(t.dmgB) || 0).toFixed(1)}<small>B</small></span>${canEdit ? `<button type="button" class="mym-btn" onclick="openMySelfMock('${a}', ${Number(t.slot) || 1})">直す</button>` : ''}</div>`).join('');
-                }).join('');
-                // 別の属性どうしで同じキャラ (1 日 1 回しか使えない)。支援キャラが複数の属性に入るのは普通なので、責めずに添えるだけ (2 組まで・凸プランはそれを見て組む)
-                const dups = sm.crossDups({ teams, order });
-                // 同じ属性に同じ顔ぶれが重なっている (タイルは 1 つと数える) — 一覧の行の数と合わないので添える
+                // 別の属性どうしで同じキャラ (1 日 1 回しか使えない)。顔が見えているので、足りない理由のときだけ添える (2026-12-08・印と同じ決まり)
+                const dups = (sum.squads < 3 || sum.b5?.overlap) ? sm.crossDups({ teams, order }) : [];
+                // 同じ属性に同じ顔ぶれが重なっている (1 つと数える) — 行の数と合わないので添える
                 const same = order.filter(a => (teams[a] || []).length > (sum.counts[a] || 0));
-                const sameMemo = same.length ? `<p class="mym-foot">メモ: ${same.map(a => esc(jp(a))).join('・')}に同じ編成が重なって登録されています (1 つとして数えます)。${canEdit ? 'いらないほうは「直す」の中の 🗑 で消せます。' : ''}</p>` : '';
+                const sameMemo = same.length ? `<p class="mym-foot">メモ: ${same.map(a => esc(jp(a))).join('・')}に同じ編成が重なって登録されています (1 つとして数えます)。${canEdit ? 'いらないほうは、その編成を押して開いた中の 🗑 で消せます。' : ''}</p>` : '';
                 const memo = dups.length ? `<p class="mym-foot">メモ: ${dups.slice(0, 2).map(x => `${esc(jp(x.a))}と${esc(jp(x.b))}に同じキャラ (${esc(x.chars.slice(0, 2).join('・'))})`).join(' / ')}${dups.length > 2 ? ` ほか ${dups.length - 2} 組` : ''} — 同じキャラは 1 日 1 回なので同じ日には片方だけ。凸プランはそれを見て組みます。</p>` : '';
-                const note = canEdit ? '<p class="mym-foot">読み取りが違っていたら「直す」。消したいときは「直す」の中の 🗑。スクショが撮れないときはシートの「✏️ 手で入力」で、それも難しければ Discord へ (運営が登録します)。</p>' : '';
-                fold = `<div id="myMocksList" class="mym-list"${_myMocksOpen.open ? '' : ' hidden'}>${rows}${sameMemo}${memo}${note}</div>`
-                    + `<button type="button" id="myMocksFold" class="mym-fold" aria-controls="myMocksList" aria-expanded="${_myMocksOpen.open}" onclick="_myMocksToggle()">${_myMocksOpen.open ? 'たたむ ▴' : '登録した編成を見る・直す ▾'}</button>`;
+                const ops = typeof _memberLite === 'function' && !_memberLite();
+                const note = canEdit ? `<p class="mym-foot">読み取りが違っていたら、その編成を押して直せます (消すときは開いた中の 🗑)。${ops ? 'ほかの人のぶんは 運営 › 👥 › 📸 模擬 で。' : 'スクショが撮れないときはシートの「✏️ 手で入力」で、それも難しければ Discord へ (運営が登録します)。'}</p>` : '';
+                notes = sameMemo + memo + note;
             }
             if (title) title.textContent = lead;
             if (meta) { meta.textContent = tag; meta.classList.toggle('soon', ph.phase === 'pre' && ph.days != null && ph.days <= 1); }
-            body.innerHTML = (why ? `<p class="mym-why">${why}</p>` : '')
-                + `<div class="mym-tiles" role="group" aria-label="属性ごとの模擬 (ボスの順)">${tiles}</div>`
-                + steps + (line ? `<p class="mym-line">${line}</p>` : '') + warn + main + foot + fold;
+            body.innerHTML = `<div class="mym-body">${why ? `<p class="mym-why">${why}</p>` : ''}<div class="mym-grid">`
+                + `<div class="mym-left">${rowsHtml ? `<div class="mym-rows" role="group" aria-label="属性ごとの模擬 (ボスの順)">${colsHead}${rowsHtml}</div>` : ''}${rest}</div>`
+                + `<div class="mym-side">${steps}${line ? `<p class="mym-line">${line}</p>` : ''}${warn}${main}${more}${foot}${notes}</div></div></div>`;
             card.dataset.step = sum.complete ? 'done' : (sum.attrs ? sum.current : 'zero');
             card.classList.toggle('dc-hero', black);
             _myMocksPlace(where);
@@ -10365,13 +10364,17 @@
         //   ★ 本人も自分のぶんだけ消せる (2026-12-06 ふるり ④「自分のぶんは直せる・消せる (運営が登録した行も)」) — 📸 自分の模擬を登録する の「直す」の中の 🗑 (_smkDelete) がここを通る。
         //     違うのは 言い方 (あなたの…)・取り直す先 (ホームの 📸 あなたの模擬 = _smkAfterChange)・駒と決定を読むシーズン (seasonStore)・活動ログ「本人が削除」だけ
         //   戻り値 { deleted, gone (もう無い), changed (中身が変わっていた) }
-        async function _deleteMockFor(playerId, attr, slot, shown = {}) {
+        async function _deleteMockFor(playerId, attr, slot, shown = {}, opts = {}) {
             const pid = Number(playerId), s = Number(slot), dom = window.mockIntakeDomain;
             const pt = PT_ATTRS.find(x => x.key === attr)?.name || '';
             const me = getCurrentIdentity();
-            const self = !_opsMode && !!me?.id && String(me.id) === String(pid);
+            // 本人の道 (言い方「あなたの…」・取り直す先はホーム): 運営モードでない本人 / ホームの「📸 あなたの模擬」のシートから消す本人 (opts.self)。
+            //   2026-12-08 から運営のホームにも同じカード — 運営が自分のぶんをシートから消しても本人の道 (取り直す先が 👥 の 📸 の表になると、ホームのカードが古いまま)。
+            //   ほかの人のぶんは今までどおり運営モードでないと消せない (下の門)
+            const mine = !!me?.id && String(me.id) === String(pid);
+            const self = mine && (!_opsMode || opts.self === true);
             if (!(_opsMode || self) || !dom || !pt || !MY_TEAM_SLOTS.includes(s) || !Number.isFinite(pid)) return { deleted: false };
-            const label = self ? `あなたの ${pt}PT の編成` : `${shown.name || ''} さんの ${pt}PT 編成${SLOT_JP[s] || s}`;
+            const label = self ? `あなたの ${pt}PT の第${s}編成` : `${shown.name || ''} さんの ${pt}PT 編成${SLOT_JP[s] || s}`;   // 本人にはカードと同じ「第N編成」(2026-12-08)
             const refresh = self ? () => _smkAfterChange() : () => { opsStore.invalidate(); _opsReloadBoardCards(); };
             const reread = self ? '読み直したので' : '表を取り直したので';
             const byOther = self ? '運営が直した・別の端末で直した など' : '別の運営が直した・同じ編成が寄せられた など';
@@ -10539,7 +10542,7 @@
         }
 
         // ========== 📸 自分の模擬を登録する (メンバー自身・2026-12-06 ふるり 第47回の依頼) ==========
-        // ホームの「📸 あなたの模擬」のボタン・タイル・「直す」から開く (2026-12-07 からヒーローには出さない) — 以前はホームのヒーロー「📸 スクショから登録する」と 📘 の「直す」「＋」 (モック docs/模擬登録の入り口モック_2026-12-06.html)。
+        // ホームの「📸 あなたの模擬」のボタン・まだの属性のアイコン・編成の行 (2026-12-08 から。12-07 まではタイルと「直す」) から開く (2026-12-07 からヒーローには出さない) — 以前はホームのヒーロー「📸 スクショから登録する」と 📘 の「直す」「＋」 (モック docs/模擬登録の入り口モック_2026-12-06.html)。
         // 1 属性ずつ、結果画面 (ボス名・TOTAL DAMAGE) + 戦闘履歴 (5 人の名前) の 2 枚を読み取り (_ocrAttackResults)、確かめて保存 (_saveMockFor = 運営の 📸 と同じ保存)
         //   → 「保存して次へ」で次の属性の 📷 に戻る (保存のあと写真選びを自動では開かない — iPhone は通信を待つ間に「押した扱い」が切れて開けないことがある)。
         //   スクショが無い人は同じシートの ✏️ 手で入力 (ダメージ + 5 人・候補は 前回のあなた / よく使われる編成)。
@@ -10555,8 +10558,8 @@
         const _smkIsOpen = () => !!document.getElementById('mySelfMockModal')?.classList.contains('open');
         const _smkFine = () => !!(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
         const _smkFew = (names) => { const n = (names || []).filter(Boolean); return n.length <= 2 ? n.join('・') : `${n.slice(0, 2).join('・')} ほか${n.length - 2}`; };
-        // 何番目の編成か (メンバーには枠の番号 ①②③ を見せない — 登録の順に「1 つ目・2 つ目」)
-        const _smkNth = (a, slot) => { const i = (_smk.teams[a] || []).findIndex(t => t.slot === Number(slot)); return i >= 0 ? i + 1 : 1; };
+        // 編成の呼び方はホームの「📸 あなたの模擬」と同じ「第N編成」= 実際の枠 (①②③)。以前は登録の順 (「1 つ目・2 つ目」) で、枠が飛んでいるとカードの番号と食い違った (2026-12-08)
+        const _smkSlotJp = (slot) => `第${Number(slot) || 1}編成`;
         function _smkSetRows(rows) { _smk.teams = window.selfMockDomain.teamsOf(rows, mockDamageOf); }
         async function openMySelfMock(attr = null, slotOrMode = null) {
             const me = getCurrentIdentity();
@@ -10660,19 +10663,29 @@
         function _smkPickHtml() {
             const esc = escapeHtml, a = _smk.now, dis = _smk.busy ? ' disabled' : '';
             const foot = '<p class="smk-note">うまく読めないときは Discord に貼ってください (運営が登録します)。PC はこのシートにスクショを落とす・貼り付ける (Ctrl+V) でも読めます。</p>';
-            if (!a) {   // 全部済み (か飛ばした)
+            if (!a) {   // 全部済み (か飛ばした)。ホームの「＋ 別の編成を足す」もここから (属性を付けずに開く)
                 const sk = _smk.order.filter(k => _smk.skipped.has(k) && !(_smk.teams[k] || []).length);
                 const b5 = _smkB5Need();
+                // 別の編成を足す: 属性はスクショのボス名から決める (特定の属性を開いて「次はこの属性」に見せない — 12/7 の決めごと ⑤)。
+                //   読めなかったら確かめる画面で上の属性を押してもらう。保存先は今までどおり slotPlan (同じ編成なら更新 / ほかの編成があれば「置き換える / 足す」を聞く)
+                const full = _smk.order.length > 0 && _smk.order.every(k => (_smk.teams[k] || []).length >= MY_TEAM_SLOTS.length);
+                const add = full ? '<p class="smk-note">どの属性も 3 つ登録済みです (1 属性 3 つまで)。入れ替えるときは上の属性を押して、その編成の「直す」から。</p>'
+                    : `<div class="smk-h" style="margin-top:12px;">＋ 別の編成を足す<small>キャラが被らない別の 5 人など</small></div>`
+                    + `<button type="button" class="smk-big" onclick="_smkPickFiles('new')"${dis}>📷 足したい編成の 2 枚を選ぶ</button>`
+                    + '<p class="smk-note">結果画面と戦闘履歴 (結果画面の右下の 📊) の 2 枚。<b>属性はボス名から読み取ります</b> (読めなかったら上の属性を押して選びます)。</p>'
+                    + `<button type="button" class="smk-link" aria-expanded="${_smk.howOpen}" onclick="_smkToggleHow()">撮り方を見る ${_smk.howOpen ? '▾' : '▸'}</button>${_smk.howOpen ? _smkHowHtml() : ''}`
+                    + '<p class="smk-note">スクショが無いときは、上の属性を押してから「✏️ 手で入力」で。</p>';
                 return `<div class="smk-box"><div class="smk-h">✓ ${sk.length ? `登録できる属性は全部見ました (飛ばした: ${esc(sk.map(_smkPt).join('・'))})` : '5 属性そろいました'}</div>`
-                    + '<p class="smk-note">運営に届いています。違っていたら上の属性を押すか、ホームの「📸 あなたの模擬」の「直す」から。</p>'
+                    + '<p class="smk-note">運営に届いています。違っていたら上の属性を押すか、ホームの「📸 あなたの模擬」でその編成を押して直せます。</p>'
                     + (b5 ? `<button type="button" class="smk-sub" onclick="_smkGoAttr('${b5}')"${dis}>＋ ${esc(_smkPt(b5))} の 2 編成目を登録 (18 時以降に出られる人・Lv4 用)</button>` : '')
-                    + `<button type="button" class="smk-sub" onclick="closeMySelfMock()"${dis}>閉じる</button></div>`;
+                    + add
+                    + `<button type="button" class="smk-sub" onclick="closeMySelfMock()"${dis}>閉じる</button></div>` + (full ? '' : foot);
             }
             const pt = _smkPt(a), bossTxt = _smkBossTxt(a);
             const have = _smk.teams[a] || [];
             const ed = (_smk.edit && _smk.edit.attr === a) ? have.find(t => t.slot === _smk.edit.slot) || null : null;
             if (ed) {   // ホームの「直す」: 撮り直す / 手で直す / 消す
-                return `<div class="smk-box"><div class="smk-h">${esc(pt)} の ${_smkNth(a, ed.slot)} つ目の編成を直す<small>${esc(bossTxt)}${bossTxt ? ' に行く編成' : ''}</small></div>`
+                return `<div class="smk-box"><div class="smk-h">${esc(pt)} の ${_smkSlotJp(ed.slot)}を直す<small>${esc(bossTxt)}${bossTxt ? ' に行く編成' : ''}</small></div>`
                     + `<div style="display:flex;align-items:center;gap:8px;margin-top:8px;">${ed.team.length ? renderTeamSnippet(ed.team, { size: 26 }) : '<span class="smk-note" style="margin:0;">編成なし</span>'}<b style="margin-left:auto;font-size:16px;font-weight:900;color:var(--t-ink);font-variant-numeric:tabular-nums;">${ed.dmgB.toFixed(2)}B</b></div>`
                     + `<button type="button" class="smk-big" onclick="_smkPickFiles('new')"${dis}>📷 ${esc(pt)} の 2 枚を撮り直す</button>`
                     + `<button type="button" class="smk-sub" onclick="_smkManual()"${dis}>✏️ 手で直す (ダメージ・キャラ)</button>`
@@ -10680,7 +10693,7 @@
                     + `<button type="button" class="smk-link" onclick="_smkGoAttr('${a}')"${dis}>直さずに戻る</button></div>${foot}`;
             }
             const b5 = _smkB5Need() === a;
-            const haveHtml = have.length ? `<div style="margin-top:6px;">${have.map((t, i) => `<div style="display:flex;align-items:center;gap:6px;padding:2px 0;"><span class="smk-note" style="margin:0;flex:none;">${i + 1} つ目</span>${t.team.length ? renderTeamSnippet(t.team, { size: 22 }) : ''}<b style="margin-left:auto;font-size:14px;font-weight:900;color:var(--t-ink);font-variant-numeric:tabular-nums;">${t.dmgB.toFixed(1)}B</b><button type="button" class="mym-btn" onclick="_smkEdit('${a}', ${t.slot})"${dis}>直す</button></div>`).join('')}</div>` : '';
+            const haveHtml = have.length ? `<div style="margin-top:6px;">${have.map(t => `<div style="display:flex;align-items:center;gap:6px;padding:2px 0;"><span class="smk-note" style="margin:0;flex:none;">${_smkSlotJp(t.slot)}</span>${t.team.length ? renderTeamSnippet(t.team, { size: 22 }) : ''}<b style="margin-left:auto;font-size:14px;font-weight:900;color:var(--t-ink);font-variant-numeric:tabular-nums;">${t.dmgB.toFixed(1)}B</b><button type="button" class="smk-fix" onclick="_smkEdit('${a}', ${t.slot})"${dis}>直す</button></div>`).join('')}</div>` : '';
             const full = have.length >= MY_TEAM_SLOTS.length;
             return `<div class="smk-box"><div class="smk-h">${esc(pt)} の模擬<small>${esc(bossTxt)}${bossTxt ? ' に行く編成' : ''}</small></div>${haveHtml}`
                 + (b5 ? '<p class="smk-note">B5 の弱点です。18 時以降に出られるので、<b>2 編成目</b> (Lv4 用・キャラが被らない別の 5 人) を登録できます。</p>' : '')
@@ -10711,6 +10724,9 @@
                 if (d.bossNote === 'unread' && a) notes += `<p class="smk-warn">ボス名が読めませんでした — いま選んでいる ${esc(pt)} として受けます (違えば上の属性を押して直す)。結果画面を足すと確実です。</p>`;
                 else if (d.bossNote === 'unknown' && a) notes += `<p class="smk-warn">ボス「${esc(d.bossName)}」は今回のボスに見当たりません — ${esc(pt)} として受けます (違えば上の属性を押して直す)。</p>`;
                 else if (d.movedFrom && d.movedFrom !== a) notes += `<p class="smk-note">読み取ったボスから ${esc(pt)} として受けます (選んでいたのは ${esc(_smkPt(d.movedFrom))})。</p>`;
+                // 属性を付けずに選んだ (「＋ 別の編成を足す」) のにボスから決まらなかった: どの属性かは本人に選んでもらう (当てずっぽうで決めない)
+                else if (!a && d.bossNote === 'unknown') notes += `<p class="smk-warn">ボス「${esc(d.bossName)}」は今回のボスに見当たりません — 上の属性を押して、どの属性の編成か選んでください。</p>`;
+                else if (!a) notes += '<p class="smk-warn">ボス名が読めず、属性が決まりませんでした — 上の属性を押して、どの属性の編成か選んでください。結果画面を足すと読めることがあります。</p>';
                 if (d.need === 'history' && d.chars.some(c => !c)) notes += `<p class="smk-warn">結果画面だけでした。キャラの名前は戦闘履歴 (結果画面の右下の 📊) に出ます。</p><button type="button" class="smk-sub" onclick="_smkPickFiles('add')"${dis}>📷 戦闘履歴を 1 枚足す</button>`;
                 // キャラが 1〜4 人だけ読めた (結果画面の顔から一部だけ・戦闘履歴の読み違い): 「？」を押して選ぶか、戦闘履歴をもう 1 枚足して読み直す (Codex 監査 2026-12-06)
                 if (d.need !== 'history' && d.chars.some(c => !c) && d.chars.some(Boolean)) notes += `<p class="smk-note">読めなかった人は「？」を押して選べます。戦闘履歴 (結果画面の右下の 📊) をもう 1 枚足して読み直すこともできます。</p><button type="button" class="smk-sub" onclick="_smkPickFiles('add')"${dis}>📷 戦闘履歴を 1 枚足す</button>`;
@@ -10752,10 +10768,10 @@
                 const pt = d.attr ? _smkPt(d.attr) : '';
                 ask.innerHTML = !plan ? ''
                     : plan.mode === 'same' ? `<p class="smk-note">同じ編成がもう登録されています (${plan.dmgB.toFixed(2)}B) — 新しいダメージに更新します。</p>`
-                    : plan.mode === 'edit' ? `<p class="smk-note">${esc(pt)} の ${_smkNth(d.attr, plan.slot)} つ目の編成を、この中身に直します。</p>`
+                    : plan.mode === 'edit' ? `<p class="smk-note">${esc(pt)} の ${_smkSlotJp(plan.slot)}を、この中身に直します。</p>`
                     : plan.mode === 'ask' ? `<div class="smk-ask" role="group" aria-label="すでにある登録をどうするか"><div class="smk-h" style="font-size:12px;">${esc(pt)} はもう登録があります — どうしますか</div>`
-                        + plan.replace.map(e => `<button type="button" aria-pressed="${Number(d.slotChoice) === e.slot}" onclick="_smkChooseSlot(${e.slot})"${dis}>${e.nth} つ目を置き換える ${e.team.length ? renderTeamSnippet(e.team, { size: 22 }) : ''}<span style="margin-left:auto;">${e.dmgB.toFixed(1)}B</span></button>`).join('')
-                        + (plan.add ? `<button type="button" aria-pressed="${Number(d.slotChoice) === plan.add}" onclick="_smkChooseSlot(${plan.add})"${dis}>${plan.replace.length + 1} つ目の編成として足す (キャラが被らない別の 5 人)</button>` : '<p class="smk-note">1 属性 3 つまでです。足すときはどれかを置き換えます。</p>')
+                        + plan.replace.map(e => `<button type="button" aria-pressed="${Number(d.slotChoice) === e.slot}" onclick="_smkChooseSlot(${e.slot})"${dis}>${_smkSlotJp(e.slot)}を置き換える ${e.team.length ? renderTeamSnippet(e.team, { size: 22 }) : ''}<span style="margin-left:auto;">${e.dmgB.toFixed(1)}B</span></button>`).join('')
+                        + (plan.add ? `<button type="button" aria-pressed="${Number(d.slotChoice) === plan.add}" onclick="_smkChooseSlot(${plan.add})"${dis}>${_smkSlotJp(plan.add)}として足す (キャラが被らない別の 5 人)</button>` : '<p class="smk-note">1 属性 3 つまでです。足すときはどれかを置き換えます。</p>')
                         + '</div>'
                     : '';
             }
@@ -10840,7 +10856,8 @@
             return (n === 1 && d.chars.some(c => !c) && d.chars.some(Boolean)) ? 'add' : 'new';
         }
         function _smkPickFiles(mode) {
-            if (_smk.busy || _smk.phase === 'reading' || !_smk.now && !_smk.draft) return;
+            // 属性が無くても選べる (「＋ 別の編成を足す」= 属性はボス名から・読めなければ確かめる画面で選ぶ)
+            if (_smk.busy || _smk.phase === 'reading' || !['pick', 'confirm', 'manual'].includes(_smk.phase)) return;
             _smk.fileMode = mode === 'add' ? 'add' : 'new';
             const input = document.getElementById('smkFileInput');
             if (input) { input.value = ''; input.click(); }
@@ -11028,7 +11045,7 @@
             _smk.busy = true; _smk.err = ''; _smk.msg = '';
             _smkRender();
             let r = null;
-            try { r = await _deleteMockFor(_smk.playerId, ed.attr, ed.slot, { name: _smk.name, damageB: t.dmgB, team: t.team }); }
+            try { r = await _deleteMockFor(_smk.playerId, ed.attr, ed.slot, { name: _smk.name, damageB: t.dmgB, team: t.team }, { self: true }); }
             catch (e) { r = null; if (gen === _smk.gen) _smk.err = `消せませんでした: ${e?.message || e}`; }
             finally { _smk.busy = false; }
             if (gen !== _smk.gen) return;
@@ -11037,7 +11054,7 @@
                 if (gen !== _smk.gen) return;
                 if (res && res.ok) _smkSetRows(res.rows);
                 Object.assign(_smk, { edit: null, phase: 'pick', now: ed.attr });
-                if (r.deleted) _smk.msg = `🗑 ${_smkPt(ed.attr)} の編成を消しました`;
+                if (r.deleted) _smk.msg = `🗑 ${_smkPt(ed.attr)} の ${_smkSlotJp(ed.slot)}を消しました`;
             }
             if (_smkIsOpen()) _smkRender();
         }
@@ -24269,24 +24286,6 @@
         const _memberLite = () => !_opsMode;
         function _applyMemberLite() {
             document.body.classList.toggle('member-lite', _memberLite());
-        }
-        // 👥 メンバー › 「📸 模擬の取り込み」カードを開いて位置を合わせる (運営のヒーローの導線)
-        function _gotoOpsMockIntake(self = false) {
-            // 運営 OFF (メンバーの見え方) で押されたら戦況へ飛ばない — 切替チップで OFF にしたあとの古い導線 (Codex指摘 2026-10-22)
-            if (!_opsMode) { showNotification('模擬の登録は運営の画面 (🛠 ON) で行います'); return; }
-            // self = ホームのヒーロー「自分の模擬を登録する」: 「誰の模擬か」を自分にしておく (選び直させない・2026-10-29 ボタンの監査)
-            const me = self ? getCurrentIdentity() : null;
-            if (me?.id) {
-                _mockIntake.picked = Number(me.id);
-                const sel = document.getElementById('opsMockIntakePlayer');
-                if (sel && [...sel.options].some(o => o.value === String(Number(me.id)))) sel.value = String(Number(me.id));
-            }
-            if (typeof switchTab === 'function') switchTab('ops');
-            if (typeof setOpsTab === 'function') setOpsTab('members');   // 段階 2.5: 模擬の取り込みは 👥 メンバーのタブ
-            if (typeof setOpsMv === 'function') setOpsMv('mock');        // 段階 3: 👥 の 📸 模擬 の見え方
-            const card = document.getElementById('opsSecMockIntake');
-            if (card && typeof _setOpsCardOpen === 'function') _setOpsCardOpen(card, true);
-            if (typeof _opsScrollSettled === 'function') _opsScrollSettled('opsSecMockIntake');
         }
         function _applyOpsMode() {
             document.body.classList.toggle('ops-mode', _opsMode);

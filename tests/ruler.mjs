@@ -26,11 +26,16 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DONE = {
     mypage: ['member:390', 'member&start=schedule:390', 'member&start=report:390', 'ops-eve:390', 'ops-day:390', 'member&start=report:1366', 'ops-day:1366',
         //   📸 あなたの模擬 (2026-12-07 上に置くカード): 前日 = プロフィール → 模擬 → ヒーロー (mymtop) / 当日 = ヒーロー → 模擬 (mymday)・段 0 / 段 1 は黒 (mocks=0 / 2)・全部そろった = 大きなボタンなし (mocks=full)・
-        //   一覧を開いた・320px でタイル 5 つが行に収まる・PC (2 列) は上げたとき・戻したときも行が左右に埋まる (rows12 = 6 が独りで残らない)
-        'member:390:mymtop', 'member&start=report:390:mymday', 'member:390:mocks=0+need=#myMocksCard.dc-hero+mymtop', 'member:320:mocks=0+fit=#myMocksBody .mym-tiles',
-        'member:390:mocks=2+need=#myMocksCard.dc-hero', 'member:320:mocks=2+fit=#myMocksBody .mym-steps', 'member:390:mocks=full+gone=#myMocksBody .mym-main',
-        'member:390:click=#myMocksFold+need=#myMocksList .mym-btn', 'member:320:click=#myMocksFold+fit=#myMocksList .mym-row',
-        'member:1366:mymtop+rows12', 'member:900:mymtop+rows12', 'member:1366:mocks=0+rows12', 'member&start=report:1366:mymday+rows12', 'member&start=report:900:rows12'],
+        //   PC (2 列) は上げたとき・戻したときも行が左右に埋まる (rows12 = 6 が独りで残らない)
+        //   2026-12-08 (第3編成まで): 属性ごとの行 (.mym-lo = 1 編成)。15 編成 (mocks=15 = 5 属性 × 3) を 320 / 390 / 900 / 1366px で・まだの属性のアイコン (.mym-rest) が 320px に収まる・
+        //   「＋ 別の編成を足す」(.mym-more = 狭い幅) / PC の表の「＋ 足す」(.mym-slot = カード 980px〜 = 1280px の窓から)・運営のホームにも同じカード (前日 = 上・当日 = ヒーローの下)
+        'member:390:mymtop', 'member&start=report:390:mymday', 'member:390:mocks=0+need=#myMocksCard.dc-hero+mymtop', 'member:320:mocks=0+fit=#myMocksBody .mym-rest',
+        'member:390:mocks=2+need=#myMocksCard.dc-hero', 'member:320:mocks=2+fit=#myMocksBody .mym-steps', 'member:320:mocks=2+fit=#myMocksBody .mym-lo',
+        'member:390:mocks=full+gone=#myMocksBody .mym-main+need=#myMocksBody .mym-more', 'member:1366:mocks=full+need=#myMocksBody .mym-slot+gone=#myMocksBody .mym-more',
+        'member:390:mocks=15+need=#myMocksBody .mym-lo+gone=#myMocksBody .mym-more', 'member:320:mocks=15+fit=#myMocksBody .mym-lo', 'member:320:mocks=15+fit=#myMocksBody .mym-faces',
+        'member:900:mocks=15+fit=#myMocksBody .mym-lo', 'member:1366:mocks=15+need=#myMocksBody .mym-cols+mymtop+rows12', 'member:1280:mocks=15+need=#myMocksBody .mym-cols+fit=#myMocksBody .mym-faces', 'member:1366:mocks=15+fit=#myMocksBody .mym-faces',
+        'member:1366:mymtop+rows12', 'member:900:mymtop+rows12', 'member:1366:mocks=0+rows12', 'member&start=report:1366:mymday+rows12', 'member&start=report:900:rows12',
+        'ops-eve:390:mymtop', 'ops-eve:1366:mymtop+rows12', 'ops-eve:320:fit=#myMocksBody .mym-lo', 'ops-day:390:mymday', 'ops-day:1366:mymday+rows12'],
     // 🧱 組む (2026-11-17): 前日は「このブロックのみ」の段が開いている (PC 幅の見出しは 1 行 = hit40 が効く) / 当日は盤に駒・置いた札・やり直す。:piece = ピースを押して 🧭 ガイドを出した所
     //   :done = 置き場の人を 1 人 3 凸済みにして「✓ 3 凸済みの N 人は出していません」を開いた所 (2026-12-08)。done+piece = そのうえでピースを押して 🧭 の「きょう」の 1 行も
     //   2026-12-08 (並びの練り直し): ℹ そのほか を開いた所 (click=…summary — 畳んだままの中身は押せる範囲を測れない)・🧭 の帯の「くわしく」の箱 (panel=#obGuidePop = その箱だけを測る)
@@ -110,8 +115,12 @@ const DONE = {
         'member:390:click=[onclick="_homeOpenSelfMock()"]+click=[onclick="_smkToggleHow()"]+sheet=#mySelfMockModal+need=#smkBody .smk-how img',
         'member:390:click=[onclick="_homeOpenSelfMock()"]+click=[onclick="_smkManual()"]+sheet=#mySelfMockModal+need=#smkDmgInput', 'member:320:click=[onclick="_homeOpenSelfMock()"]+click=[onclick="_smkManual()"]+sheet=#mySelfMockModal+fit=#smkBody .smk-chars',
         'member:1366:click=[onclick="_homeOpenSelfMock()"]+click=[onclick="_smkManual()"]+sheet=#mySelfMockModal',
-        'member:390:click=#myMocksBody .mym-tile.b5+sheet=#mySelfMockModal+need=#smkBody .smk-big',
-        'member:390:click=#myMocksFold+click=#myMocksBody .mym-btn+sheet=#mySelfMockModal+need=#smkBody .mk-del-btn'],
+        'member:390:click=#myMocksBody .mym-add+sheet=#mySelfMockModal+need=#smkBody .smk-big',
+        'member:390:click=#myMocksBody .mym-lo+sheet=#mySelfMockModal+need=#smkBody .mk-del-btn',
+        //   2026-12-08: 属性を付けずに「＋ 別の編成を足す」(ボス名から属性を読む画面) / PC の表の「＋ 足す」/ 運営のホームからも自分の模擬を直せる
+        'member:390:mocks=full+click=#myMocksBody .mym-more+sheet=#mySelfMockModal+need=#smkBody .smk-big', 'member:320:mocks=full+click=#myMocksBody .mym-more+sheet=#mySelfMockModal+fit=#smkBody .smk-prog',
+        'member:1366:mocks=full+click=#myMocksBody .mym-slot+sheet=#mySelfMockModal+need=#smkBody .smk-big',
+        'ops-eve:390:click=#myMocksBody .mym-lo+sheet=#mySelfMockModal+need=#smkBody .mk-del-btn'],
     'ranking@シート': ['member:390:click=[onclick^="showPlayerDetails"]+sheet=#playerModal', 'member:320:click=[onclick^="showPlayerDetails"]+sheet=#playerModal', 'member:1366:click=[onclick^="showPlayerDetails"]+sheet=#playerModal'],
     'slv-ranking/fururi@シート': ['member:390:click=[onclick="openFururiHelp()"]+sheet=#fururiHelpModal', 'member:1366:click=[onclick="openFururiHelp()"]+sheet=#fururiHelpModal'],
     //   2 回目 (2026-11-25) = 運営 › 👥 のシート: 疎通確認・一斉送信・送信の確認 (一斉送信に文を入れて送る → 確認のシート)・参加可能時間 (運営の登録)・まとめて入力 (PC は左に人の一覧)・手で入力。
@@ -477,7 +486,7 @@ const runScene = async (tab, scene) => {
                     if (!(await ev(`!!document.querySelector('.gv-who button[onclick="handleGrowthAnaWho(${ok})"][aria-pressed="true"]')`))) { active = 'くらべる相手が選ばれない'; break; }
                 } else if (a.startsWith('mocks=')) {
                     // 📸 あなたの模擬 の段を作る (2026-12-07): 練習の偽のサーバの「自分」の模擬だけを書き換えて (このページのメモリだけ)、本物の _smkAfterChange で描き直す。
-                    //   0 = 1 つも無い (段 0・黒) / 2 = 2 つだけ (段 1・黒) / full = 5 属性 + ボス 5 の弱点に 2 つ目 (全部そろった)
+                    //   0 = 1 つも無い (段 0・黒) / 2 = 2 つだけ (段 1・黒) / full = 5 属性 + ボス 5 の弱点に 2 つ目 (全部そろった) / 15 = 5 属性 × 3 編成 (キャラは全部違う・2026-12-08 第3編成まで)
                     const mode = a.slice(6);
                     const n = await ev(`(() => { const P = window.PAD_PRACTICE; const t = P && P.db && P.db.tables; if (!t || !Array.isArray(t.player_damages) || !P.me || typeof _smkAfterChange !== 'function') return -1;
                         const me = String(P.me.id); const mine = t.player_damages.filter(d => String(d.player_id) === me); if (!mine.length) return -2;
@@ -489,6 +498,9 @@ const runScene = async (tab, scene) => {
                             if (!b5) return -3;
                             const mk = (attribute, slot, p, damage_b) => ({ ...mine[0], attribute, slot, damage_b, characters: [1, 2, 3, 4, 5].map(i => p + i), updated_at: new Date().toISOString() });
                             keep = [...mine.filter(d => !(d.attribute === 'fire' || (d.attribute === b5.weakness && Number(d.slot) === 2))), mk('fire', 1, 'ものさし灼熱', 30.5), mk(b5.weakness, 2, 'ものさし二つ目', 27.2)];
+                        } else if (mode === '15') {
+                            const mk = (attribute, slot) => ({ ...mine[0], attribute, slot, damage_b: 40 - slot * 3.3, characters: [1, 2, 3, 4, 5].map(i => 'ものさし' + attribute + slot + '-' + i), updated_at: new Date().toISOString() });
+                            keep = ['fire', 'water', 'wind', 'electric', 'iron'].flatMap(a => [1, 2, 3].map(sl => mk(a, sl)));
                         } else return -4;
                         t.player_damages = t.player_damages.filter(d => String(d.player_id) !== me).concat(keep);
                         _smkAfterChange(); return keep.length; })()`);

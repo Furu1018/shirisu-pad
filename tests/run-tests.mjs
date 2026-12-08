@@ -4769,8 +4769,9 @@ console.log('\nopsStageDomain:');
         assert.ok(mi && /_mockIntake\.order = tbl\.rows\.map\(r => Number\(r\.id\)\);/.test(mi), '「次の人 →」の並びを絞った表から作っている');
         assert.ok(/const shownRows = onlyTodo \? tbl\.rows\.filter\(r => missIds\.has\(Number\(r\.id\)\)\) : tbl\.rows;/.test(mi) && /const body2 = shownRows\.map\(/.test(mi), '模擬の表を 未完のみ で絞っていない');
         assert.ok(/_mockIntake\.missingCount = rows\.length;/.test(mi), '切り替えの 📸 模擬 の数 (届いていない人) を控えていない');
-        // 📸 模擬の取り込みへの導線も 📸 模擬 の見え方に
-        assert.ok(/setOpsTab\('members'\);[^\n]*\n\s*if \(typeof setOpsMv === 'function'\) setOpsMv\('mock'\);/.test(html), '取り込みカードへの導線が 📸 模擬 の見え方にしていない');
+        // 📸 模擬の取り込みへの導線も 📸 模擬 の見え方に (_opsJump が切り替えてから飛ぶ。ヒーローの _gotoOpsMockIntake は 2026-12-08 に無くした = 自分の模擬はホームのカード)
+        assert.ok(/if \(id === 'opsSecMockIntake' \|\| id === 'opsSecMembers'\) setOpsMv\(id === 'opsSecMockIntake' \? 'mock' : 'status'\);/.test(html), '取り込みカードへの導線が 📸 模擬 の見え方にしていない');
+        assert.ok(!/_gotoOpsMockIntake/.test(html), 'ヒーローから 📸 模擬の取り込みへ飛ぶ導線が残っている (自分の模擬はホームの 📸 あなたの模擬)');
         // 1 人 1 行の行は 物差しの「1 人 1 行の一覧」の例外 (.dc-mb-row) のまま
         assert.ok(/<div class="dc-mb-row one \$\{r\.todo \? 'todo' : 'done'\}/.test(mbp), '1 人 1 行の行が .dc-mb-row でない (物差しの例外から外れる)');
     });
@@ -5199,7 +5200,7 @@ console.log('\nmemberStatusDomain:');
         const man = html.match(/function _opsMockManual\(playerId, attr, slot\) \{[\s\S]*?\n        \}\n/)?.[0] || '';
         assert.ok(/orig: cur \? \{ attr: a, slot: Number\(cur\.slot\), damageB: Number\(cur\.dmgB\) \|\| 0, team \} : null,/.test(man), '開いた編成 (消す対象と照合の中身) を控えていない / 空のマスの ＋ でも消せる');
         assert.equal((html.match(/window\.supabaseDeletePlayerDamageSlot\(/g) || []).length, 1, '模擬を消す呼び出しが _deleteMockFor 以外にもある (消す経路を増やさない)');
-        const del = html.match(/async function _deleteMockFor\(playerId, attr, slot, shown = \{\}\) \{[\s\S]*?\n        \}\n/)?.[0] || '';
+        const del = html.match(/async function _deleteMockFor\(playerId, attr, slot, shown = \{\}, opts = \{\}\) \{[\s\S]*?\n        \}\n/)?.[0] || '';
         assert.ok(/window\.supabaseDeletePlayerDamageSlot\(pid, attr, s, \{ updatedAt: again\.updatedAt \}\)/.test(del), '_deleteMockFor が消していない');
         assert.ok(/danger: true/.test(del) && /const again = await readNow\(\);/.test(del), '確認が赤でない / 答えのあとに読み直していない (アプリの確認はページを止めない)');
         assert.ok(/!sameRow\(again, now\)/.test(del) && /\{ updatedAt: again\.updatedAt \}/.test(del), '確認の前後で更新時刻を比べていない / 消すときに確認した行に絞っていない (Codex 監査 f6fe189)');
@@ -9512,7 +9513,7 @@ console.log('\ngrowthDomain:');
         assert.deepEqual(d.readonlyRows(null).map(r => r.missing), [true, true, true, true, true]);
         assert.deepEqual(d.readonlyRows([{ attribute: 'iron', slot: 1, characters: ['x', null, 'y'], damage_b: 3 }])[3].teams[0].team, ['x', 'y'], '空のキャラを落としていない');
     });
-    test('★ 配線: メンバーの見え方 (運営 OFF) — メンバーの PAD 入力は無い: body.member-lite は「運営モードでない」だけ / 模擬は Discord → 運営の 📸 / 登録された模擬は読み取り専用 / ヒーローの模擬のボタンは運営だけ', () => {
+    test('★ 配線: メンバーの見え方 (運営 OFF) — body.member-lite は「運営モードでない」だけ / 📸 あなたの模擬はメンバーにも運営にも (2026-12-08) / ヒーローは模擬を読まない・出さない', () => {
         const html = _grRd('index.html').split(String.fromCharCode(13)).join('');
         const client = _grRd('js/supabase-client.js').split(String.fromCharCode(13)).join('');
         // 判定と body のクラス (運営モードの ON/OFF・名乗り直し で決め直す)。2026-11-16 に「従来の画面」(member_input=full) を撤去 = 判定は「運営モードでない」だけ
@@ -9523,27 +9524,27 @@ console.log('\ngrowthDomain:');
         assert.ok(/body:not\(\.member-lite\) \[data-member-input-lite\] \{ display: none !important; \}/.test(css) && !/\[data-member-input\]|\[data-member-resv\]|\[data-member-report\]/.test(css), 'メンバーにだけ出す案内の出し分けが無い / 撤去した目印の規則が残っている');
         // 📸 模擬の取り込みへの導線: 「その他」の中へ移されたカードは親を開く / 予約未対応の空き枠の導線も同じ (Codex指摘 7cbfa94)
         // 段階 2.5: 取り込みカードはいつも 👥 メンバーのタブ (「その他」には入らない) → タブを切り替えてから開く
-        assert.ok(/if \(typeof setOpsTab === 'function'\) setOpsTab\('members'\);[^\n]*\n\s*if \(typeof setOpsMv === 'function'\) setOpsMv\('mock'\);[^\n]*\n\s*const card = document\.getElementById\('opsSecMockIntake'\);\s*\n\s*if \(card && typeof _setOpsCardOpen === 'function'\) _setOpsCardOpen\(card, true\);/.test(html), '取り込みカードのタブへ切り替えていない');
+        assert.ok(/function _opsJump\(id\) \{[\s\S]{0,1200}?if \(id === 'opsSecMockIntake' \|\| id === 'opsSecMembers'\) setOpsMv\(/.test(html), '取り込みカードのタブへ切り替えていない');
         assert.ok(/typeof cur\.metadata === 'object' && !Array\.isArray\(cur\.metadata\)/.test(client), 'フォールバックで metadata の配列を {} に倒していない');
         // 👑 ホームの切替チップ (マスター運営だけ): 🛠 と同じ toggleOpsMode・文字は _applyOpsMode が合わせる (2026-10-22 ユーザー要望)
         assert.ok(/<button type="button" id="homeViewSwitch" data-master-only onclick="toggleOpsMode\(\)"/.test(html), 'ホームの切替チップが無い / マスターだけ (data-master-only) でない');
         assert.ok(/h\.textContent = _opsMode \? '👤 メンバーの見え方で見る' : '🛠 運営の画面に戻す';/.test(html), '切替チップの文字を合わせていない');
-        assert.ok(/function _gotoOpsMockIntake\(self = false\) \{[\s\S]*?switchTab\('ops'\)[\s\S]*?_setOpsCardOpen\(card, true\)[\s\S]*?_opsScrollSettled\('opsSecMockIntake'\)/.test(html), '📸 模擬の取り込みへ飛ぶ導線が無い');
-        // 運営 OFF で押された古い導線は戦況へ飛ばない / 運営モードの切替でヒーローを描き直す (Codex指摘 5eaf9d2)
-        assert.ok(/function _gotoOpsMockIntake\(self = false\) \{\s*\n[^\n]*\n\s*if \(!_opsMode\) \{ showNotification\('模擬の登録は運営の画面 \(🛠 ON\) で行います'\); return; \}/.test(html), '運営 OFF の守りが無い');
+        // ヒーローから 📸 模擬の取り込みへ飛ぶ導線 (_gotoOpsMockIntake) は 2026-12-08 に無くした — 運営の自分の模擬もホームの 📸 あなたの模擬
+        assert.ok(!/_gotoOpsMockIntake/.test(html), 'ヒーローから 📸 模擬の取り込みへ飛ぶ導線が残っている');
+        // 運営モードの切替でヒーローを描き直す (Codex指摘 5eaf9d2)
         assert.ok(/function _afterOpsModeChanged\(\) \{\s*\n\s*_applyOpsMode\(\);\s*\n[^\n]*\n\s*if \(typeof renderMyNextAction === 'function'\) \{ try \{ const p = renderMyNextAction\(getCurrentIdentity\(\)\);/.test(html), '運営モードの切替でホームのヒーローを描き直していない');
-        // 📸 あなたの模擬 はメンバーの見え方のときだけ
-        assert.ok(/<div class="dc-card" data-span="6" id="myMocksCard" style="display:none;">/.test(html), '登録された模擬のカードが無い (幅 6 できょうの凸と対)');
-        assert.ok(/body:not\(\.member-lite\) #myMocksCard \{ display: none !important; \}/.test(css), 'lite でなくなったときにカードが残る (CSS で消していない — Codex指摘)');
+        // 📸 あなたの模擬 はメンバーにも運営にも (2026-12-08 ふるり「運営チームもメンバー同様に」)・PC は横いっぱい (幅 12 = 第1 | 第2 | 第3 の表)
+        assert.ok(/<div class="dc-card" data-span="12" id="myMocksCard" style="display:none;">/.test(html), '模擬のカードが無い / 幅 12 (横いっぱい) でない');
+        assert.ok(!/#myMocksCard \{ display: none !important; \}/.test(css), '運営の画面で模擬のカードを CSS で消している (JS の門を外しても運営のホームに出ない)');
         // 了承後の案内: 戦闘カードは無い → 「凸したら結果の画面のスクショを Discord へ」だけ
         assert.ok(html.indexOf('id="myTodayBlocksCard"') < html.indexOf('id="myMocksCard"') && html.indexOf('id="myMocksCard"') < html.indexOf('id="myPushCheckCard"'), 'カードの並び (きょうの凸 → 登録された模擬 → 疎通確認) が違う');
         const rm = html.match(/\n        async function renderMyMocksReadonly\(identity\) \{[\s\S]*?\n        \}\n/)?.[0] || '';
         assert.ok(rm, 'renderMyMocksReadonly が無い');
-        // 📸 あなたの模擬 (2026-12-07 上に置くカード): 世代 + 名乗り (2 回目の await のあとも)・lite だけ・読めなければ隠す (Checked)・中身はドメイン
+        // 📸 あなたの模擬 (2026-12-07 上に置くカード): 世代 + 名乗り (2 回目の await のあとも)・メンバーにも運営にも (2026-12-08)・読めなければ隠す (Checked)・中身はドメイン
         assert.ok(/const seq = \+\+_myMocksSeq;/.test(rm) && /const stale = \(\) => seq !== _myMocksSeq \|\| String\(getCurrentIdentity\(\)\?\.id \?\? ''\) !== String\(identity\.id\);/.test(rm)
             && (rm.match(/if \(stale\(\)\) return;/g) || []).length === 2, '世代と名乗りの守りが無い (当日の凸を読んだあとも)');
-        assert.ok(/typeof _memberLite !== 'function' \|\| !_memberLite\(\)\) \{ _myMocksHide\(card, identity\); return; \}/.test(rm), '運営の画面にも出してしまう');
-        assert.equal((rm.match(/if \(!_memberLite\(\)\) \{ _myMocksHide\(card, identity\); return; \}/g) || []).length, 2, '待っている間に運営の画面へ切り替わったときに描いてしまう (2 か所の await のあと)');
+        assert.ok(!/_memberLite\(\)\) \{ _myMocksHide/.test(rm) && !/!_memberLite\(\)\) \{ _myMocksHide/.test(rm), '運営の画面で隠す門が残っている (2026-12-08 から運営のホームにも出す)');
+        assert.ok(/if \(!identity\?\.id \|\| !dom \|\| !sm \|\| typeof sm\.homeSummary !== 'function'\) \{ _myMocksHide\(card, identity\); return; \}/.test(rm), '名乗りなし / 古い selfMock.js で隠していない');
         assert.ok(/window\.supabaseLoadPlayerDamagesChecked \? window\.supabaseLoadPlayerDamagesChecked\(identity\.id\)/.test(rm) && /if \(!res \|\| !res\.ok \|\| !Array\.isArray\(res\.rows\)\) \{ _myMocksHide\(card, identity\); return; \}/.test(rm), '取れなかったときに「未登録」に偽装する (読めなくても [] を返す口を使っている)');
         assert.ok(/if \(identity\?\.id && String\(getCurrentIdentity\(\)\?\.id \?\? ''\) !== String\(identity\.id\)\) return;\s*\n\s*const seq = \+\+_myMocksSeq;/.test(rm), 'いまの名乗りでない人のぶんで世代を進める (いまの人の描きかけを捨てる)');
         assert.ok(/_smkOnIdentityChange\(\);[^\n]*\n\s*_myMocksOnIdentityChange\(\);/.test(html) && /function _myMocksOnIdentityChange\(\) \{\s*\n\s*try \{/.test(html), '名乗り直したときに前の人の模擬のカード・並び・黒を外していない (起動の途中でも落ちないように try)');
@@ -9554,11 +9555,13 @@ console.log('\ngrowthDomain:');
         assert.equal((html.match(/_myMocksPlace\(/g) || []).length, 4, '並びの class を付け外す所が _myMocksPlace の定義 + 描画 + 隠す + 名乗り直し、でない');
         assert.equal((html.match(/classList\.toggle\('mym-(?:pre|day)'/g) || []).length, 2, '並びの class を _myMocksPlace の外で付け外している');
         // 並びは CSS の order (上の組をひとまとめに負の値) + PC は dense
-        for (const r of ['body.member-lite:is(.mym-pre, .mym-day) #tab-mypage > .container > :first-child { order: -4; }', 'body.member-lite:is(.mym-pre, .mym-day) #tab-mypage > .container > .dc-profile-card { order: -3; }',
-            'body.member-lite.mym-pre #tab-mypage #myMocksCard { order: -2; }', 'body.member-lite.mym-pre #tab-mypage #myNextActionCard { order: -1; }',
-            'body.member-lite.mym-day #tab-mypage #myNextActionCard { order: -2; }', 'body.member-lite.mym-day #tab-mypage #myMocksCard { order: -1; }',
-            '@media (min-width: 700px) { body.member-lite:is(.mym-pre, .mym-day) #tab-mypage > .container { grid-auto-flow: row dense; } }']) assert.ok(css.includes(r), '並びの CSS が無い: ' + r);
-        assert.ok(!/body\.member-lite #tab-mypage > \.container \{ grid-auto-flow/.test(css), '上げていないときのホームまで詰めている (dense は上げている間だけ: Codex)');
+        // 運営のホームでも同じ並び (2026-12-08): body.member-lite で絞らない
+        for (const r of ['body:is(.mym-pre, .mym-day) #tab-mypage > .container > :first-child { order: -4; }', 'body:is(.mym-pre, .mym-day) #tab-mypage > .container > .dc-profile-card { order: -3; }',
+            'body.mym-pre #tab-mypage #myMocksCard { order: -2; }', 'body.mym-pre #tab-mypage #myNextActionCard { order: -1; }',
+            'body.mym-day #tab-mypage #myNextActionCard { order: -2; }', 'body.mym-day #tab-mypage #myMocksCard { order: -1; }',
+            '@media (min-width: 700px) { body:is(.mym-pre, .mym-day) #tab-mypage > .container { grid-auto-flow: row dense; } }']) assert.ok(css.includes(r), '並びの CSS が無い: ' + r);
+        assert.ok(!/body\.member-lite[^{]*mym-(?:pre|day)/.test(css), '並びを メンバーの見え方 (member-lite) だけに絞っている (運営のホームでも上に置く)');
+        assert.ok(!/#tab-mypage > \.container \{ grid-auto-flow/.test(css.replace('body:is(.mym-pre, .mym-day) #tab-mypage > .container { grid-auto-flow', '')), '上げていないときのホームまで詰めている (dense は上げている間だけ: Codex)');
         assert.ok(/function _afterOpsModeChanged\(\) \{[\s\S]{0,900}?const p = renderMyMocksReadonly\(getCurrentIdentity\(\)\);/.test(html), '運営モードの切替で模擬のカード (と並びの class) を描き直していない');
         assert.equal((html.match(/renderMyTodayBlocks\(identity\); renderMyMocksReadonly\(identity\);/g) || []).length, 2, 'きょうの凸と同じ場所で描いていない');
         assert.equal((html.match(/renderMyTodayBlocks\(null\); renderMyMocksReadonly\(null\);/g) || []).length, 1, '名乗りなしの経路で隠していない');
@@ -9570,22 +9573,16 @@ console.log('\ngrowthDomain:');
         for (const w of ['出られるブロックを\\nDiscord で伝える', '凸先の希望も\\nDiscord へ', '<h3>② ⏰ 参加可能時間と「何凸するか」(Discord で報告)</h3>', '<h3>希望は Discord へ (メンバー)</h3>', '<h3>希望を先に置く (運営)</h3>',
             'Discord で出られるブロックを伝える → 📅 レイド予定表で確かめる → 凸したら Discord へ・約3分', '📸 模擬を登録 → 🧱 朝を組む (📌 仮置き → 残りを自動で) → 午前も組む → ✅ 決定・約5分']) assert.ok(html.includes(w), 'ツアー/ヘルプ/練習の入口に「' + w + '」が無い (9c/9f)');
         for (const old of ['参加可能時間が未確認なら確認', '🔒 予約</strong> の <strong>枠を予約する</strong> から', '予約の承認 → 朝のぶんを配信', 'MY設定 → ⏰ 参加可能時間</strong> で', '参加可能時間と\\n何凸するか', '<h3>③ 承認 → 組み直し → 📤 配信</h3>', '🔒 予約 → 承認で決まる']) assert.ok(!html.includes(old), 'ツアー/ヘルプに旧運用の入口「' + old + '」が残っている (9c)');
-        // ヒーロー: 模擬のボタンは mockCta 経由 (メンバーには出さず Discord の案内・運営には 📸 を「自分」で開く)
+        // ヒーロー: 模擬を読まない・出さない (2026-12-07 メンバー → 2026-12-08 運営も。模擬はホームの「📸 あなたの模擬」のカード)
         const hero = html.match(/async function renderMyNextAction\(identity\) \{[\s\S]*?\n        \}\n/)?.[0] || '';
-        // ボタンは足りないときだけ (そろっている人には出さない — 2026-10-29 ボタンの監査)
-        assert.ok(/const me = self \? getCurrentIdentity\(\) : null;\s*\n\s*if \(me\?\.id\) \{\s*\n\s*_mockIntake\.picked = Number\(me\.id\);/.test(html), 'ヒーローから開いたとき「誰の模擬か」を自分にしていない');
         assert.ok(!/heroBtn\("switchTab\('mock'\)"/.test(hero) && !/softBtn\("switchTab\('mock'\)"/.test(hero), '模擬タブへの直の導線が残っている');
-        // 2026-12-07 (ふるり「ヒーローから出しましょう」): メンバー (lite) のヒーローは模擬を出さない・読まない (A → S1 / S2 → B2 → D)。模擬はホームの「📸 あなたの模擬」のカード。運営は 📸 模擬の取り込み を「自分」で
-        assert.ok(/const lite = typeof _memberLite === 'function' && _memberLite\(\);\s*\n\s*let season = null, squads = \[\], attrs = 0, hasExtraSquad = false;/.test(hero) && /if \(season && !lite && typeof window\.supabaseLoadPlayerDamages === 'function'\)/.test(hero), 'メンバーのヒーローが模擬を読んでいる (lite の判定が頭に無い)');
-        assert.ok(/const mockCta = \(\) => heroBtn\('_gotoOpsMockIntake\(true\)', '📸 自分の模擬を登録する \(👥 メンバー › 模擬の取り込み\)'\);/.test(hero), '運営の模擬のボタンが 📸 模擬の取り込み でない');
-        assert.ok(/\} else if \(!lite && season && !canForm3 && season\.hard_date === tomorrowStr\) \{/.test(hero) && /\} else if \(!lite && season && squads\.length === 0\) \{/.test(hero) && /\} else if \(!lite && season && !canForm3\) \{/.test(hero)
-            && /\} else if \(!lite && season && attrs >= 5\) \{/.test(hero) && /\} else if \(!lite && season\) \{/.test(hero), '模擬の状態 (B1 / C0 / C1 / C3 / C2) がメンバーにも出る');
-        assert.ok(!/openMySelfMock/.test(hero) && !/liteNote|missAttrs/.test(hero), 'メンバーのヒーローに模擬のボタン・文が残っている');
-        assert.equal((hero.match(/cta = mockCta\(\);/g) || []).length, 3, 'mockCta を使う場所が 3 か所 (運営で足りないとき: B1 / C0 / C1) でない');
-        assert.ok(/hero = !mocksBlack\(\);\s*\n\s*_heroLiteSetup = lite;/.test(hero) && (hero.match(/hero = !mocksBlack\(\);/g) || []).length === 2, 'S1 / S2 が模擬のカードの黒を見ていない (黒は 1 枚)');
+        // 2026-12-07 (ふるり「ヒーローから出しましょう」) → 2026-12-08 運営も: ヒーローは模擬を出さない・読まない (A → S1 / S2 → B2 → D)
+        assert.ok(/const lite = typeof _memberLite === 'function' && _memberLite\(\);\s*\n\s*let season = null;\s*\n/.test(hero) && !/supabaseLoadPlayerDamages/.test(hero), 'ヒーローが模擬を読んでいる');
+        assert.ok(!/mockCta|canForm3|squads|openMySelfMock|liteNote|missAttrs/.test(hero) && !/function _maxDisjointSquads/.test(html), 'ヒーローに模擬の状態 (B1 / C0 / C1 / C2 / C3)・ボタン・文が残っている');
+        assert.ok(/hero = !mocksBlack\(\);\s*\n\s*_heroLiteSetup = true;/.test(hero) && (hero.match(/hero = !mocksBlack\(\);/g) || []).length === 2, 'S1 / S2 が模擬のカードの黒を見ていない (黒は 1 枚・運営も)');
         assert.ok(/const mocksBlack = \(\) => /.test(hero), '模擬のカードの黒を、通知・時間の確認を待つ前に読んでいる (待つ間に黒になると 2 枚になる)');
-        assert.ok(/\} else if \(lite && ph\.phase === 'pre' && ph\.days != null && ph\.days <= 1\) \{/.test(hero), 'メンバーの前日 (B2) が homePhase を見ていない');
-        assert.ok(/card\.style\.display = 'none';\s*\n\s*card\.innerHTML = '';\s*\n\s*return;/.test(hero), 'メンバーで出すものが無いときに隠していない');
+        assert.ok(/\} else if \(ph\.phase === 'pre' && ph\.days != null && ph\.days <= 1\) \{/.test(hero), '前日 (B2) が homePhase を見ていない');
+        assert.ok(/card\.style\.display = 'none';\s*\n\s*card\.innerHTML = '';\s*\n\s*return;/.test(hero), '出すものが無いときに隠していない');
         // Discord の逃げ道 (決めたこと ⑤) は模擬のカードの 0 件のとき
         assert.ok(/それも難しければ Discord へ \(運営が登録します\)/.test(rm), '模擬のカードに Discord の逃げ道が無い');
         // ✏️ シーズン編集の「従来の画面にする」スイッチは無い (DB の鍵 member_input と RPC の白リスト・練習の偽サーバの写しは残る — 読まない・書かない)
@@ -16834,6 +16831,41 @@ console.log('\n📸 自分の模擬を登録する (2026-12-06):');
         const two = sm.homeSummary({ order, teams: { fire: [tm('ABCDE')], wind: [tm('FGHIJ')] } });
         assert.equal(two.attrs, 2); assert.deepEqual(two.missing, ['iron', 'electric', 'water']);
     });
+    test('selfMockDomain.homeSummary の lv4 / dupMarks (2026-12-08 ホームの模擬カード 第3編成まで): Lv4 の文はボス 5 の弱点に 2 行以上 / 同じキャラの印は足りない理由のときだけ (3 凸ぶんに足りない = Lv1〜3 の編成の中 / ボス 5 の被り = その属性の中)', () => {
+        const order = ['wind', 'iron', 'fire', 'electric', 'water'];
+        const S = (str, slot = 1) => ({ team: str.split('').map(c => 'キャラ' + c), dmgB: 10, slot });
+        // lv4: ボス 5 の弱点に 2 行以上 → その属性 / 1 行・弱点でない属性・弱点が分からない → null
+        assert.equal(sm.homeSummary({ order, teams: { water: [S('ABCDE'), S('FGHIJ', 2)] }, b5Weak: 'water' }).lv4, 'water');
+        assert.equal(sm.homeSummary({ order, teams: { water: [S('ABCDE', 2)] }, b5Weak: 'water' }).lv4, null, '1 行なのに Lv4 と言う');
+        assert.equal(sm.homeSummary({ order, teams: { fire: [S('ABCDE'), S('FGHIJ', 2)] }, b5Weak: 'water' }).lv4, null, '弱点でない属性を Lv4 と言う');
+        assert.equal(sm.homeSummary({ order, teams: { water: [S('ABCDE'), S('FGHIJ', 2)] }, b5Weak: null }).lv4, null);
+        const marks = (teams, o = {}) => { const sum = sm.homeSummary({ order, teams, b5Weak: 'water', late: true, ...o }); return { sum, m: sm.dupMarks({ order, teams, b5Weak: 'water', sum, ...o }) }; };
+        // 3 凸ぶんに足りない: Lv1〜3 の編成の中で 2 回以上出るキャラ (属性・枠ごと)
+        let r = marks({ fire: [S('ABCDE')], iron: [S('AFGHI')], wind: [S('KLMNO')] });
+        assert.equal(r.sum.squads, 2);
+        assert.ok(r.m.has('fire', 1, 'キャラA') && r.m.has('iron', 1, 'キャラA') && !r.m.has('fire', 1, 'キャラB') && !r.m.has('wind', 1, 'キャラK'), '3 凸ぶんに足りない理由のキャラに印が無い / ほかに付けた');
+        assert.equal(r.m.size, 2);
+        // 足りていれば印なし (別の属性どうしに同じキャラがいても)
+        r = marks({ fire: [S('ABCDE')], iron: [S('FGHIJ')], wind: [S('KLMNO')], electric: [S('APQRS')] });
+        assert.ok(r.sum.squads >= 3 && r.m.size === 0, '足りているのに印を付けた');
+        // 0 件は印なし
+        assert.equal(marks({}).m.size, 0);
+        // ボス 5 の 2 編成が被る: その属性の中だけ (3 凸ぶんは足りている)
+        r = marks({ fire: [S('ABCDE')], iron: [S('FGHIJ')], wind: [S('KLMNO')], water: [S('PQRST'), S('PUVWX', 2)] });
+        assert.ok(r.sum.b5.overlap && r.m.has('water', 1, 'キャラP') && r.m.has('water', 2, 'キャラP') && r.m.size === 2, 'ボス 5 の被りに印が無い / ほかに付けた');
+        // 同じ顔ぶれをボス 5 の弱点の ① と ② に入れた: まとめる前の枠ごとに見る = 被り (2 行あるのに 2 つそろわない)・両方の枠に 5 人とも印。編成の数 (counts) は 1 のまま (Codex 2026-12-08)
+        r = marks({ fire: [S('ABCDE')], iron: [S('FGHIJ')], wind: [S('KLMNO')], water: [S('PQRST'), S('PQRST', 2)] });
+        assert.ok(r.sum.b5.overlap && r.sum.b5.have === 1 && r.sum.counts.water === 1, '同じ顔ぶれの ① と ② を被りと見ていない / 編成の数を 2 にした');
+        assert.ok(r.m.has('water', 1, 'キャラP') && r.m.has('water', 2, 'キャラT') && r.m.size === 10, '同じ顔ぶれの ① と ② の両方に印が無い');
+        // Lv4 だけの編成 (ボス 5 の弱点の枠 ②) は 3 凸ぶんの印の対象にしない
+        r = marks({ fire: [S('ABCDE')], water: [S('AFGHI'), S('KLMNO', 2)], iron: [S('PQRST')] }, { late: false });
+        assert.ok(r.sum.squads === 2 && r.m.has('fire', 1, 'キャラA') && r.m.has('water', 1, 'キャラA') && !r.m.has('water', 2, 'キャラK') && r.m.size === 2, 'Lv4 だけの編成に印を付けた / 理由のキャラに付けていない');
+        // 名前の書き方の違い (resolve) と、枠の番号の既定 (1)
+        r = marks({ fire: [{ team: ['ｷｬﾗA', 'キャラB'], dmgB: 1 }], iron: [{ team: ['キャラA', 'キャラC'], dmgB: 1 }] }, { resolve: (c) => c.normalize('NFKC') });
+        assert.ok(r.m.has('fire', 1, 'ｷｬﾗA') && r.m.has('iron', undefined, 'キャラA'), '正規化した名前で照合していない / 枠の既定が 1 でない');
+        // sum を渡さなければ印なし (古い呼び方)
+        assert.equal(sm.dupMarks({ order, teams: { fire: [S('ABCDE')], iron: [S('AFGHI')] }, b5Weak: 'water' }).size, 0);
+    });
     test('selfMockDomain.homePhase: シーズン無し = none / レイド日 = day / そのあと = after / それより前 = pre + 暦の日数 (ハード日の 0〜4 時 = 0) / 壊れた日付 (暦に無い日も) は pre・日数なし', () => {
         const S = { hard_date: '2026-12-12' };
         assert.deepEqual(sm.homePhase({ season: null, dayKey: '2026-12-10', today: '2026-12-10' }), { phase: 'none', days: null });
@@ -16872,17 +16904,29 @@ console.log('\n📸 自分の模擬を登録する (2026-12-06):');
         assert.ok(/async function _saveMockFor\(playerId, attr, \{ damageB, slot = 1, characters = null, actorName = null, logNote = null, strictChars = false \} = \{\}\) \{/.test(html) && /actorName, logNote,\s*\n\s*\}\);/.test(html), '_saveMockFor が logNote を渡していない');
         assert.ok(/window\.supabaseSaveMockSubmission = async function \(playerId, attribute, \{ damageB, level = null, slot = 1, characters = null, entries = null, actorName = null, logNote = null \} = \{\}\) \{/.test(client), '保存の口が logNote を受けない');
         // 削除は _deleteMockFor (本人のぶんだけ・運営モードでなくても)
-        const del = html.match(/async function _deleteMockFor\(playerId, attr, slot, shown = \{\}\) \{[\s\S]*?\n        \}\n/)?.[0] || '';
-        assert.ok(/const self = !_opsMode && !!me\?\.id && String\(me\.id\) === String\(pid\);/.test(del) && /if \(!\(_opsMode \|\| self\) \|\|/.test(del), '本人のぶんだけ、の守りが無い (メンバーが他人の模擬を消せる / 本人が消せない)');
+        const del = html.match(/async function _deleteMockFor\(playerId, attr, slot, shown = \{\}, opts = \{\}\) \{[\s\S]*?\n        \}\n/)?.[0] || '';
+        assert.ok(/const mine = !!me\?\.id && String\(me\.id\) === String\(pid\);\s*\n\s*const self = mine && \(!_opsMode \|\| opts\.self === true\);/.test(del) && /if \(!\(_opsMode \|\| self\) \|\|/.test(del), '本人のぶんだけ、の守りが無い (メンバーが他人の模擬を消せる / 本人が消せない / 運営が自分のぶんをホームのシートから消すと運営の道に入る)');
         assert.ok(/\$\{self \? '本人が削除' : '運営が削除'\}/.test(del), '活動ログに「本人が削除」が無い');
-        assert.ok(/r = await _deleteMockFor\(_smk\.playerId, ed\.attr, ed\.slot, \{ name: _smk\.name, damageB: t\.dmgB, team: t\.team \}\);/.test(html), '「直す」の 🗑 が _deleteMockFor を通っていない');
-        // 📸 あなたの模擬 (2026-12-07 上に置くカード): タイル (押すとその属性のシート・ボス 5 用の 2 つ目は add)・一覧の「直す」(その編成)・大きなボタン (属性なし / 2 編成目)
+        assert.ok(/r = await _deleteMockFor\(_smk\.playerId, ed\.attr, ed\.slot, \{ name: _smk\.name, damageB: t\.dmgB, team: t\.team \}, \{ self: true \}\);/.test(html), '「直す」の 🗑 が _deleteMockFor を本人の道 (self) で通っていない');
+        // 📸 あなたの模擬 (2026-12-07 上に置くカード → 2026-12-08 属性ごとの行): 編成の行 (押すとその編成 = 実際の枠)・まだの属性のボタン・空きの列の「＋ 足す」・大きなボタン (属性なし / 2 編成目)・「＋ 別の編成を足す」
         assert.ok(html.includes('<div id="myMocksTitle" class="mym-title">📸 あなたの模擬</div>'), 'カードの名前が 📸 あなたの模擬 でない');
         const rm = html.match(/\n        async function renderMyMocksReadonly\(identity\) \{[\s\S]*?\n        \}\n/)?.[0] || '';
-        assert.ok(/openMySelfMock\('\$\{a\}', \$\{Number\(t\.slot\) \|\| 1\}\)">直す<\/button>/.test(rm) && /onclick="openMySelfMock\('\$\{a\}'\$\{how\}\)"/.test(rm)
-            && /const how = needB5 \? \(b5Ask \? '' : ", 'add'"\) : '';/.test(rm) && /const b5Ask = !!\(sum\.b5 && \(teams\[b5Weak\] \|\| \[\]\)\.length > sum\.b5\.have\);/.test(rm)
-            && /onclick="_homeOpenSelfMock\(\)"/.test(rm) && /onclick="openMySelfMock\('\$\{b5Weak\}'\$\{b5Ask \? '' : ", 'add'"\}\)">＋ ボス 5 用の 2 編成目を登録する<\/button>/.test(rm), '📸 の タイル・「直す」・大きなボタン が無い');
-        assert.ok(!/＋ スクショから|＋ 2 編成目</.test(rm), '一覧にタイルと同じ意味の ＋ を置いている (ボタンの監査 ①)');
+        assert.ok(/onclick="openMySelfMock\('\$\{a\}', \$\{slot\}\)"/.test(rm) && /const slot = Number\(t\.slot\) \|\| 1;/.test(rm), '編成の行が実際の枠のシートを開かない');
+        assert.ok(/class="mym-add" data-attr="\$\{a\}" onclick="openMySelfMock\('\$\{a\}'\)"/.test(rm), 'まだの属性のボタンが無い');
+        assert.ok(/const addArg = \(a === b5Weak && b5Ask\) \? '' : ", 'add'";/.test(rm) && /onclick="openMySelfMock\('\$\{a\}'\$\{addArg\}\)">＋ 足す<\/button>/.test(rm), '空きの列の「＋ 足す」が無い / 重なりのあるボス 5 で足すに直行する');
+        assert.ok(/const b5Ask = !!\(sum\.b5 && \(teams\[b5Weak\] \|\| \[\]\)\.length > sum\.b5\.have\);/.test(rm)
+            && /onclick="_homeOpenSelfMock\(\)"/.test(rm) && /onclick="openMySelfMock\('\$\{b5Weak\}'\$\{b5Ask \? '' : ", 'add'"\}\)">＋ ボス 5 用の 2 編成目を登録する<\/button>/.test(rm), '大きなボタンが無い');
+        assert.ok(/const more = \(canEdit && !main && sum\.attrs && total < 15\) \? '<button type="button" class="mym-more" onclick="_homeOpenSelfMock\(\)">＋ 別の編成を足す<\/button>' : '';/.test(rm), '「＋ 別の編成を足す」(大きなボタンが無い・15 編成まで) が無い');
+        assert.ok(!/myMocksFold|myMocksList|_myMocksToggle|_myMocksOpen|mym-tile/.test(html), '5 つのタイル・「登録した編成を見る・直す」の畳みが残っている (2026-12-08 から行がそのまま一覧)');
+        // 同じキャラの印は足りない理由のときだけ (ドメインの dupMarks が唯一)・古い selfMock.js では付けない
+        assert.ok(/const marks = typeof sm\.dupMarks === 'function' \? sm\.dupMarks\(\{ order, teams, b5Weak, resolve: resolveName, sum \}\) : \{ has: \(\) => false, size: 0 \};/.test(rm), '印をドメインで決めていない');
+        assert.ok(/const dups = \(sum\.squads < 3 \|\| sum\.b5\?\.overlap\) \? sm\.crossDups\(\{ teams, order \}\) : \[\];/.test(rm), '別の属性の同じキャラのメモを、足りている人にも出している');
+        // Lv4 の文は homeSummary の lv4 (枠で見る) から
+        assert.ok(/const cap = sum\.lv4 === a/.test(rm), 'Lv4 の文をドメインの判定で出していない');
+        // シートの編成の呼び方はカードと同じ「第N編成」(実際の枠)
+        assert.ok(/const _smkSlotJp = \(slot\) => `第\$\{Number\(slot\) \|\| 1\}編成`;/.test(html) && !/_smkNth|つ目の編成を直す|つ目の編成として足す|つ目を置き換える|つ目の編成を、この中身/.test(html), 'シートの編成の呼び方が並び順 (「1 つ目」) のまま');
+        // 「＋ 別の編成を足す」= 属性なしで開いたシートから 2 枚を選べる (属性はボス名から)
+        assert.ok(/if \(_smk\.busy \|\| _smk\.phase === 'reading' \|\| !\['pick', 'confirm', 'manual'\]\.includes\(_smk\.phase\)\) return;/.test(html) && html.includes('📷 足したい編成の 2 枚を選ぶ'), '属性なしでスクショを選べない');
         // ホームから属性なしで開くときは飛ばした属性も候補に戻す (そのままだと開く先が「全部見ました」になる: Codex)
         assert.ok(/function _homeOpenSelfMock\(\) \{\s*\n\s*if \(!_smk\.busy\) _smk\.skipped = new Set\(\);\s*\n\s*return openMySelfMock\(\);/.test(html), 'ホームのボタンが飛ばした属性を戻していない');
         // PC: 落とす・貼り付ける

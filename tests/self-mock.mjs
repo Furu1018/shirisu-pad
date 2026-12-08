@@ -298,7 +298,7 @@ await t('★ ⑤ 同じ属性に別の編成 → 置き換える / 足すを選�
     await h.handleSmkFiles(files('a'));
     const ask = h.env.els.get('smkAsk').innerHTML;
     noUndef(ask);
-    assert.ok(ask.includes('水冷PT はもう登録があります') && ask.includes('1 つ目を置き換える') && ask.includes('2 つ目の編成として足す'), '置き換える / 足すを聞いていない');
+    assert.ok(ask.includes('水冷PT はもう登録があります') && ask.includes('第1編成を置き換える') && ask.includes('第2編成として足す'), '置き換える / 足すを聞いていない');
     assert.equal(h.env.els.get('smkSaveNext').disabled, true, '選ぶ前に押せる');
     h._smkChooseSlot(2);
     assert.equal(h.env.els.get('smkSaveNext').disabled, false);
@@ -322,10 +322,10 @@ await t('★ ⑤ 同じ属性に別の編成 → 置き換える / 足すを選�
     // 「直す」で開いた枠はその枠に (聞かない)
     const e = makeEnv({ db: { 7: [{ ...row }, { attribute: 'water', slot: 2, damage_b: 18, characters: T('FGHIJ'), excluded_at: null, updated_at: 'u1' }] } });
     await e.openMySelfMock('water', 2);
-    assert.ok(e.env.body().includes('水冷PT の 2 つ目の編成を直す') && e.env.body().includes('🗑 この模擬を消す'), '「直す」の画面が無い');
+    assert.ok(e.env.body().includes('水冷PT の 第2編成を直す') && e.env.body().includes('🗑 この模擬を消す'), '「直す」の画面が無い');
     e.env.ocrOf = { a: { bossName: 'ブラックスミス', totalDamage: 24e9, characters: T('PQRST') } };
     await e.handleSmkFiles(files('a'));
-    assert.ok(e.env.els.get('smkAsk').innerHTML.includes('2 つ目の編成を、この中身に直します'));
+    assert.ok(e.env.els.get('smkAsk').innerHTML.includes('第2編成を、この中身に直します'));
     await e._smkSave(true);
     assert.equal(e.env.saved[0].slot, 2, '「直す」で開いた枠に入れていない');
 });
@@ -366,7 +366,7 @@ await t('★ ⑥ 打ち間違いの確認は手で入れたダメージだけ・
     await k._smkSave(true);
     assert.equal(k.env.saved.length, 0, '開いたあとに変わった登録を上書きした');
     assert.ok(k.env.body().includes('開いたあとに変わりました') && k.env.body().includes('保存していません'), '変わったことを言っていない');
-    assert.ok(k.env.els.get('smkAsk').innerHTML.includes('1 つ目を置き換える'), '置き換える / 足すを聞き直していない');
+    assert.ok(k.env.els.get('smkAsk').innerHTML.includes('第1編成を置き換える'), '置き換える / 足すを聞き直していない');
     // 「足す (2 つ目)」を選んだあとで、運営が 2 つ目を登録していた → 選んだ番号がまだ選択肢にあっても保存しない (運営の 2 つ目を上書きしない)
     const w = makeEnv({ db: { 7: [{ attribute: 'water', slot: 1, damage_b: 19.8, characters: T('KLMNO'), excluded_at: null, updated_at: 'u0' }] } });
     await w.openMySelfMock('water');
@@ -436,12 +436,12 @@ await t('★ ⑧ 「直す」の 🗑: 本人のぶんは運営モードでな�
     await h.openMySelfMock('fire', 1);
     await h._smkDelete();
     assert.equal(h.env.asked.length, 1);
-    assert.ok(h.env.asked[0].opts.danger === true && h.env.asked[0].msg.includes('あなたの 灼熱PT の編成 (28.00B・F・G・H・I・J) を消します'), '確認が赤でない / 本人の言い方でない');
+    assert.ok(h.env.asked[0].opts.danger === true && h.env.asked[0].msg.includes('あなたの 灼熱PT の第1編成 (28.00B・F・G・H・I・J) を消します'), '確認が赤でない / 本人の言い方でない');
     assert.deepEqual(h.env.deleted.map(x => x.slice(0, 3)), [[7, 'fire', 1]], '消していない');
     assert.ok(h.env.logs.some(l => l.type === 'mock_delete' && l.detail.includes('本人が削除') && l.opts.actorName === 'ミリン'), '活動ログに「本人が削除」が無い');
     assert.ok(h.env.refreshed.some(x => x[0] === 'mocks'), 'ホームの 📘 を描き直していない');
     assert.equal(h._smk.edit, null); assert.equal(h._smk.phase, 'pick');
-    assert.ok(h.env.body().includes('🗑 灼熱PT の編成を消しました'), '消した知らせが無い');
+    assert.ok(h.env.body().includes('🗑 灼熱PT の 第1編成を消しました'), '消した知らせが無い');
     // 別の人のぶん (運営モードでない) → 何もしない
     const g = makeEnv({ db: { 8: [{ ...row }] } });
     const r = await g._deleteMockFor(8, 'fire', 1, { name: 'だれか', damageB: 28, team: T('FGHIJ') });
@@ -575,6 +575,65 @@ await t('★ ⑬ (Codex 監査) 名前の確かめ (マスタ) に失敗した�
     h.env._regFail = false;
     await h._smkSave(true);
     assert.equal(h.env.saved.length, 1); assert.deepEqual(h.env.saved[0].characters, T('KLMNO'));
+});
+
+await t('★ ⑭ (2026-12-08) 5 属性そろった人の「＋ 別の編成を足す」: 属性を付けずに 2 枚を選べる・属性はボス名から・読めなければ上の属性で選ぶ・番号はカードと同じ「第N編成」', async () => {
+    const R = (attribute, slot, dmg, chars) => ({ attribute, slot, damage_b: dmg, characters: T(chars), excluded_at: null, updated_at: `u-${attribute}${slot}` });
+    const five = () => [R('wind', 1, 20, 'ABCDE'), R('iron', 1, 21, 'FGHIJ'), R('fire', 1, 22, 'KLMNO'), R('electric', 1, 23, 'PQRST'), R('water', 1, 24, 'UVWXY')];
+    const h = makeEnv({ db: { 7: five() }, avail: ['h09'] });
+    await h.openMySelfMock();
+    assert.equal(h._smk.now, null, '「次はこの属性」を開いた');
+    const b = h.env.body();
+    noUndef(b);
+    assert.ok(b.includes('5 属性そろいました') && b.includes('📷 足したい編成の 2 枚を選ぶ') && b.includes('属性はボス名から読み取ります'), '別の編成を足す入口が無い');
+    assert.ok(!b.includes('aria-pressed="true"'), '特定の属性を「いま」にしている');
+    assert.ok(!b.includes('「直す」から'), '古い言い方 (「直す」から) が残っている');
+    h._smkPickFiles('new');
+    assert.deepEqual(h.env.clicked, ['smkFileInput'], '属性が無いとスクショを選べない');
+    // ボス名から属性 (鉄甲) → 同じ属性に別の編成 → 「第1編成を置き換える / 第2編成として足す」
+    h.env.ocrOf = { a: RESULT('オベリスク', 26e9), b: HISTORY(['Z', 'Y1', 'Y2', 'Y3', 'Y4']) };
+    await h.handleSmkFiles(files('a', 'b'));
+    assert.equal(h._smk.draft.attr, 'iron', 'ボス名から属性を決めていない');
+    const ask = h.env.els.get('smkAsk').innerHTML;
+    assert.ok(ask.includes('第1編成を置き換える') && ask.includes('第2編成として足す'), '置き換える / 足すを「第N編成」で聞いていない');
+    h._smkChooseSlot(2);
+    await h._smkSave(true);
+    assert.deepEqual([h.env.saved[0].attr, h.env.saved[0].slot], ['iron', 2], '足す (鉄甲の第2編成) で保存していない');
+    assert.equal(h._smk.now, null, '保存のあとに特定の属性へ進んだ');
+    assert.ok(h.env.body().includes('📷 足したい編成の 2 枚を選ぶ') && h.env.body().includes('鉄甲PT を 26.00B で登録しました'), '保存のあと、続けて足す入口に戻らない');
+    // ボス名が読めない → 属性は決めない (当てずっぽうにしない)・押せない → 上の属性を押すと決まる
+    h.env.ocrOf = { c: { bossName: null, totalDamage: 27e9, characters: T('abcde') } };
+    await h.handleSmkFiles(files('c'));
+    assert.equal(h._smk.draft.attr, null, '読めないのに属性を決めた');
+    assert.ok(h.env.body().includes('属性が決まりませんでした'), '属性を選ぶように言っていない');
+    assert.equal(h.env.els.get('smkSaveNext').disabled, true, '属性が無いのに保存できる');
+    h._smkGoAttr('fire');
+    assert.equal(h._smk.draft.attr, 'fire');
+    h._smkChooseSlot(2);
+    await h._smkSave(false);
+    assert.deepEqual([h.env.saved[1].attr, h.env.saved[1].slot], ['fire', 2], '選んだ属性で保存していない');
+    // 今回のボスに無いボス名 → そう言う
+    const u = makeEnv({ db: { 7: five() } });
+    await u.openMySelfMock();
+    u.env.ocrOf = { a: { bossName: 'ナゾノボス', totalDamage: 20e9, characters: T('abcde') } };
+    await u.handleSmkFiles(files('a'));
+    assert.ok(u._smk.draft.attr === null && u.env.body().includes('ボス「ナゾノボス」は今回のボスに見当たりません'), '見当たらないボスを言っていない');
+    // 手で入力は属性を選んでから (属性が無いままでは開かない)
+    const m = makeEnv({ db: { 7: five() } });
+    await m.openMySelfMock();
+    m._smkManual();
+    assert.equal(m._smk.phase, 'pick', '属性が無いのに手で入力を開いた');
+    // どの属性も 3 つ → 足す入口は出さない
+    const full = ['wind', 'iron', 'fire', 'electric', 'water'].flatMap((a, i) => [1, 2, 3].map(n => R(a, n, 20 + n, `${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[i * 5]}${n}xyz`)));
+    const f = makeEnv({ db: { 7: full } });
+    await f.openMySelfMock();
+    assert.ok(f.env.body().includes('どの属性も 3 つ登録済み') && !f.env.body().includes('足したい編成'), '15 編成なのに足す入口を出した');
+    // 枠が飛んでいる (① を消して ② だけ) → 「第2編成を直す」(並び順の「1 つ目」と言わない)
+    const g = makeEnv({ db: { 7: [R('water', 2, 18, 'FGHIJ')] } });
+    await g.openMySelfMock('water');
+    assert.ok(g.env.body().includes('第2編成') && !g.env.body().includes('第1編成') && !g.env.body().includes('つ目'), '一覧の番号が実際の枠でない');
+    await g.openMySelfMock('water', 2);
+    assert.ok(g.env.body().includes('水冷PT の 第2編成を直す'), '「直す」の番号が実際の枠でない');
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

@@ -133,7 +133,7 @@
     /**
      * 保存先の枠 (編成①②③ — メンバーには見せない・決めたこと ③)。
      *   edit = 「直す」で開いた枠 → その枠 / 同じ編成がもうある → その枠 (ダメージの更新) / その属性に登録が無い → ① /
-     *   ほかの編成がある → 聞く (「1 つ目を置き換える / 2 つ目の編成として足す」・§2-2 ④)。足せるのは空いている枠があるとき (1 属性 3 つまで)
+     *   ほかの編成がある → 聞く (「第1編成を置き換える / 第2編成として足す」= 実際の枠の番号・2026-12-08 から。§2-2 ④)。足せるのは空いている枠があるとき (1 属性 3 つまで)
      *   ★ 同じ = 新しい 5 人 (3 人以上読めていれば) が全員その編成に入っている (mockIntakeDomain.defaultSlot と同じ決め方。保存の関数も同じ編成の枠へ寄せる)
      * @param {{ existing: Array<{slot, team, dmgB}>, chars: string[], editSlot?: number|null }} a
      * @returns {{ mode:'edit'|'same'|'new'|'ask', slot?:number, replace?:Array<{slot, team, dmgB, nth:number}>, add?:number|null }}
@@ -278,20 +278,23 @@
      * @returns {{ squads:number, attrs:number, missing:string[], steps:Array<{key:'three'|'b5'|'five', done:boolean, have:number, need:number}>,
      *             current:'three'|'b5'|'five'|null, triples:number|null, complete:boolean, b5:{have:number, need:number, overlap:boolean}|null, counts:Object<string, number> }}
      *   counts = 属性ごとの編成の数 (同じ顔ぶれは 1 つ — タイルの「N 編成」と b5.have を同じ数え方にする: Codex 2026-12-07)
-     *   b5.overlap = ボス 5 の弱点に別の編成が 2 つ以上あるのに、キャラが被っていて 2 つそろわない
+     *   b5.overlap = ボス 5 の弱点に編成 (枠) が 2 つ以上あるのに、キャラが被っていて 2 つそろわない (同じ顔ぶれが 2 つの枠にある場合も)
      *   ★ squads / triples は Lv1〜3 で使える編成だけ (ボス 5 の弱点に 2 編成以上あれば枠 ② 以降を除く = ソルバーの secondB5Lv4Only)
      */
-    function homeSummary({ order, teams, b5Weak = null, late = false, resolve = null } = {}) {
+    // homeSummary と dupMarks が同じ一覧を使う (同じ顔ぶれは 1 つ・名前は正規化・Lv1〜3 で使える編成 = early)
+    function homeLists({ order, teams, b5Weak = null, resolve = null } = {}) {
         const ord = (Array.isArray(order) && order.length ? order : ATTR_KEYS).filter(isAttr);
         const ordAll = [...ord, ...ATTR_KEYS.filter(a => !ord.includes(a))];
         const res = typeof resolve === 'function' ? resolve : (c) => c;
         const tm = (a) => (teams && Array.isArray(teams[a]) ? teams[a] : []);
         // 編成の一覧: 同じ属性の同じ顔ぶれは 1 つ (旧データ・まとめ損ねた行で数が狂わないように)。キャラの無い編成は照合できないのでまとめない
-        const list = [];
+        //   raw = まとめる前の枠ごとの編成 (ボス 5 の弱点の被りの判定と印に使う — 同じ顔ぶれを ① と ② に入れると、まとめた一覧では 1 つになり「被り」が見えなかった: Codex 2026-12-08)
+        const list = [], raw = [];
         const seen = new Set();
         for (const a of ordAll) {
             for (const t of tm(a)) {
                 const chars = [...new Set(names(t && t.team).map(c => normChar(res(c) || c)).filter(Boolean))];
+                raw.push({ attr: a, chars, slot: Number(t && t.slot) || 1 });
                 if (chars.length) {
                     const key = a + '|' + [...chars].sort().join('|');
                     if (seen.has(key)) continue;
@@ -304,6 +307,11 @@
         //   (ソルバーの secondB5Lv4Only・段階 5 — 数え方は行の数 = optimal-plan.js の clean.length >= 2 と同じ)。数えると、朝しか出られない人が「3 凸ぶん ✓」なのに 2 凸しか組まれない
         const b5Rows = isAttr(b5Weak) ? tm(b5Weak).length : 0;
         const early = list.filter(x => !(b5Rows >= 2 && x.attr === b5Weak && x.slot >= 2));
+        return { ord, ordAll, res, tm, list, raw, early, b5Rows };
+    }
+
+    function homeSummary({ order, teams, b5Weak = null, late = false, resolve = null } = {}) {
+        const { ordAll, tm, list, raw, early, b5Rows } = homeLists({ order, teams, b5Weak, resolve });
         const squads = maxDisjoint(early);
         const counts = {};
         for (const x of list) counts[x.attr] = (counts[x.attr] || 0) + 1;
@@ -321,15 +329,42 @@
         const steps = [{ key: 'three', have: squads, need: 3, done: squads >= 3 }];
         let b5 = null;
         if (late && isAttr(b5Weak)) {
-            // ボス 5 用の 2 編成 = キャラの被らない 2 つ (同じキャラは 1 日 1 回 — 被っていると Lv4 の 2 凸目に使えない)
-            const b5List = list.filter(x => x.attr === b5Weak);
+            // ボス 5 用の 2 編成 = キャラの被らない 2 つ (同じキャラは 1 日 1 回 — 被っていると Lv4 の 2 凸目に使えない)。
+            //   まとめる前の枠ごとの行で見る: 同じ顔ぶれが ① と ② にあると 2 行 (ソルバーは ② を Lv4 だけで使う) なのに 2 つそろわない = 被り (have は同じ顔ぶれをまとめても同じ数)
+            const b5List = raw.filter(x => x.attr === b5Weak);
             const have = Math.min(2, maxDisjoint(b5List));
             b5 = { have, need: 2, overlap: b5List.length >= 2 && have < 2 };
             steps.push({ key: 'b5', have, need: 2, done: have >= 2 });
         }
         steps.push({ key: 'five', have: attrs, need: 5, done: attrs >= 5 });
         const cur = steps.find(s => !s.done) || null;
-        return { squads, attrs, missing, steps, current: cur ? cur.key : null, triples, complete: !cur, b5, counts };
+        // lv4 = 枠 ② 以降を Lv4 だけで使う属性 (ボス 5 の弱点に 2 行以上) か null。カードの「第2編成からは Lv4 で使います」と同じ判定 (枠の番号で見る)
+        const lv4 = (isAttr(b5Weak) && b5Rows >= 2) ? b5Weak : null;
+        return { squads, attrs, missing, steps, current: cur ? cur.key : null, triples, complete: !cur, b5, counts, lv4 };
+    }
+
+    /**
+     * 📸 あなたの模擬 の「同じキャラ」の印 (2026-12-08 ふるり: 足りない理由のときだけ)。
+     *   ① 3 凸ぶんに足りない (sum.attrs > 0 かつ sum.squads < 3) → Lv1〜3 で使う編成 (homeSummary の early) の中で 2 つ以上に入るキャラ
+     *   ② ボス 5 の編成どうしが被る (sum.b5.overlap) → ボス 5 の弱点の編成の中で 2 つ以上に入るキャラ
+     *   支援キャラが複数の属性に入るのは普通なので、いつもは付けない。① では同じ顔ぶれの重なり (同じ属性・同じ 5 人) は 1 つとして数える (sameMemo が別に言う)。
+     *   ② はまとめる前の枠ごと (ボス 5 の弱点の ① と ② が同じ顔ぶれなら両方に印 — 2 行あるのに 2 つそろわない理由がそれ)
+     * @returns {{ has:(attr:string, slot:number, name:string)=>boolean, size:number }}
+     */
+    function dupMarks({ order, teams, b5Weak = null, resolve = null, sum = null } = {}) {
+        const { res, raw, early } = homeLists({ order, teams, b5Weak, resolve });
+        const out = new Set();
+        const mark = (rows) => {
+            const cnt = new Map();
+            rows.forEach(x => x.chars.forEach(c => cnt.set(c, (cnt.get(c) || 0) + 1)));
+            rows.forEach(x => x.chars.forEach(c => { if (cnt.get(c) > 1) out.add(`${x.attr}|${x.slot}|${c}`); }));
+        };
+        if (sum && sum.attrs > 0 && sum.squads < 3) mark(early);
+        if (sum && sum.b5 && sum.b5.overlap && isAttr(b5Weak)) mark(raw.filter(x => x.attr === b5Weak));   // まとめる前の枠ごと (同じ顔ぶれの ① と ② の両方に印)
+        return {
+            has: (attr, slot, name) => out.has(`${attr}|${Number(slot) || 1}|${normChar(res(name) || name)}`),
+            size: out.size,
+        };
     }
 
     /**
@@ -356,5 +391,5 @@
         return { phase: 'pre', days };
     }
 
-    root.selfMockDomain = { ATTR_KEYS, ATTR_JP, teamsOf, progress, nextAttr, readOutcome, addMismatch, saveCheck, slotPlan, slotOf, parseDamage, refOf, sanity, presets, crossDups, maxDisjoint, homeSummary, homePhase };
+    root.selfMockDomain = { ATTR_KEYS, ATTR_JP, teamsOf, progress, nextAttr, readOutcome, addMismatch, saveCheck, slotPlan, slotOf, parseDamage, refOf, sanity, presets, crossDups, maxDisjoint, homeSummary, dupMarks, homePhase };
 })(typeof window !== 'undefined' ? window : globalThis);
