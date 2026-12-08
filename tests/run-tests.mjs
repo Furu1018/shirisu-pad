@@ -15618,16 +15618,24 @@ console.log('\n🧱 組む: 駒を 1 個ずつ外す (2026-10-31 ふるり「嵌
         // 配線: 切り替えは置き場だけ描き直す・一覧は頭から / ブロックを替えたら「置ける」に戻す / 次のピースを押したら知らせを消す / 選ぶ前の確かめも同じ数え方
         const dl = fnU('function _obDelegate(host)', '// 🧭 ピースを押した');
         assert.ok(/const vw = e\.target\.closest\('\[data-ob-view\]'\); if \(vw\) \{ _obTraySetView\(vw\.dataset\.obView\); return; \}/.test(dl), '切り替えの受け口');
-        // 押した時刻 (_ob.acted) は、駒を変える操作の関数が 処理中の門 と 確かめ を通ったあとに控える。どこを押しても控える (受け口の頭) と、処理中の空押しのあとの見回りの変化まで知らせる (Codex 監査 102933a B)
+        // 押した時刻 (_ob.acted) は、駒を変える操作の関数が 門 (処理中・「いま」が進んだ・置けない)・確かめ (padConfirm)・通信 をぜんぶ通って、駒が実際に変わる所で控える。
+        //   受け口の頭 / 関数の頭で控えると、処理中の空押し・断られた操作のあとの見回りの変化まで知らせる (Codex 監査 102933a B・6dd8ea2 B)
         assert.ok(!/_ob\.acted/.test(dl), '押した時刻を受け口の頭で控えている');
-        for (const [a, b] of [['        function _obDropAuto(key, bossNumber) {', '        async function _obPlace('], ['        async function _obPlace(bossNumber) {', '        async function _obUnpin('],
-            ['        async function _obAuto() {', '        async function _obReset('], ['        async function _obReleasePast(resId) {', '        function _obAfterChange(']]) {
-            const body = fnU(a, b);
-            assert.ok(body && /^[^\n]*\n\s*if \(_ob\.busy\) return;\s*\n\s*_ob\.acted = Date\.now\(\);/.test(body), a.trim() + ': 処理中の門のあとに押した時刻を控えていない');
+        assert.equal((html.match(/_ob\.acted = Date\.now\(\);/g) || []).length, 7, '押した時刻を控える所は 7 つ (置く・外す ×2・🧮・やり直す・過ぎた仮置き・下書きの取り込み)');
+        const F = { drop: fnU('        function _obDropAuto(key, bossNumber) {', '        async function _obPlace('), place: fnU('        async function _obPlace(bossNumber) {', '        async function _obUnpin('), unpin: fnU('        async function _obUnpin(resId) {', '        async function _obAuto('),
+            auto: fnU('        async function _obAuto() {', '        async function _obReset('), reset: fnU('        async function _obReset() {', '        // ピースの塗りと上の文字'), past: fnU('        async function _obReleasePast(resId) {', '        function _obAfterChange('),
+            draft: fnU('        async function _obDraftImport(playerId) {', '        async function _obPeersTick() {') };
+        for (const [k, src] of Object.entries(F)) {
+            assert.equal((src.match(/_ob\.acted = Date\.now\(\);/g) || []).length, 1, k + ': 押した時刻を控える所が 1 つでない');
+            assert.ok(!/if \(_ob\.busy\) return;\s*\n\s*_ob\.acted/.test(src), k + ': 関数の頭 (処理中の門の直後) で控えている');
         }
-        assert.ok(/\{ ok: 'やり直す', danger: true \}\)\)\) return;\s*\n\s*_ob\.acted = Date\.now\(\);/.test(html) && /\{ ok: '取り込む' \}\)\)\) return;\s*\n\s*_ob\.acted = Date\.now\(\);/.test(html), 'やり直す / 下書きの取り込み: 確かめのあとに押した時刻を控えていない');
-        //   手で置いた駒を外す (_obUnpin) は、「いま」が進んだ門 (古い盤から外さない) のあと
-        assert.ok(/もう一度押してください'\); return; \} \}\s*\n\s*_ob\.acted = Date\.now\(\);[^\n]*\n\s*const bb = window\.blockBuildDomain, rb = window\.raidBlocksDomain;/.test(fnU('        async function _obUnpin(resId) {', '        async function _obAuto(')), '手で置いた駒を外す: 押した時刻を控えていない');
+        assert.ok(/if \(!_obSame\(epoch, sid\)\) return;\s*\n\s*_ob\.acted = Date\.now\(\);[^\n]*\n\s*_ob\.sel = null;\s*\n\s*_ob\.skip\.get\(idx\)\?\.delete\(piece\.key\);/.test(F.place), '置く: DB に入ったあとに控えていない (置けなかったときにも控える)');
+        assert.ok(/if \(ok && _obSame\(epoch, sid\)\) \{\s*\n\s*_ob\.acted = Date\.now\(\);/.test(F.unpin), '手で置いた駒を外す: 外れたあとに控えていない');
+        assert.ok(/renderOpsBuild\(\); return; \}\s*\n\s*_ob\.acted = Date\.now\(\);[^\n]*\n\s*_obSkipAdd\(ctx\.idx, String\(key\)\);/.test(F.drop), '自動の駒を外す: 外せたあとに控えていない');
+        assert.ok(/if \(!_obSame\(epoch, sid\)\) return;\s*\n\s*_ob\.acted = Date\.now\(\);[^\n]*\n\s*_ob\.plans\.set\(idx, plan\);/.test(F.auto), '🧮: 組めたあとに控えていない');
+        assert.ok(/\{ ok: 'やり直す', danger: true \}\)\)\) return;[\s\S]*?if \(_ob\.busy\) return;[\s\S]*?_ob\.busy = true;\s*\n\s*_ob\.acted = Date\.now\(\);[^\n]*\n\s*try \{/.test(F.reset), 'やり直す: 確かめと、そのあとの門を通ってから控えていない');
+        assert.ok(/const ok = await _resvTransition\(Number\(resId\), 'released', \{ expectFrom: 'pinned', reason: 'ops', done: '📌 過ぎたブロックの仮置きを外しました' \}\);\s*\n\s*if \(ok\) _ob\.acted = Date\.now\(\);/.test(F.past), '過ぎた仮置きを外す: 外れたあとに控えていない');
+        assert.ok(/\{ ok: '取り込む' \}\)\)\) return;[\s\S]*?もう一度押してください'\); return;\s*\n\s*\}\s*\n\s*_ob\.acted = Date\.now\(\);[^\n]*\n\s*const got = new Set\(idxs\);/.test(F.draft), '下書きの取り込み: 確かめ直しの門を通ってから控えていない');
         assert.ok(/if \(blkBtn\) \{ _ob\.idx = Number\(blkBtn\.dataset\.obBlk\); _ob\.sel = null; _obTray\.view = 'ok'; _ob\.more = false; _ob\.etcOpen = false; renderOpsBuild\(\); return; \}/.test(dl), 'ブロックを替えても前のブロックの切り替え・くわしく・ℹ が残る');
         const sv = fnU('function _obTraySetView(v)', 'function _obTraySetSort(v)');
         assert.ok(/_obTray\.view = _OB_TRAY_VIEWS\.some\(x => x\[0\] === v\) \? v : 'ok';\s*\n\s*_obTrayRepaint\(\);/.test(sv) && /list\.scrollTop = 0;/.test(sv) && !/_ob\.sel\s*=|_ob\.view\s*=/.test(sv), '切り替えが置き場だけを描き直していない / 選んだピースを変える');
