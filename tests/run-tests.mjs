@@ -15403,7 +15403,7 @@ console.log('\n🧱 組む: 駒を 1 個ずつ外す (2026-10-31 ふるり「嵌
         assert.ok(/_ob\.view = \(v && v\.key === key && v\.idx === ctx\.idx\) \? null : \{ key, idx: ctx\.idx \};/.test(pe) && !/_obUnpin|_obDropAuto|supabase/.test(pe), '詳細を押すと外れる / もう一度押しても閉じない');
         assert.ok(/if \(nt && !_ob\.sel\) \{ showNotification\(nt\.dataset\.obNote\); return; \}/.test(d), 'ピースを選んでいるのに 🔒 の駒の上の行に置けない');
         const d2 = fnU('function _obDelegate(host)', "host.addEventListener('dragover'");
-        assert.ok(/host\.addEventListener\('click', \(e\) => \{\s*\n\s*_ob\.acted = Date\.now\(\);[^\n]*\n\s*if \(_ob\.busy\) return;/.test(d2) && /host\.addEventListener\('dragstart', \(e\) => \{ if \(_ob\.busy\) \{ e\.preventDefault\(\); return; \}/.test(d2), '処理の途中に選択・ドラッグ・ブロックの切り替えができる');
+        assert.ok(/host\.addEventListener\('click', \(e\) => \{\s*\n\s*if \(_ob\.busy\) return;/.test(d2) && /host\.addEventListener\('dragstart', \(e\) => \{ if \(_ob\.busy\) \{ e\.preventDefault\(\); return; \}/.test(d2), '処理の途中に選択・ドラッグ・ブロックの切り替えができる');
     });
     test('★ 外したあとも ほかの駒は残る (指紋を付け直す・決定のままでなくなる・後ろは要組み直し) / 🧮 で戻さない / 置き直す・やり直す で戻る / 置いたピースを押すと詳細 (外れない・2026-11-27)', () => {
         const rm = fnU('function _obRemoveFromPlan(idx, blocks, piece, rows)', 'const _obSkipAdd');
@@ -15598,15 +15598,36 @@ console.log('\n🧱 組む: 駒を 1 個ずつ外す (2026-10-31 ふるり「嵌
         m._obTrayNoteUpdate(ctx, t.states); ob.acted = Date.now(); m._obTrayNoteUpdate(ctx2, t2.states);
         assert.deepEqual([ob.trayNote.nNg, ob.trayNote.nOk, ob.trayNote.toNg], [1, 0, [['B1 撃破 ✓', 1]]], '置いた直後に「置けない」へ移った枚数と理由');
         assert.ok(/<p class="ob-tray-note" role="status">→ <span class="ng">1 枚が「置けない」へ \(B1 撃破 ✓ 1\)<\/span><\/p>/.test(m._obTrayNoteHtml()), '知らせの 1 行');
-        m._obTrayNoteUpdate(ctx, t.states);
+        // 押した時刻は最初の変化で使い切る (続けて来た見回りの変化まで「押した直後」に数えない: Codex 監査 102933a B)
+        assert.equal(ob.acted, 0, '知らせを出したのに、押した時刻を使い切っていない');
+        // 変化の無い描き直しでは残す (置いた直後に 2 回描く)。1 分たてば消す (古い知らせを残し続けない)
+        m._obTrayNoteUpdate(ctx2, t2.states); assert.ok(ob.trayNote, '変化の無い描き直しで知らせが消えた (置いた直後に 2 回描く)');
+        ob.trayNote.at = Date.now() - 61000; m._obTrayNoteUpdate(ctx2, t2.states); assert.equal(ob.trayNote, null, '1 分たっても知らせが残る');
+        // 外した → 戻った枚数
+        ob.acted = Date.now(); m._obTrayNoteUpdate(ctx, t.states);
         assert.deepEqual([ob.trayNote.nNg, ob.trayNote.nOk], [0, 1]); assert.ok(/<span class="ok">1 枚が「置ける」に戻りました<\/span>/.test(m._obTrayNoteHtml()), '外したら戻った枚数');
-        m._obTrayNoteUpdate(ctx, t.states); assert.ok(ob.trayNote, '変化の無い描き直しで知らせが消えた (置いた直後に 2 回描く)');
-        m._obTrayNoteUpdate({ ...ctx, idx: 0 }, t.states); assert.equal(ob.trayNote, null, 'ブロックを替えても前のブロックの知らせが残る');
+        // 押していない変化 (見回り・ほかの運営の変更) が起きたら、前の知らせはもう古い → 消す (その変化は知らせない)
+        m._obTrayNoteUpdate(ctx2, t2.states); assert.equal(ob.trayNote, null, '押していない変化のあとも、前の知らせが残る / その変化を知らせた');
+        // 15 秒より前の操作は数えない
+        m._obTrayNoteUpdate(ctx, t.states); ob.acted = Date.now() - 16000; m._obTrayNoteUpdate(ctx2, t2.states); assert.equal(ob.trayNote, null, '15 秒より前の操作のあとの変化を知らせた');
+        // ブロックを替えたら捨てる
+        m._obTrayNoteUpdate(ctx, t.states); ob.acted = Date.now(); m._obTrayNoteUpdate(ctx2, t2.states); assert.ok(ob.trayNote);
+        m._obTrayNoteUpdate({ ...ctx2, idx: 0 }, t2.states); assert.equal(ob.trayNote, null, 'ブロックを替えても前のブロックの知らせが残る');   // 札の区分は同じ (変化なし) でも、ブロックが違えば捨てる
         assert.deepEqual([m._obNgShort({ group: 'ng', why: 'dup' }), m._obNgShort({ group: 'ng', why: 'none' }), m._obNgShort({ group: 'ng', why: 'used' }), m._obNgShort({ group: 'ng', why: 'boss', st: { why: 'lv4' } }), m._obNgShort({ group: 'ng', why: 'boss', st: { why: 'none' } }), m._obNgShort({ group: 'ok' })],
             ['キャラ被り', '置ける凸なし', 'キャラ使用済み', 'Lv4 はボス 5 だけ', '相手のボスがいない', ''], '知らせの理由の言い方');
         // 配線: 切り替えは置き場だけ描き直す・一覧は頭から / ブロックを替えたら「置ける」に戻す / 次のピースを押したら知らせを消す / 選ぶ前の確かめも同じ数え方
         const dl = fnU('function _obDelegate(host)', '// 🧭 ピースを押した');
-        assert.ok(/const vw = e\.target\.closest\('\[data-ob-view\]'\); if \(vw\) \{ _obTraySetView\(vw\.dataset\.obView\); return; \}/.test(dl) && /_ob\.acted = Date\.now\(\);/.test(dl), '切り替えの受け口 / 押した時刻を控えていない');
+        assert.ok(/const vw = e\.target\.closest\('\[data-ob-view\]'\); if \(vw\) \{ _obTraySetView\(vw\.dataset\.obView\); return; \}/.test(dl), '切り替えの受け口');
+        // 押した時刻 (_ob.acted) は、駒を変える操作の関数が 処理中の門 と 確かめ を通ったあとに控える。どこを押しても控える (受け口の頭) と、処理中の空押しのあとの見回りの変化まで知らせる (Codex 監査 102933a B)
+        assert.ok(!/_ob\.acted/.test(dl), '押した時刻を受け口の頭で控えている');
+        for (const [a, b] of [['        function _obDropAuto(key, bossNumber) {', '        async function _obPlace('], ['        async function _obPlace(bossNumber) {', '        async function _obUnpin('],
+            ['        async function _obAuto() {', '        async function _obReset('], ['        async function _obReleasePast(resId) {', '        function _obAfterChange(']]) {
+            const body = fnU(a, b);
+            assert.ok(body && /^[^\n]*\n\s*if \(_ob\.busy\) return;\s*\n\s*_ob\.acted = Date\.now\(\);/.test(body), a.trim() + ': 処理中の門のあとに押した時刻を控えていない');
+        }
+        assert.ok(/\{ ok: 'やり直す', danger: true \}\)\)\) return;\s*\n\s*_ob\.acted = Date\.now\(\);/.test(html) && /\{ ok: '取り込む' \}\)\)\) return;\s*\n\s*_ob\.acted = Date\.now\(\);/.test(html), 'やり直す / 下書きの取り込み: 確かめのあとに押した時刻を控えていない');
+        //   手で置いた駒を外す (_obUnpin) は、「いま」が進んだ門 (古い盤から外さない) のあと
+        assert.ok(/もう一度押してください'\); return; \} \}\s*\n\s*_ob\.acted = Date\.now\(\);[^\n]*\n\s*const bb = window\.blockBuildDomain, rb = window\.raidBlocksDomain;/.test(fnU('        async function _obUnpin(resId) {', '        async function _obAuto(')), '手で置いた駒を外す: 押した時刻を控えていない');
         assert.ok(/if \(blkBtn\) \{ _ob\.idx = Number\(blkBtn\.dataset\.obBlk\); _ob\.sel = null; _obTray\.view = 'ok'; _ob\.more = false; _ob\.etcOpen = false; renderOpsBuild\(\); return; \}/.test(dl), 'ブロックを替えても前のブロックの切り替え・くわしく・ℹ が残る');
         const sv = fnU('function _obTraySetView(v)', 'function _obTraySetSort(v)');
         assert.ok(/_obTray\.view = _OB_TRAY_VIEWS\.some\(x => x\[0\] === v\) \? v : 'ok';\s*\n\s*_obTrayRepaint\(\);/.test(sv) && /list\.scrollTop = 0;/.test(sv) && !/_ob\.sel\s*=|_ob\.view\s*=/.test(sv), '切り替えが置き場だけを描き直していない / 選んだピースを変える');

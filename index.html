@@ -3308,6 +3308,7 @@
             #opsBuild .ob-tool .ob-rng { margin-left: 0; }
             #opsBuild .ob-view { flex: 1 1 100%; flex-wrap: nowrap; }
             #opsBuild .ob-view button { flex: 1 1 0; padding: 0 4px; font-size: 12px; }
+            #opsBuild .ob-fa { padding: 0 6px 0 4px; } #opsBuild .ob-fa img { width: 24px; height: 24px; }   /* 属性アイコン 5 つを 1 行に (390px) */
             #opsBuild .ob-decide { order: 6; margin: 0; align-items: stretch; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); gap: 8px; }
             #opsBuild button.ob-decide-btn { white-space: normal; padding: 8px 12px; }
             #opsBuild label.ob-same { font-size: 12px; }
@@ -17634,6 +17635,7 @@
             if (!idxs.length) { showNotification(pk0.why === 'base' ? '手前のブロックの組み方があなたの画面と違うので、この下書きは取り込めません' : (pk0.why === 'old' ? '前の版の PAD で組んだ下書きなので取り込めません' : '手で置いた駒が変わったので、この下書きは取り込めません')); renderOpsBuild(); return; }
             const names = idxs.map(k => ctx.blocks[k].short).join('・');
             if (!(await padConfirm(`${who} さんの下書きを取り込みますか？\n\n・あなたの ${names} の 🧮 の結果は、この下書きに置き換わります\n・✅ 決定はまだされません (メンバーには何も届きません)`, { ok: '取り込む' }))) return;
+            _ob.acted = Date.now();   // 🧩 駒を変える操作を受け付けた (知らせ _obTrayNoteUpdate)
             // 答えを待つ間に変わった (処理が始まった・シーズン・いまのブロック・駒) → 確かめた中身と違うので止める
             const s2 = opsStore.get(), c2 = s2 ? _obCtx(s2) : null;
             if (_ob.busy || !c2 || String(s2.season?.id) !== String(snap.season.id) || c2.first !== ctx.first || pick(c2).idxs.join() !== idxs.join()) {
@@ -17691,6 +17693,8 @@
             const usedOf = (mid) => { const k = String(mid); if (!used.has(k)) used.set(k, bb.usedHereOf(o, k)); return used.get(k); };
             return new Map((ctx.tray || []).map(p => [p.key, bb.trayState({ piece: p, ov: ctx.ov, idx: ctx.idx, first: ctx.first, usedHere: usedOf(p.memberId) })]));
         }
+        // 🧩「N 枚が 置けない へ」の知らせ (_obTrayNoteUpdate) は、この端末で駒を変える操作 (置く・外す・🧮・やり直す・下書きの取り込み) を受け付けた直後の変化だけ。
+        //   その操作の関数が、処理中の門 (_ob.busy) と確かめ (padConfirm) を通ったあとに _ob.acted を控える — どこを押しても控えると、処理中の空押しのあとの見回りの変化まで「押した直後」に数える (Codex 監査 102933a B)
         // 置けない札が「置ける」から移ったときの短い理由 (知らせの 1 行に数える)
         function _obNgShort(s) {
             if (!s || s.group !== 'ng') return '';
@@ -17705,8 +17709,10 @@
         function _obTrayNoteUpdate(ctx, states) {
             const tag = `${opsStore.get()?.season?.id ?? ''}|${ctx.idx}`, prev = _ob.trayPrev;
             if (!prev || prev.tag !== tag) _ob.trayNote = null;
-            // ★ 知らせるのは、この画面を押した直後の変化だけ (_ob.acted = 🧱 組む の中を最後に押した時刻)。開いたときの読み込み (決定の読み戻し)・見回り・ほかの運営の変更では出さない
-            else if (Date.now() - (_ob.acted || 0) < 15000) {
+            // ★ 知らせるのは、この端末で駒を変える操作をした直後の変化だけ (_ob.acted = 置く・外す・🧮・やり直す・下書きの取り込み の関数が控えた時刻から 15 秒・最初の変化で使い切る)。開いたときの読み込み (決定の読み戻し)・見回り・ほかの運営の変更では出さない。
+            //   押していない変化が起きたら、前の知らせはもう古い → 消す。変化が無くても 1 分たてば消す (次に描き直したとき・Codex 監査 102933a B: 古い知らせが残り続けた)
+            else {
+                const fresh = Date.now() - (_ob.acted || 0) < 15000;
                 const toNg = new Map(); let nNg = 0, nOk = 0;
                 for (const p of ctx.tray) {
                     const a = prev.map.get(p.key), b = states.get(p.key);
@@ -17714,7 +17720,8 @@
                     if (a === 'ok' && b.group === 'ng') { const why = _obNgShort(b); toNg.set(why, (toNg.get(why) || 0) + 1); nNg++; }
                     else if (a === 'ng' && b.group === 'ok') nOk++;
                 }
-                if (nNg || nOk) _ob.trayNote = { tag, nNg, nOk, toNg: [...toNg].sort((x, y) => (x[0] < y[0] ? -1 : (x[0] > y[0] ? 1 : 0))) };
+                if (nNg || nOk) { _ob.trayNote = fresh ? { tag, at: Date.now(), nNg, nOk, toNg: [...toNg].sort((x, y) => (x[0] < y[0] ? -1 : (x[0] > y[0] ? 1 : 0))) } : null; if (fresh) _ob.acted = 0; }
+                else if (_ob.trayNote && Date.now() - (_ob.trayNote.at || 0) > 60000) _ob.trayNote = null;
             }
             _ob.trayPrev = { tag, map: new Map(ctx.tray.map(p => [p.key, states.get(p.key)?.group || ''])) };
         }
@@ -18243,7 +18250,6 @@
             // 一覧の高さ合わせ (_obFit) は、🧱 組む が見えるようになったとき・幅が変わったときにも (裏で描いたあとにサブタブを開いた・窓の大きさを変えた)
             if (typeof ResizeObserver === 'function') new ResizeObserver(() => _obFit()).observe(host);
             host.addEventListener('click', (e) => {
-                _ob.acted = Date.now();   // 🧩「N 枚が 置けない へ」の知らせは、押した直後の変化だけ (_obTrayNoteUpdate)
                 if (_ob.busy) return;   // 処理の途中はブロックの切り替えもピースの選択も受けない (終わったあとの選択が古くなる: Codex 指摘)
                 // ℹ そのほか (PC は見出しの行から下に開く) は、外を押したら閉じる (開け閉めは toggle が _ob.etcOpen に覚える)
                 if (_ob.etcOpen && !e.target.closest('[data-ob-etc]')) { _ob.etcOpen = false; host.querySelector('[data-ob-etc]')?.removeAttribute('open'); }
@@ -18373,6 +18379,7 @@
         //   拘束が変わるので、この端末で 🧮 した結果は次の描画で指紋が合わずに「要組み直し」になる (正しい — 外した駒を使って組み直す)
         async function _obReleasePast(resId) {
             if (_ob.busy) return;
+            _ob.acted = Date.now();   // 🧩 駒を変える操作を受け付けた (知らせ _obTrayNoteUpdate)
             _ob.busy = true;
             try {
                 await _resvTransition(Number(resId), 'released', { expectFrom: 'pinned', reason: 'ops', done: '📌 過ぎたブロックの仮置きを外しました' });
@@ -18413,6 +18420,7 @@
         // 自動の駒を外す: DB には何も書かない (自動の結果は端末のメモリだけ)。🧮 を押し直しても戻らないよう覚える
         function _obDropAuto(key, bossNumber) {
             if (_ob.busy) return;
+            _ob.acted = Date.now();   // 🧩 駒を変える操作を受け付けた (知らせ _obTrayNoteUpdate)
             const snap = opsStore.get(); const ctx = snap ? _obCtx(snap) : null;
             if (!ctx) return;
             if (_ob.idx != null && ctx.idx !== _ob.idx) { _ob.sel = null; renderOpsBuild(); showNotification('⏱ いまのブロックが進みました (再編成時間に入った・時間が過ぎた)。画面を合わせたので、もう一度押してください'); return; }   // 再レビュー ui-2
@@ -18425,6 +18433,7 @@
         }
         async function _obPlace(bossNumber) {
             if (_ob.busy) return;
+            _ob.acted = Date.now();   // 🧩 駒を変える操作を受け付けた (知らせ _obTrayNoteUpdate)
             const rv = window.reservationsDomain, bb = window.blockBuildDomain;
             const snap = opsStore.get(); const ctx = snap ? _obCtx(snap) : null;
             if (!ctx || !rv || !bb) return;
@@ -18475,6 +18484,7 @@
             if (_ob.busy) return;
             // ⏱ 描いたあとに「いま」が進んだ — 古い盤から外さない (過ぎたブロックの 📌 は ✓ を確かめる確認の経路へ・後ろの結果を消さない: 再レビュー flow-1)
             { const s0 = opsStore.get(); const c0 = s0 ? _obCtx(s0) : null; if (c0 && _ob.idx != null && c0.idx !== _ob.idx) { _ob.sel = null; renderOpsBuild(); showNotification('⏱ いまのブロックが進みました (再編成時間に入った・時間が過ぎた)。画面を合わせたので、もう一度押してください'); return; } }
+            _ob.acted = Date.now();   // 🧩 駒を変える操作を受け付けた (知らせ _obTrayNoteUpdate)
             const bb = window.blockBuildDomain, rb = window.raidBlocksDomain;
             const row = (_ob.pins || []).find(r => Number(r.id) === Number(resId)) || null;
             const snap = opsStore.get();
@@ -18504,6 +18514,7 @@
         // 🧮 残りを自動で組む: そのブロックの始まりの盤面 (前のブロックを実行したことにした盤面) から、そのブロックに出られる人で組む。手で置いた駒 (📌) は動かさない
         async function _obAuto() {
             if (_ob.busy) return;
+            _ob.acted = Date.now();   // 🧩 駒を変える操作を受け付けた (知らせ _obTrayNoteUpdate)
             const snap = opsStore.get(); const ctx = snap ? _obCtx(snap) : null;
             if (!ctx) return;
             const idx = ctx.idx, blk = ctx.blocks[idx];
@@ -18562,6 +18573,7 @@
             const blk = ctx.blocks[ctx.idx];
             const mine = ctx.pins.filter(r => r.status === 'pinned' && window.blockBuildDomain.pinBlockIdx(r, ctx.blocks) === ctx.idx);   // 約束 (承認済み) は外さない
             if (!(await padConfirm(`${blk.short} をやり直しますか？\n\n・手で置いた駒 ${mine.length} 件を外します\n・自動で組んだ結果を捨てます (後ろのブロックは組み直しが要ります)`, { ok: 'やり直す', danger: true }))) return;
+            _ob.acted = Date.now();   // 🧩 駒を変える操作を受け付けた (知らせ _obTrayNoteUpdate)
             // 答えを待つ間に、ほかの操作が始まった・シーズンや「いま」のブロックが変わった → 確認した範囲と違うので止める (外すのは確認で言った駒だけ)
             if (_ob.busy) return;
             { const s2 = opsStore.get(), c2 = s2 ? _obCtx(s2) : null; if (!c2 || String(s2.season?.id) !== String(snap.season.id) || c2.idx !== ctx.idx) { _ob.sel = null; renderOpsBuild(); showNotification('⏱ 確認している間にブロックかシーズンが変わりました。画面を合わせたので、もう一度押してください'); return; } }
