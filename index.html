@@ -18578,11 +18578,12 @@
             if (_ob.busy) return;
             { const s2 = opsStore.get(), c2 = s2 ? _obCtx(s2) : null; if (!c2 || String(s2.season?.id) !== String(snap.season.id) || c2.idx !== ctx.idx) { _ob.sel = null; renderOpsBuild(); showNotification('⏱ 確認している間にブロックかシーズンが変わりました。画面を合わせたので、もう一度押してください'); return; } }
             _ob.busy = true;
-            _ob.acted = Date.now();   // 🧩 駒が変わる (この端末の操作) → 知らせ _obTrayNoteUpdate。門・確かめ・通信をぜんぶ通ったあとに控える (Codex 監査 6dd8ea2 B)
             try {
                 const epoch = _ob.epoch, sid = snap.season.id;
-                for (const r of mine) if (r.status === 'pinned') await _resvTransition(Number(r.id), 'released', { expectFrom: 'pinned', reason: 'ops', quiet: true });
-                if (_obSame(epoch, sid)) { _obAfterChange(ctx.idx); _ob.skip.delete(ctx.idx); }
+                let moved = false;   // 駒が実際に変わったか (仮置きが外れた・自動で組んだ結果を捨てた)。通信に失敗して何も変わらなければ、押した時刻を控えない (Codex 監査 b4e83d0)
+                for (const r of mine) if (r.status === 'pinned') { if (await _resvTransition(Number(r.id), 'released', { expectFrom: 'pinned', reason: 'ops', quiet: true })) moved = true; }
+                if (_obSame(epoch, sid)) { if (_ob.plans.has(ctx.idx)) moved = true; _obAfterChange(ctx.idx); _ob.skip.delete(ctx.idx); }
+                if (moved) _ob.acted = Date.now();   // 🧩 駒が変わる (この端末の操作) → 知らせ _obTrayNoteUpdate。門・確かめ・通信をぜんぶ通ったあとに控える (Codex 監査 6dd8ea2 B)
                 showNotification(`${blk.short} をやり直しました`);
             } finally {
                 _ob.busy = false;
