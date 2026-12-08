@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ホームの模擬カード 見本</title>
+<meta name="claude:search" content="しりすこPAD のホーム画面にある「あなたの模擬」カードを、属性アイコン・ダメージ・5 人の顔が並ぶ行に作り替える見本。第1・第2・第3編成まで登録したときの見え方を、登録の数とスマホ・タブレット・PC の幅を切り替えて、いまの形と見比べられる。データは見本用の架空のメンバー。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="current.css">
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--t-ink); font-family: 'Inter', 'Noto Sans JP', system-ui, 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', sans-serif; font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--ops); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+/* ===== 見本のページの枠 (アプリではない所) ===== */
+.mk-top { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; padding: 8px 14px; background: var(--t-ink); color: var(--card); }
+.mk-grp { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.mk-grp > span { font-size: 11px; font-weight: 800; color: rgba(var(--paper-rgb), .72); margin-right: 2px; white-space: nowrap; }
+.mk-grp button { min-height: 32px; padding: 0 10px; border-radius: 999px; border: 1.5px solid rgba(var(--paper-rgb), .28); background: transparent; color: var(--card); font-size: 12px; font-weight: 800; white-space: nowrap; }
+.mk-grp button[aria-pressed="true"] { background: var(--card); color: var(--t-ink); border-color: var(--card); }
+@media (max-width: 760px) { .mk-top { position: static; } }
+.mk-wrap { max-width: 1420px; margin: 0 auto; padding: 16px 14px 48px; }
+.mk-intro h1 { margin: 0 0 6px; font-family: 'Manrope', 'Noto Sans JP', system-ui, sans-serif; font-size: 20px; font-weight: 800; line-height: 1.35; text-wrap: balance; }
+.mk-intro p { margin: 0 0 12px; max-width: 46em; font-size: 14px; line-height: 1.75; color: var(--t-body); }
+.mk-stage { display: flex; justify-content: center; margin: 4px 0 8px; }
+.mk-fit { position: relative; flex: none; }
+.mk-frame { position: absolute; left: 0; top: 0; transform-origin: 0 0; background: var(--bg); border: 1px solid rgba(var(--ink-rgb), .14); border-radius: 22px; overflow: hidden; }
+.mk-meter { margin: 0 auto 26px; max-width: 46em; text-align: center; font-size: 12px; font-weight: 700; color: var(--t-body); font-variant-numeric: tabular-nums; }
+.mk-meter b { color: var(--t-ink); }
+.mk-h2 { margin: 30px 0 4px; font-family: 'Manrope', 'Noto Sans JP', system-ui, sans-serif; font-size: 16px; font-weight: 800; }
+.mk-sub { margin: 0 0 12px; max-width: 46em; font-size: 12px; line-height: 1.7; color: var(--t-body); }
+.mk-gal { display: flex; flex-wrap: wrap; gap: 16px 14px; align-items: flex-start; }
+.mk-gal figure { margin: 0; width: 358px; max-width: 100%; }
+.mk-gal figcaption { margin: 0 0 6px 4px; font-size: 12px; font-weight: 800; color: var(--t-strong); }
+.mk-gal figcaption small { font-weight: 700; color: var(--t-muted); margin-left: 6px; }
+.mk-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.mk-note { background: var(--card); border: 1px solid rgba(var(--ink-rgb), .06); border-radius: 14px; padding: 14px 16px; }
+.mk-note h3 { margin: 0 0 8px; font-size: 14px; font-weight: 900; }
+.mk-note ul, .mk-note ol { margin: 0; padding-left: 1.3em; font-size: 12px; line-height: 1.75; color: var(--t-body); }
+.mk-note li + li { margin-top: 5px; }
+.mk-note b { color: var(--t-ink); }
+.mk-q { counter-reset: q; display: grid; gap: 10px; }
+.mk-q > div { background: var(--card); border: 1px solid rgba(var(--ink-rgb), .06); border-radius: 14px; padding: 12px 16px; }
+.mk-q h3 { margin: 0 0 4px; font-size: 14px; font-weight: 900; }
+.mk-q h3::before { counter-increment: q; content: counter(q) '. '; color: var(--ops); }
+.mk-q p { margin: 0; font-size: 12px; line-height: 1.75; color: var(--t-body); }
+.mk-q .rec { display: inline-block; margin-top: 6px; font-size: 11px; font-weight: 900; padding: 3px 9px; border-radius: 999px; background: var(--ops-bg); color: var(--ops-on); }
+.mk-toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 80; max-width: min(92vw, 520px); padding: 10px 16px; border-radius: 14px; background: var(--t-ink); color: var(--card); font-size: 12px; font-weight: 800; line-height: 1.6; box-shadow: 0 8px 22px rgba(0, 0, 0, .25); }
+#twin { position: absolute; left: -9999px; top: 0; visibility: hidden; }
+
+/* ===== アプリの枠の見本 (ホームのほかの部品は形だけ) ===== */
+.ph-bar { display: flex; align-items: center; justify-content: space-between; height: 52px; padding: 0 16px; background: var(--card); border-bottom: 1px solid var(--line); font-weight: 900; }
+.ph-me { font-size: 12px; font-weight: 800; padding: 5px 10px; border-radius: 999px; background: var(--s2); color: var(--t-strong); }
+.ph-body { padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.mk-frame[data-dev="xs"] .ph-body { padding: 12px 12px 16px; }
+.ph-h { margin: 0; font-size: 20px; font-weight: 900; }
+.ph-nav { display: flex; justify-content: space-around; padding: 10px 6px 14px; background: var(--card); border-top: 1px solid var(--line); font-size: 11px; font-weight: 800; color: var(--t-muted); }
+.ph-nav b { color: var(--t-ink); }
+.pc { display: flex; align-items: stretch; }
+.pc-side { flex: none; width: 232px; padding: 18px 14px; background: var(--card); border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 800; color: var(--t-body); }
+.pc-side .logo { font-size: 16px; font-weight: 900; color: var(--t-ink); margin-bottom: 10px; }
+.pc-side span { padding: 9px 12px; border-radius: 14px; }
+.pc-side span.on { background: var(--t-ink); color: var(--card); }
+.pc-main { flex: 1 1 0; min-width: 0; padding: 20px 22px 26px; }
+.pc-tabs { display: flex; gap: 6px; padding: 10px 16px; background: var(--card); border-bottom: 1px solid var(--line); font-size: 12px; font-weight: 800; color: var(--t-body); }
+.pc-tabs span { padding: 7px 12px; border-radius: 999px; }
+.pc-tabs span.on { background: var(--t-ink); color: var(--card); }
+.pc-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; grid-auto-flow: row dense; margin-top: 12px; align-items: start; }
+.pc-grid > [data-span="6"] { grid-column: span 6; }
+.pc-grid > [data-span="12"] { grid-column: span 12; }
+.card { background: var(--card); border-radius: 22px; padding: 16px; box-shadow: 0 1px 2px rgba(20, 22, 26, .04), 0 10px 26px rgba(20, 22, 26, .06); border: 1px solid rgba(var(--ink-rgb), .045); min-width: 0; }
+.card.dc-hero { background: var(--t-ink); border-color: transparent; box-shadow: 0 8px 22px rgba(0, 0, 0, .25); }
+.stub { opacity: .62; }
+.stub h4 { margin: 0 0 8px; font-size: 14px; font-weight: 900; display: flex; justify-content: space-between; gap: 8px; }
+.stub h4 small { font-size: 11px; font-weight: 800; color: var(--t-muted); white-space: nowrap; }
+.stub i { display: block; height: 10px; border-radius: 999px; background: var(--s2); margin-top: 7px; }
+.stub.dc-hero h4, .stub.dc-hero h4 small { color: var(--card); }
+.stub.dc-hero i { background: rgba(var(--paper-rgb), .2); }
+.stub.prof { display: flex; align-items: center; gap: 12px; }
+.stub.prof .av { flex: none; width: 44px; height: 44px; border-radius: 999px; background: var(--s2); }
+.stub.prof b { font-size: 16px; font-weight: 900; }
+.stub.prof small { display: block; font-size: 11px; font-weight: 800; color: var(--t-muted); }
+.foldline { position: absolute; left: 0; right: 0; height: 0; border-top: 2px dashed var(--ops-solid); pointer-events: none; z-index: 3; }
+.mk-meter i { display: inline-block; width: 26px; border-top: 2px dashed var(--ops-solid); vertical-align: middle; margin-right: 4px; }
+
+/* ===== 新しい形: 属性ごとの行 (アプリに入れるときは、このかたまりを入れる) ===== */
+.mym-body { container: mymc / inline-size; }
+.mym-rows { container: mym / inline-size; margin-bottom: 10px; }
+.mym-side > :last-child { margin-bottom: 0; }
+.mym-cols { display: none; }
+.mym-attr { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 8px; align-items: start; padding: 2px 0; }
+.mym-attr + .mym-attr { border-top: 1px solid var(--line); }
+.mym-ic { display: flex; flex-direction: column; align-items: center; gap: 0; padding-top: 3px; font-size: 11px; font-weight: 900; color: var(--t-body); line-height: 1.25; }
+.mym-ic img { width: 30px; height: 30px; display: block; }
+.mym-los { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.mym-lo { --f: 24px; display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 40px; padding: 2px 4px; border: none; border-radius: 8px; background: transparent; color: var(--t-ink); text-align: left; }
+.mym-lo:hover { background: var(--s1); }
+.mym-lo.first { --f: 30px; min-height: 46px; }
+.mym-no { flex: none; width: 14px; font-size: 12px; font-weight: 900; color: var(--t-muted); text-align: center; }
+.mym-lo.first .mym-no { color: var(--t-ink); }
+.mym-d { flex: none; min-width: 48px; font-size: 14px; font-weight: 900; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.mym-lo.first .mym-d { font-size: 16px; min-width: 56px; }
+.mym-d small { font-size: 11px; font-weight: 800; color: var(--t-muted); margin-left: 1px; }
+.mym-faces { display: inline-flex; gap: 3px; flex: none; }
+.mym-f { position: relative; flex: none; width: var(--f); height: var(--f); }
+.mym-f img { width: 100%; height: 100%; display: block; border-radius: 8px; background: var(--t-ink); }
+.mym-f.dup img { outline: 2px solid var(--warn-solid); outline-offset: 1px; }
+.mym-f.dup::after { content: ''; position: absolute; right: -4px; bottom: -4px; width: 11px; height: 11px; border-radius: 999px; background: var(--warn-solid); border: 2px solid var(--card); }
+.mym-cnt { flex: none; margin-left: auto; font-size: 11px; font-weight: 900; padding: 2px 6px; border-radius: 999px; background: var(--s2); color: var(--t-strong); }
+.mym-lo.first.more { --f: 28px; }
+.mym-go { flex: none; margin-left: auto; padding-left: 2px; font-size: 16px; font-weight: 900; color: var(--t-muted); }
+.mym-cap { margin: 0 0 4px 4px; font-size: 11px; font-weight: 700; line-height: 1.5; color: var(--t-muted); }
+.mym-slot { display: none; }
+.mym-rest { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.mym-rows + .mym-rest { padding-top: 10px; border-top: 1px solid var(--line); }
+.mym-rest > span { font-size: 11px; font-weight: 900; color: var(--t-muted); margin-right: 2px; }
+.mym-add { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; padding: 0 11px 0 7px; border-radius: 999px; border: 1.5px dashed var(--track); background: var(--card); color: var(--t-body); font-size: 12px; font-weight: 900; }
+.mym-add img { width: 24px; height: 24px; display: block; }
+.mym-add i { font-style: normal; font-size: 14px; color: var(--ops); }
+.mym-dot { display: inline-block; width: 10px; height: 10px; border-radius: 999px; background: var(--warn-solid); vertical-align: -1px; margin-right: 3px; }
+button.mym-fold.sub { margin-top: 0; }
+/* 幅が中くらい (タブレットなど): 第1 は 1 行・第2 と 第3 は横に並べる */
+@container mym (min-width: 500px) {
+    .mym-los { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 8px; }
+    .mym-lo { --f: 24px; }
+    .mym-lo:not(.first) .mym-go { display: none; }
+    .mym-lo.first, .mym-lo.first.more { grid-column: 1 / -1; --f: 34px; }
+    .mym-cap { grid-column: 1 / -1; }
+}
+/* カードが広い (PC・横いっぱい): 左に編成・右に段とボタン */
+@container mymc (min-width: 900px) {
+    .mym-grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; column-gap: 24px; align-items: start; }
+    .mym-rows { margin-bottom: 0; }
+    .mym-rows + .mym-rest { margin: 10px 0 0; }
+}
+/* さらに広い (1366px〜 の PC): 第1 | 第2 | 第3 の列。列の見出しが番号の代わり・空きの次の列に「＋」 */
+@container mymc (min-width: 1040px) {
+    .mym-cols { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 8px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+    .mym-cols > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 8px; font-size: 11px; font-weight: 900; color: var(--t-muted); }
+    .mym-cols span { padding-left: 4px; }
+    .mym-attr { align-items: center; }
+    .mym-ic { padding-top: 0; }
+    .mym-los { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; }
+    .mym-lo, .mym-lo.first { grid-column: var(--col); grid-row: 1; --f: 26px; min-height: 46px; }
+    .mym-lo .mym-d, .mym-lo.first .mym-d { font-size: 16px; min-width: 56px; }
+    .mym-no, .mym-go { display: none; }
+    .mym-cap { grid-column: 2 / -1; grid-row: 2; }
+    .mym-slot { display: flex; grid-column: var(--col); grid-row: 1; align-items: center; min-height: 40px; padding: 0 8px; border: none; border-radius: 8px; background: transparent; color: var(--t-muted); font-size: 12px; font-weight: 800; }
+    .mym-slot:hover { background: var(--s1); color: var(--ops); }
+    .mym-fold.sub[data-act="more"] { display: none; }
+}
+@container mymc (min-width: 1240px) { .mym-lo, .mym-lo.first { --f: 30px; } }
+/* 幅が狭い (320px の端末): 顔を小さく・矢印を出さない */
+@container mym (max-width: 300px) {
+    .mym-attr { grid-template-columns: 34px minmax(0, 1fr); column-gap: 4px; }
+    .mym-ic img { width: 26px; height: 26px; }
+    .mym-lo { --f: 22px; gap: 4px; }
+    .mym-lo.first { --f: 25px; }
+    .mym-lo.first .mym-d { min-width: 50px; }
+    .mym-go { display: none; }
+}
+/* 黒いカードの上 (反転する面だけ) */
+#myMocksCard.dc-hero .mym-attr + .mym-attr, #myMocksCard.dc-hero .mym-rows + .mym-rest { border-top-color: rgba(var(--paper-rgb), .16); }
+#myMocksCard.dc-hero .mym-lo, #myMocksCard.dc-hero .mym-lo.first .mym-no { color: var(--card); }
+#myMocksCard.dc-hero .mym-lo:hover { background: rgba(var(--paper-rgb), .1); }
+#myMocksCard.dc-hero .mym-ic, #myMocksCard.dc-hero .mym-no, #myMocksCard.dc-hero .mym-d small, #myMocksCard.dc-hero .mym-go, #myMocksCard.dc-hero .mym-rest > span, #myMocksCard.dc-hero .mym-cap { color: rgba(var(--paper-rgb), .72); }
+#myMocksCard.dc-hero .mym-f.dup::after { border-color: var(--t-ink); }
+#myMocksCard.dc-hero .mym-cnt { background: rgba(var(--paper-rgb), .14); color: var(--card); }
+#myMocksCard.dc-hero .mym-add { background: rgba(var(--paper-rgb), .06); border-color: rgba(var(--paper-rgb), .34); color: var(--card); }
+#myMocksCard.dc-hero .mym-add i { color: var(--card); }
+#myMocksCard.dc-hero .mym-slot, #myMocksCard.dc-hero .mym-cols > div { color: rgba(var(--paper-rgb), .72); }
+#myMocksCard.dc-hero .mym-cols { border-bottom-color: rgba(var(--paper-rgb), .16); }
+</style>
+</head>
+<body>
+<header class="mk-top" aria-label="見本の切り替え">
+    <div class="mk-grp" data-key="state"><span>登録</span></div>
+    <div class="mk-grp" data-key="dev"><span>端末</span><button data-v="sp">スマホ</button><button data-v="xs">小さいスマホ</button><button data-v="tab">タブレット</button><button data-v="pc">PC</button></div>
+    <div class="mk-grp" data-key="form"><span>形</span><button data-v="new">新しい形</button><button data-v="old">いまの形</button></div>
+    <div class="mk-grp" data-key="more"><span>第2・第3編成</span><button data-v="all">いつも出す</button><button data-v="fold">畳む</button></div>
+    <div class="mk-grp" data-key="span"><span>PC の幅</span><button data-v="full">横いっぱい</button><button data-v="half">半分</button></div>
+    <div class="mk-grp" data-key="phase"><span>時期</span><button data-v="pre">前日まで</button><button data-v="day">当日</button></div>
+    <div class="mk-grp" data-key="who"><span>だれ</span><button data-v="member">メンバー</button><button data-v="ops">運営</button></div>
+</header>
+<div class="mk-wrap">
+    <section class="mk-intro">
+        <h1>ホームの「あなたの模擬」— 第3編成まで見える形</h1>
+        <p>属性のタイル (名前と数字だけ) を、<b>属性アイコン・ダメージ・5 人の顔</b>が並ぶ行に替える案です。第2・第3編成は同じ属性の下に続きます。上の切り替えで、登録の数・端末・いまの形を替えて見比べてください。編成を押すと、何が開くかを下に出します。</p>
+    </section>
+    <div class="mk-stage"><div class="mk-fit" id="fit"><div class="mk-frame" id="frame"></div></div></div>
+    <p class="mk-meter" id="meter"></p>
+
+    <h2 class="mk-h2">登録の数ごとに並べて見る (スマホの幅)</h2>
+    <p class="mk-sub">多くの人は 5〜6 編成です。たくさん登録した人だけ、カードが縦に伸びます。</p>
+    <div class="mk-gal" id="gal"></div>
+
+    <h2 class="mk-h2">変わる所・変えない所</h2>
+    <div class="mk-cols">
+        <div class="mk-note"><h3>変わる所</h3><ul>
+            <li><b>タイル → 属性ごとの行</b>: 属性アイコン・第1編成のダメージ・5 人の顔。行を押すと、その編成を直すシートが開きます。</li>
+            <li><b>第2・第3編成</b>は同じ属性の下に細い行で続きます。PC の広い幅では「第1 | 第2 | 第3」の列になります。</li>
+            <li><b>「登録した編成を見る・直す ▾」は無くなります</b> (行がそのまま一覧なので、開く手間が要りません)。</li>
+            <li><b>まだの属性</b>は 1 行のアイコンにまとめます (押すとその属性の登録へ)。</li>
+            <li><b>同じキャラの印</b> (橙の丸) は「3 凸ぶんに足りない理由」になっているときだけ付けます。</li>
+            <li>ボス 5 の弱点の属性には「第2編成からは Lv4 で使います」と 1 行添えます。</li>
+            <li><b>運営のホームにも同じカード</b>を出します (自分の模擬をここから登録・直す)。</li>
+        </ul></div>
+        <div class="mk-note"><h3>変えない所</h3><ul>
+            <li>段 (① 3 凸ぶん → ② ボス 5 用 2 編成 → ③ 5 属性) と「キャラ被りなしで組める 3 凸: N 通り」。</li>
+            <li>「次はこの属性を」という指定や、撮り直しの催促はしません。</li>
+            <li>置き場所: 前日まではプロフィールのすぐ下、当日はヒーローの下 (3 凸を済ませたら元の位置)。</li>
+            <li>黒いカードは 1 枚だけ (3 凸ぶんに足りない間はこのカードが黒・ヒーローは白)。</li>
+            <li>登録のシートの中身 (スクショ 2 枚・手で入力・🗑 消す)。</li>
+            <li>編成の順番の入れ替えボタンは付けていません。ボス 5 の弱点だけは、第1編成が Lv1〜3 用・第2編成からが Lv4 用です。</li>
+        </ul></div>
+    </div>
+
+    <h2 class="mk-h2">決めてほしいこと</h2>
+    <div class="mk-q">
+        <div><h3>第2・第3編成は、いつも出すか・畳むか</h3><p>上の「第2・第3編成」で切り替えられます。いつも出すと、登録した編成が開かずに全部見えます。畳むと第1編成だけが並び、「ほかの編成を見る」で開きます (15 編成の人でもカードが短い)。</p><span class="rec">おすすめ: いつも出す</span></div>
+        <div><h3>PC ではカードを横いっぱいにしてよいか</h3><p>いまはヒーローと半分ずつです。横いっぱいにすると、左に「第1 | 第2 | 第3」の表・右に段とボタンが並び、15 編成でもカードが短く収まります。そのかわりヒーローは下の段になります。半分のままだとヒーローの隣に並びますが、カードは縦に長くなります。上の「端末 › PC」と「PC の幅」で見比べられます。</p><span class="rec">おすすめ: 横いっぱい</span></div>
+        <div><h3>運営のホームは、メンバーと同じでよいか</h3><p>同じカード・同じ置き場所・同じ黒の決まりにする案です。運営のヒーローに出ている「模擬を登録」の案内は、このカードに任せます。ほかの人のぶんは今までどおり 運営 › 👥 › 📸 模擬 です。</p><span class="rec">おすすめ: 同じ</span></div>
+        <div><h3>同じキャラの印は、どこまで付けるか</h3><p>支援キャラが複数の属性に入るのは普通なので、いつも付けると印だらけになります。「登録 › 3 属性」で、足りない理由のときだけ付けた形を見られます。</p><span class="rec">おすすめ: 足りない理由のときだけ</span></div>
+    </div>
+</div>
+<div id="twin" aria-hidden="true"></div>
+<div class="mk-toast" id="toast" role="status" hidden></div>
+
+<script src="domain.js"></script>
+<script src="data.js"></script>
+<script>
+(() => {
+    const M = window.MOCK, sm = window.selfMockDomain;
+    const $ = (s, r = document) => r.querySelector(s);
+    const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const SLOT = ['①', '②', '③'], STEP_JP = { three: '3 凸ぶん', b5: 'ボス 5 用 2 編成', five: '5 属性' };
+    const DEV = { sp: { w: 390, fold: 760 }, xs: { w: 320, fold: 520 }, tab: { w: 768, fold: 950 }, pc: { w: 1366, fold: 630 } };
+    const ui = { state: 's4', dev: 'sp', form: 'new', more: 'all', phase: 'pre', who: 'member', span: 'full', open: false, listOpen: false };
+    const jp = (a) => M.attrs[a].name;
+    const stOf = (id) => M.states.find(s => s.id === id);
+
+    // 数え方・文はアプリと同じ (selfMockDomain.homeSummary)。form で言い回しだけ替える
+    function model(st, form) {
+        const teams = st.teams;
+        const sum = sm.homeSummary({ order: M.order, teams, b5Weak: M.b5Weak, late: st.late });
+        const pre = ui.phase === 'pre';
+        const black = pre && sum.squads < 3;
+        const missing = sum.missing.length;
+        const lead = !black ? '📸 あなたの模擬' : sum.attrs === 0 ? '📸 模擬を登録しよう' : `📸 3 凸ぶんまで あと ${3 - sum.squads} 部隊`;
+        const tag = pre ? 'レイドまで あと 3 日' : `${sum.attrs} / 5 属性`;
+        const b5Ask = !!(sum.b5 && (teams[M.b5Weak] || []).length > sum.b5.have);
+        const tri = (sum.triples != null && sum.squads >= 3) ? `キャラ被りなしで組める 3 凸: <b>${sum.triples} 通り</b>。` : '';
+        const few = `本番は 3 回凸でき、同じキャラは 1 日 1 回まで。いまの登録ではキャラ被りなしで ${sum.squads} 部隊です。`;
+        let why = '', line = '';
+        if (black) why = sum.attrs === 0 ? '模擬戦の<b>結果画面</b>と<b>戦闘履歴</b>のスクショ 2 枚を選ぶだけ。あなたの火力が凸プランに入ります (1 属性 30 秒)。好きな属性からどうぞ。' : few;
+        if (sum.current === 'three') {
+            if (!black) line = sum.attrs === 0 ? '模擬戦の<b>結果画面</b>と<b>戦闘履歴</b>のスクショ 2 枚で 1 属性。好きな属性から登録してください。' : few;
+            if (sum.attrs && !missing) line += `${line ? ' ' : ''}キャラが被らない別の編成は、${form === 'new' ? '下の「＋ 別の編成を足す」から足せます。' : '属性を押して「別の編成」から足せます。'}`;
+        } else if (sum.current === 'b5') {
+            line = sum.b5.overlap
+                ? `${tri}ボス 5 (${jp(M.b5Weak)}PT) の編成どうしに同じキャラがいます。同じキャラは 1 日 1 回なので、キャラの被らない編成がもう 1 つあると、Lv4 で凸が余りにくくなります。`
+                : `${tri}18 時以降に出られるので、ボス 5 (${jp(M.b5Weak)}PT) の編成が${sum.b5.have ? 'もう 1 つ' : ' 2 つ'}あると、Lv4 で凸が余りにくくなります。`;
+        } else if (sum.current === 'five') line = `${tri}好きな属性・編成を足すほど、運営が組める形が増えます。`;
+        else if (sum.complete) line = `${tri}全部そろっています。育成が進んだら、${form === 'new' ? '編成' : 'タイル'}を押して撮り直すと数字が合います。`;
+        const steps = sum.attrs ? `<div class="mym-steps" role="list" aria-label="模擬の段">${sum.steps.map((x, i) => {
+            const k = x.done ? 'done' : x.key === sum.current ? 'now' : 'todo';
+            return `<span role="listitem" class="mym-step ${k}">${SLOT[i]} ${STEP_JP[x.key]}${x.done ? ' ✓' : ` ${x.have} / ${x.need}`}</span>`;
+        }).join('')}</div>` : '';
+        let main = '', mainKind = '';
+        if (missing) { main = `<button type="button" class="mym-main" data-act="main">${sum.attrs ? '📸 続きを登録する' : '📸 スクショから登録する'}</button>`; mainKind = 'next'; }
+        else if (sum.current === 'b5' && sum.b5 && sum.b5.have >= 1) { main = `<button type="button" class="mym-main" data-act="b5">＋ ボス 5 用の 2 編成目を登録する</button>`; mainKind = 'b5'; }
+        const foot = sum.attrs === 0 ? '<p class="mym-foot">スクショが無いときはシートの中の「✏️ 手で入力」で。それも難しければ Discord へ (運営が登録します)。</p>' : '';
+        const dups = sm.crossDups({ teams, order: M.order });
+        const memo = dups.length ? `<p class="mym-foot">メモ: ${dups.slice(0, 2).map(x => `${jp(x.a)}と${jp(x.b)}に同じキャラ (${esc(x.chars.slice(0, 2).join('・'))})`).join(' / ')}${dups.length > 2 ? ` ほか ${dups.length - 2} 組` : ''} — 同じキャラは 1 日 1 回なので同じ日には片方だけ。凸プランはそれを見て組みます。</p>` : '';
+        return { sum, black, missing, lead, tag, b5Ask, why, line, steps, main, mainKind, foot, memo, total: M.order.reduce((n, a) => n + (teams[a] || []).length, 0) };
+    }
+    // 同じキャラの印: 足りない理由になっているときだけ (3 凸ぶんに足りない / ボス 5 の編成どうしが被る)
+    function marksOf(st, sum) {
+        const out = new Set();
+        const all = M.order.flatMap(a => (st.teams[a] || []).map(t => ({ a, t })));
+        const mark = (list) => {
+            const cnt = new Map();
+            list.forEach(x => x.t.team.forEach(c => cnt.set(c, (cnt.get(c) || 0) + 1)));
+            list.forEach(x => x.t.team.forEach(c => { if (cnt.get(c) > 1) out.add(`${x.a}|${x.t.slot}|${c}`); }));
+        };
+        if (sum.attrs && sum.squads < 3) mark(all);
+        if (sum.b5 && sum.b5.overlap) mark(all.filter(x => x.a === M.b5Weak));
+        return out;
+    }
+    const face = (a, t, c, marks) => `<span class="mym-f${marks.has(`${a}|${t.slot}|${c}`) ? ' dup' : ''}"><img src="${M.charFile[c]}" alt="${esc(c)}" title="${esc(c)}"></span>`;
+
+    // ---- 新しい形 ----
+    function newBody(st, m) {
+        const { sum } = m, teams = st.teams, marks = marksOf(st, sum);
+        const fold = ui.more === 'fold', shut = fold && !ui.open;
+        const extra = m.total - M.order.filter(a => (teams[a] || []).length).length;
+        const rows = M.order.filter(a => (teams[a] || []).length).map(a => {
+            const list = teams[a], b5 = a === M.b5Weak && list.length >= 2;
+            const los = list.map((t, i) => `<button type="button" class="mym-lo${i === 0 ? ' first' : ''}${i === 0 && shut && list.length > 1 ? ' more' : ''}" style="--col:${t.slot}"${i > 0 && shut ? ' hidden' : ''} data-act="edit" data-attr="${a}" data-slot="${t.slot}" aria-label="${jp(a)}PT 第${t.slot}編成 ${t.dmgB.toFixed(1)}B を直す">`
+                + `<span class="mym-no" aria-hidden="true">${SLOT[t.slot - 1]}</span><span class="mym-d">${t.dmgB.toFixed(1)}<small>B</small></span>`
+                + `<span class="mym-faces">${t.team.map(c => face(a, t, c, marks)).join('')}</span>`
+                + (i === 0 && shut && list.length > 1 ? `<span class="mym-cnt">+${list.length - 1}</span>` : `<span class="mym-go" aria-hidden="true">›</span>`) + '</button>').join('');
+            const slot = (list.length < 3 && !shut) ? `<button type="button" class="mym-slot" style="--col:${list.length + 1}" data-act="add" data-attr="${a}">＋ 足す</button>` : '';
+            const cap = (b5 && !shut) ? '<p class="mym-cap">第2編成からは Lv4 (ボス 5 が無限 HP になってから) で使います。</p>' : '';
+            return `<div class="mym-attr a-${a}"><div class="mym-ic" title="${jp(a)}PT"><img src="${M.attrs[a].icon}" alt="${jp(a)}"><span>B${M.bossOf[a]}</span></div><div class="mym-los">${los}${slot}${cap}</div></div>`;
+        }).join('');
+        const head = '<div class="mym-cols" aria-hidden="true"><span></span><div><span>第1編成</span><span>第2編成</span><span>第3編成</span></div></div>';
+        const rest = sum.missing.length ? `<div class="mym-rest"><span>${sum.attrs ? 'まだの属性' : '属性'}</span>${M.order.filter(a => sum.missing.includes(a)).map(a => `<button type="button" class="mym-add" data-act="add" data-attr="${a}" aria-label="${jp(a)}PT を登録する"><img src="${M.attrs[a].icon}" alt="">B${M.bossOf[a]}<i aria-hidden="true">＋</i></button>`).join('')}</div>` : '';
+        const dupWhy = (m.black && marks.size) ? ' <span style="white-space:nowrap"><i class="mym-dot"></i>の付いたキャラ</span>が 2 つの編成に入っています。' : '';
+        const foldBtn = (fold && extra > 0) ? `<button type="button" class="mym-fold sub" data-act="fold" aria-expanded="${ui.open}">${ui.open ? 'たたむ ▴' : `ほかの編成 (${extra}) を見る ▾`}</button>` : '';
+        const addBtn = (!m.main && m.total < 15) ? `<button type="button" class="mym-fold sub" data-act="more"${foldBtn ? ' style="margin-top:8px"' : ''}>＋ 別の編成を足す</button>` : '';
+        const note = sum.attrs ? `<p class="mym-foot">編成を押すと直せます。${ui.who === 'ops' ? 'ほかの人のぶんは 運営 › 👥 › 📸 模擬 で。' : ''}</p>` : '';
+        const memo = (sum.squads < 3 || (sum.b5 && sum.b5.overlap)) ? m.memo : '';   // 同じキャラのメモは、足りない理由のときだけ (顔が見えているので)
+        return `<div class="mym-body">${m.why ? `<p class="mym-why">${m.why}${dupWhy}</p>` : ''}<div class="mym-grid"><div class="mym-left">${rows ? `<div class="mym-rows">${head}${rows}</div>` : ''}${rest}</div>`
+            + `<div class="mym-side">${m.steps}${m.line ? `<p class="mym-line">${m.line}</p>` : ''}${m.main}${foldBtn}${addBtn}${m.foot}${sum.attrs ? memo : ''}${note}</div></div></div>`;
+    }
+    // ---- いまの形 (アプリの renderMyMocksReadonly と同じ並び) ----
+    function oldBody(st, m, listOpen) {
+        const { sum } = m, teams = st.teams;
+        const tiles = M.order.map(a => {
+            const list = teams[a] || [], n = sum.counts[a] || 0;
+            const needB5 = !!(sum.b5 && a === M.b5Weak && sum.b5.have < 2 && n > 0);
+            const best = list.reduce((x, t) => Math.max(x, t.dmgB), 0);
+            const inner = list.length ? `<b>B${M.bossOf[a]} ${jp(a)}</b><span class="mym-dmg">${best.toFixed(1)}B</span><span class="mym-sub">${needB5 ? '＋ 2 つ目' : `${n} 編成`}</span>`
+                : `<b>B${M.bossOf[a]} ${jp(a)}</b><span class="mym-plus" aria-hidden="true">＋</span><span class="mym-sub">まだ</span>`;
+            return `<button type="button" class="mym-tile a-${a}${list.length ? '' : ' empty'}${needB5 ? ' b5' : ''}" data-act="tile" data-attr="${a}">${inner}</button>`;
+        }).join('');
+        let fold = '';
+        if (sum.attrs) {
+            const rows = M.order.filter(a => (teams[a] || []).length).map(a => teams[a].map((t, i) => `<div class="mym-row"><span class="mym-pt a-${a}">${jp(a)}${teams[a].length > 1 ? ` ${i + 1}` : ''}</span><span class="mym-team">${t.team.map(c => `<img src="${M.charFile[c]}" alt="${esc(c)}" title="${esc(c)}" style="width:22px;height:22px;border-radius:4px;margin-right:3px">`).join('')}</span><span class="mym-rdmg">${t.dmgB.toFixed(1)}<small>B</small></span><button type="button" class="mym-btn" data-act="edit" data-attr="${a}" data-slot="${t.slot}">直す</button></div>`).join('')).join('');
+            const note = '<p class="mym-foot">読み取りが違っていたら「直す」。消したいときは「直す」の中の 🗑。スクショが撮れないときはシートの「✏️ 手で入力」で、それも難しければ Discord へ (運営が登録します)。</p>';
+            fold = `<div class="mym-list"${listOpen ? '' : ' hidden'}>${rows}${m.memo}${note}</div><button type="button" class="mym-fold" data-act="list" aria-expanded="${listOpen}">${listOpen ? 'たたむ ▴' : '登録した編成を見る・直す ▾'}</button>`;
+        }
+        return (m.why ? `<p class="mym-why">${m.why}</p>` : '') + `<div class="mym-tiles" role="group" aria-label="属性ごとの模擬 (ボスの順)">${tiles}</div>` + m.steps + (m.line ? `<p class="mym-line">${m.line}</p>` : '') + m.main + m.foot + fold;
+    }
+    function cardHtml(st, form, { id = true, span = 6, listOpen = ui.listOpen } = {}) {
+        const m = model(st, form);
+        const body = form === 'new' ? newBody(st, m) : oldBody(st, m, listOpen);
+        return { m, html: `<section class="card${m.black ? ' dc-hero' : ''}" ${id ? 'id="myMocksCard"' : ''} data-span="${span}" data-mock><div class="mym-head"><div class="mym-title">${m.lead}</div><span class="mym-tag">${m.tag}</span></div><div>${body}</div></section>` };
+    }
+
+    // ---- ホームの枠 (ほかの部品は形だけ) ----
+    const stub = (title, sub, span, lines, cls = '') => `<section class="card stub ${cls}" data-span="${span}"><h4>${title}<small>${sub}</small></h4>${'<i></i>'.repeat(lines).replace('<i></i>', '<i style="width:86%"></i>').replace(/<i><\/i>$/, '<i style="width:58%"></i>')}</section>`;
+    function frameHtml(st) {
+        const pc = ui.dev === 'pc', wide = pc || ui.dev === 'tab';
+        const span = (wide && ui.form === 'new' && ui.span === 'full') ? 12 : 6;
+        const { m, html: mock } = cardHtml(st, ui.form, { span });
+        const prof = `<section class="card stub prof" data-span="12"><span class="av"></span><div><b>ユキ</b><small>${ui.who === 'ops' ? '🛠 運営担当 · SLv 612' : 'SLv 612'}</small></div></section>`;
+        const hero = stub(ui.phase === 'pre' ? (m.black ? '🔔 通知をオンにしましょう' : '⏰ 参加可能時間の確認') : '📅 きょうの凸: D 夕方 17 時〜', 'ヒーロー', 6, 2, m.black ? '' : 'dc-hero');
+        const avail = stub('⏰ あなたの参加可能時間', 'いまのまま', 12, 1), today = stub('📅 きょうの凸', 'いまのまま', 6, 3), push = stub('🔔 通知', 'いまのまま', 6, 2);
+        const cards = (ui.phase === 'pre' ? [prof, mock, hero] : [prof, hero, mock]).concat(wide ? [avail, today, push] : [avail, today]).join('');
+        const tabs = ['ホーム', 'レイド予定表', ui.who === 'ops' ? '運営' : '', '分析', '設定'].filter(Boolean);
+        if (pc) return `<div class="pc"><aside class="pc-side"><div class="logo">しりすこPAD</div>${tabs.map((t, i) => `<span${i === 0 ? ' class="on"' : ''}>${t}</span>`).join('')}</aside><div class="pc-main"><h2 class="ph-h">ホーム</h2><div class="pc-grid">${cards}</div></div></div>`;
+        if (wide) return `<div class="pc-tabs">${tabs.map((t, i) => `<span${i === 0 ? ' class="on"' : ''}>${t}</span>`).join('')}</div><div class="pc-main"><h2 class="ph-h">ホーム</h2><div class="pc-grid">${cards}</div></div>`;
+        return `<div class="ph-bar"><span>しりすこPAD</span><span class="ph-me">ユキ ▾</span></div><div class="ph-body"><h2 class="ph-h">ホーム</h2>${cards}</div><div class="ph-nav">${tabs.map((t, i) => (i === 0 ? `<b>${t}</b>` : `<span>${t}</span>`)).join('')}</div>`;
+    }
+    function measure(st, form, width, listOpen) {
+        const box = $('#twin'); box.style.width = width + 'px';
+        box.innerHTML = cardHtml(st, form, { id: false, listOpen }).html;
+        const h = box.firstElementChild.offsetHeight; box.innerHTML = ''; return h;
+    }
+    function fit() {
+        const frame = $('#frame'), box = $('#fit'), w = DEV[ui.dev].w;
+        frame.style.width = w + 'px';
+        const avail = box.parentElement.clientWidth, s = Math.min(1, avail / w);
+        frame.style.transform = s < 1 ? `scale(${s})` : '';
+        box.style.width = Math.round(w * s) + 'px'; box.style.height = Math.round(frame.offsetHeight * s) + 'px';
+    }
+    function render() {
+        const st = stOf(ui.state), frame = $('#frame');
+        frame.dataset.dev = ui.dev;
+        frame.innerHTML = frameHtml(st) + `<div class="foldline" style="top:${DEV[ui.dev].fold}px"></div>`;
+        document.querySelectorAll('.mk-grp').forEach(g => g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(ui[g.dataset.key] === b.dataset.v))));
+        fit();
+        // カードの高さ: 新しい形と いまの形 (同じ登録・同じ端末で)
+        const card = frame.querySelector('[data-mock]'), wide = ui.dev === 'pc' || ui.dev === 'tab';
+        const grid = frame.querySelector('.pc-grid');
+        const full = grid ? grid.clientWidth : card.offsetWidth, half = grid ? Math.floor((full - 14) / 2) : card.offsetWidth;
+        const hNew = measure(st, 'new', (wide && ui.span === 'full') ? full : half), hOld = measure(st, 'old', half, false), hOldOpen = measure(st, 'old', half, true);
+        $('#meter').innerHTML = `カードの高さ (${$(`.mk-grp[data-key="dev"] [data-v="${ui.dev}"]`).textContent}・${st.label}): 新しい形 <b>${hNew}px</b> ／ いまの形 <b>${hOld}px</b>${hOldOpen !== hOld ? ` (編成の一覧を開くと ${hOldOpen}px)` : ''}<br><i></i>紫の点線 = 開いたとき 1 画面に入る下端のめやす`;
+        // 並べて見る (スマホの幅・新しい形)
+        $('#gal').innerHTML = ['s2', 's3', 's4', 's5'].map(id => { const s = stOf(id); return `<figure><figcaption>${s.label}<small>${s.sub}</small></figcaption>${cardHtml(s, 'new', { id: false }).html}</figure>`; }).join('');
+    }
+    let toastT = 0;
+    function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3600); }
+
+    $('.mk-grp[data-key="state"]').insertAdjacentHTML('beforeend', M.states.map(s => `<button data-v="${s.id}" title="${s.sub}">${s.label}</button>`).join(''));
+    document.querySelector('.mk-top').addEventListener('click', (e) => {
+        const b = e.target.closest('button[data-v]'); if (!b) return;
+        const key = b.closest('.mk-grp').dataset.key; ui[key] = b.dataset.v;
+        if (key === 'state' || key === 'more') ui.open = false;
+        render();
+    });
+    document.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-act]'); if (!b) return;
+        const a = b.dataset.attr ? `${jp(b.dataset.attr)}PT` : '', act = b.dataset.act;
+        if (act === 'fold') { ui.open = !ui.open; render(); return; }
+        if (act === 'list') { ui.listOpen = !ui.listOpen; render(); return; }
+        if (act === 'edit') toast(`${a} の 第${b.dataset.slot}編成 を直すシートが開きます (読み取りの直し・撮り直し・🗑 消す)`);
+        else if (act === 'add') toast(`${a} の登録のシートが開きます (スクショ 2 枚・手で入力)`);
+        else if (act === 'tile') toast(`${a} のシートが開きます (直す・別の編成を足す)`);
+        else if (act === 'b5') toast(`ボス 5 (${jp(M.b5Weak)}PT) の 2 編成目の登録のシートが開きます`);
+        else toast('登録のシートが開きます — スクショを選ぶと、属性はボス名から読み取ります');
+    });
+    // リンクの # で開く形を決められる (例 #pc-s5 = PC・15 編成)。順に 端末-登録-形-第2第3-時期-だれ
+    const fromHash = () => {
+        const p = location.hash.slice(1).split('-'), pick = (v, ok, key) => { if (v && ok.includes(v)) ui[key] = v; };
+        pick(p[0], Object.keys(DEV), 'dev'); pick(p[1], M.states.map(s => s.id), 'state'); pick(p[2], ['new', 'old'], 'form');
+        pick(p[3], ['all', 'fold'], 'more'); pick(p[4], ['pre', 'day'], 'phase'); pick(p[5], ['member', 'ops'], 'who'); pick(p[6], ['full', 'half'], 'span');
+    };
+    window.addEventListener('hashchange', () => { fromHash(); render(); });
+    window.addEventListener('resize', fit);
+    fromHash();
+    render();
+})();
+</script>
+</body>
+</html>
