@@ -454,6 +454,18 @@ await t('★ ⑧ 「直す」の 🗑: 本人のぶんは運営モードでな�
     assert.equal(k.env.deleted.length, 0, '中身が変わっていたのに消した');
     assert.ok(k.env.alerts.some(a => a.includes('運営が直した・別の端末で直した')), '本人向けの言い方で「変わった」と言っていない');
     assert.equal(k._smk.phase, 'pick');
+    // 運営モードの人が自分のぶんをホームのシートから消す (2026-12-08 から運営のホームにも同じカード): 本人の道 (言い方「あなたの…」・ホームを描き直す) — opts.self
+    const o = makeEnv({ db: { 7: [{ ...row }] }, opsMode: true });
+    await o.openMySelfMock('fire', 1);
+    await o._smkDelete();
+    assert.ok(o.env.asked.length === 1 && o.env.asked[0].msg.includes('あなたの 灼熱PT の第1編成'), '運営モードの本人がシートから消すのに運営の言い方になった');
+    assert.deepEqual(o.env.deleted.map(x => x.slice(0, 3)), [[7, 'fire', 1]]);
+    assert.ok(o.env.refreshed.some(x => x[0] === 'mocks'), '運営モードの本人なのにホームを描き直していない (_smkAfterChange を通っていない)');
+    assert.ok(o.env.logs.some(l => l.type === 'mock_delete' && l.detail.includes('本人が削除')), '運営モードの本人の活動ログが「本人が削除」でない');
+    // 同じ人でも 📸 の表など (opts.self なし) から消すのは今までどおり運営の道
+    const q = makeEnv({ db: { 7: [{ ...row }] }, opsMode: true });
+    await q._deleteMockFor(7, 'fire', 1, { name: 'ミリン', damageB: 28, team: T('FGHIJ') });
+    assert.ok(q.env.asked.length === 1 && q.env.asked[0].msg.includes('ミリン さんの 灼熱PT 編成①') && !q.env.asked[0].msg.includes('あなたの'), 'opts.self なしなのに本人の言い方になった');
 });
 
 await t('⑨ 飛ばす: 編成が無い属性を飛ばすと次の属性へ・全部済む (か飛ばす) と「そろいました」/ シーズンが無い・読めないときの画面', async () => {
